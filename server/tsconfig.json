@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": [
+    "./**/*.ts",
+    "../src/lib/model.ts",
+    "../src/lib/finance.ts",
+    "../src/lib/seed.ts"
+  ]
+}

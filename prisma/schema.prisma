@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  name String
+  passwordHash String
+  createdAt DateTime @default(now())
+  sessions Session[]
+  finance FinanceState?
+  audit AuditLog[]
+  conversations Conversation[]
+}
+model Session {
+  tokenHash String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  @@index([userId])
+}
+model FinanceState {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision Int @default(0)
+  data Json
+  updatedAt DateTime @updatedAt
+}
+model AuditLog {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action String
+  detail String
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+}
+
+model Conversation {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title String @default("Nova conversa")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  turns ChatTurn[]
+  @@index([userId, updatedAt])
+}
+
+enum ChatTurnStatus {
+  pending
+  complete
+  failed
+}
+
+model ChatTurn {
+  id String @id @default(uuid())
+  conversationId String
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  requestId String
+  question String
+  answer String?
+  month String
+  status ChatTurnStatus @default(pending)
+  error String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([conversationId, requestId])
+  @@index([conversationId, createdAt])
+}

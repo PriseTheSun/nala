@@ -1,0 +1,20 @@
+name: nala-finance
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5440:5432"
+    environment:
+      POSTGRES_USER: nala
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: nala
+    volumes:
+      - nala_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nala -d nala"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  nala_postgres:
