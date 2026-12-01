@@ -1,19 +1,91 @@
 import { useState, type FormEvent } from "react";
-import { Check, Eye, EyeOff, Leaf, LockKeyhole, Sparkles } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, LockKeyhole } from "lucide-react";
 import { Button, Field, Input } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth, type User } from "../lib/auth";
+import "./Auth.css";
+
+function PasswordField({
+  name,
+  label,
+  autoComplete,
+  hint,
+  error,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  autoComplete: "new-password" | "current-password";
+  hint?: string;
+  error?: string;
+  onChange?: () => void;
+}) {
+  const [visible, setVisible] = useState(false);
+  const id = `auth-${name}`;
+  return (
+    <div className="auth-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="auth-password">
+        <Input
+          id={id}
+          name={name}
+          type={visible ? "text" : "password"}
+          placeholder={
+            name === "confirmPassword" ? "Repita sua senha" : "Sua senha"
+          }
+          autoComplete={autoComplete}
+          required
+          minLength={10}
+          maxLength={128}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? `${id}-hint` : undefined}
+          onChange={onChange}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible(!visible)}
+          aria-label={`${visible ? "Ocultar" : "Mostrar"} ${name === "confirmPassword" ? "confirmação de senha" : "senha"}`}
+          aria-pressed={visible}
+          aria-controls={id}
+        >
+          {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+        </button>
+      </div>
+      {(error || hint) && (
+        <small
+          id={`${id}-hint`}
+          className={error ? "auth-field-error" : undefined}
+          role={error ? "alert" : undefined}
+        >
+          {error || hint}
+        </small>
+      )}
+    </div>
+  );
+}
+
 export function AuthPage() {
   const [register, setRegister] = useState(false);
-  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const { setUser } = useAuth();
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
+    if (busy) return;
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
     setError("");
-    const form = new FormData(e.currentTarget);
+    setPasswordError("");
+    if (register && form.get("password") !== form.get("confirmPassword")) {
+      setPasswordError("As senhas não coincidem. Confira e tente novamente.");
+      (
+        formElement.elements.namedItem("confirmPassword") as HTMLInputElement
+      )?.focus();
+      return;
+    }
+    setBusy(true);
     try {
       setUser(
         await api<User>(register ? "/auth/register" : "/auth/login", {
@@ -26,153 +98,159 @@ export function AuthPage() {
         }),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível entrar.");
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Não foi possível continuar. Tente novamente.",
+      );
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <div className="auth-page">
-      <section className="auth-story">
-        <a className="brand" href="/">
-          <img src="/financefy.svg" alt="" />
-          Financefy
-        </a>
-        <div className="auth-story-content">
-          <span className="eyebrow">
-            <Leaf size={16} /> MAIS LEVEZA, MAIS POSSIBILIDADES
-          </span>
-          <h1>
-            Uma vida financeira
+    <main className="auth-page">
+      <aside
+        className="auth-art"
+        aria-label="Financefy · Controle de finanças pessoal"
+      >
+        <img
+          className="auth-art-image"
+          src="/images/auth-growth.jpg"
+          alt=""
+          width="1122"
+          height="1402"
+          fetchPriority="high"
+        />
+        <img
+          className="auth-art-image auth-art-card"
+          src="/images/auth-growth-card.png"
+          alt=""
+          width="1122"
+          height="1402"
+        />
+        <div className="auth-brand-lockup">
+          <a className="auth-brand" href="/" aria-label="Financefy, início">
+            <img src="/financefy.svg" alt="" width="36" height="36" />
+            <span>
+              Financefy<span className="auth-brand-dot">.</span>
+            </span>
+          </a>
+          <span className="auth-brand-description">
+            Controle de
             <br />
-            com mais <em>equilíbrio.</em>
-          </h1>
-          <p>
-            Entenda seu presente. Planeje seus próximos passos.
-            <br />A Financefy cuida da organização com você.
-          </p>
-          <div className="auth-preview">
-            <div className="flex-between">
-              <span>Seu próximo capítulo</span>
-              <Sparkles size={20} />
-            </div>
-            <h3>Planos que saem do papel.</h3>
-            <div className="preview-bars">
-              {[32, 48, 42, 67, 61, 82, 94].map((h, i) => (
-                <div key={i} style={{ height: `${h}%` }} />
-              ))}
-            </div>
-            <div className="flex-between">
-              <span>Um passo de cada vez</span>
-              <span>Mais perto de você</span>
-            </div>
-          </div>
-          <div className="auth-benefits">
-            <span>
-              <Check size={16} /> Tudo em um só lugar
-            </span>
-            <span>
-              <Check size={16} /> No seu ritmo
-            </span>
-          </div>
+            finanças pessoal
+          </span>
         </div>
-        <small>Financefy · Controle de Finanças Pessoal</small>
-      </section>
-      <section className="auth-form-panel">
-        <div className="auth-form-wrap">
-          <div className="auth-mobile-brand brand">
-            <img src="/financefy.svg" alt="" />
-            Financefy
-          </div>
-          <span className="eyebrow">SEU ESPAÇO FINANCEIRO</span>
-          <h2>{register ? "Um novo começo." : "Que bom ter você aqui."}</h2>
-          <p>
-            {register
-              ? "Crie sua conta e comece a organizar seus planos."
-              : "Entre na sua conta para continuar sua jornada."}
-          </p>
-          <form onSubmit={submit}>
-            {register && (
-              <Field label="Como podemos te chamar?">
+      </aside>
+      <section className="auth-form-panel" aria-labelledby="auth-heading">
+        <div className={`auth-form-wrap${register ? " auth-register" : ""}`}>
+          <header className="auth-heading">
+            <h1 id="auth-heading">
+              {register
+                ? "Crie sua conta na Financefy."
+                : "Que bom ter você aqui."}
+            </h1>
+            <p>
+              {register
+                ? "Organize seu presente. Dê espaço aos seus planos."
+                : "Entre na sua conta e dê o próximo passo para uma vida financeira mais leve."}
+            </p>
+          </header>
+          <form onSubmit={submit} aria-busy={busy}>
+            <fieldset
+              key={register ? "register" : "login"}
+              disabled={busy}
+              className="auth-fields"
+            >
+              <legend className="sr-only">
+                {register ? "Criar conta" : "Entrar na conta"}
+              </legend>
+              {register && (
+                <Field label="Como podemos te chamar?">
+                  <Input
+                    name="name"
+                    placeholder="Seu nome"
+                    autoComplete="given-name"
+                    required
+                    minLength={2}
+                    maxLength={80}
+                  />
+                </Field>
+              )}
+              <Field label="E-mail">
                 <Input
-                  name="name"
-                  placeholder="Seu nome"
-                  autoComplete="given-name"
+                  name="email"
+                  type="email"
+                  placeholder="voce@exemplo.com"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
-                  minLength={2}
-                  maxLength={80}
+                  maxLength={254}
                 />
               </Field>
-            )}
-            <Field label="E-mail">
-              <Input
-                name="email"
-                type="email"
-                placeholder="voce@exemplo.com"
-                autoComplete="email"
-                required
-                maxLength={254}
+              <PasswordField
+                name="password"
+                label="Senha"
+                autoComplete={register ? "new-password" : "current-password"}
+                hint={register ? "Use pelo menos 10 caracteres." : undefined}
+                onChange={() => setPasswordError("")}
               />
-            </Field>
-            <Field
-              label="Senha"
-              hint={register ? "Use pelo menos 10 caracteres." : undefined}
-            >
-              <div className="password-input">
-                <Input
-                  name="password"
-                  type={show ? "text" : "password"}
-                  placeholder="Sua senha"
-                  autoComplete={register ? "new-password" : "current-password"}
-                  required
-                  minLength={10}
-                  maxLength={128}
+              {register && (
+                <PasswordField
+                  name="confirmPassword"
+                  label="Confirmar senha"
+                  autoComplete="new-password"
+                  error={passwordError}
+                  onChange={() => setPasswordError("")}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShow(!show)}
-                  aria-label={show ? "Ocultar senha" : "Mostrar senha"}
-                >
-                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </Field>
-            {register && (
-              <p className="muted">
-                Sua conta começa vazia, pronta para seus próprios registros.
-              </p>
-            )}
+              )}
+            </fieldset>
             {error && (
-              <p className="form-error" role="alert">
+              <p className="auth-form-error" role="alert">
                 {error}
               </p>
             )}
-            <Button className="full-width" disabled={busy}>
+            <Button className="auth-submit" type="submit" disabled={busy}>
+              {busy && (
+                <LoaderCircle
+                  size={18}
+                  className="auth-spinner"
+                  aria-hidden="true"
+                />
+              )}
               {busy
                 ? "Só um instante…"
                 : register
-                  ? "Criar minha conta"
+                  ? "Criar conta"
                   : "Entrar na Financefy"}
             </Button>
           </form>
           <p className="auth-switch">
             {register ? "Já tem uma conta?" : "Ainda não tem uma conta?"}{" "}
             <button
+              type="button"
+              disabled={busy}
               onClick={() => {
                 setRegister(!register);
                 setError("");
+                setPasswordError("");
               }}
             >
               {register ? "Entrar" : "Comece por aqui"}
             </button>
           </p>
           <div className="auth-security">
-            <LockKeyhole size={16} />
-            <span>Seu espaço é pessoal. Seus dados ficam na sua conta.</span>
+            <LockKeyhole size={17} aria-hidden="true" />
+            <p>
+              Seu espaço é pessoal.
+              <br className="auth-mobile-break" /> Seus dados ficam na sua
+              conta.
+            </p>
           </div>
         </div>
-        <small>Feito para cuidar do que importa para você.</small>
       </section>
-    </div>
+    </main>
   );
 }
