@@ -3,6 +3,8 @@ import type {
   InputHTMLAttributes,
   ReactNode,
 } from "react";
+import { Children, forwardRef, isValidElement } from "react";
+import { Tooltip } from "./Tooltip";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   X,
@@ -18,20 +20,44 @@ import type { Transaction } from "../lib/model";
 import { money } from "../lib/finance";
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
-export function Button({
-  children,
-  variant = "default",
-  className,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "default" | "outline" | "ghost" | "danger";
-}) {
-  return (
-    <button className={cn("button", `button-${variant}`, className)} {...props}>
-      {children}
-    </button>
-  );
+function actionText(node: ReactNode): string {
+  return Children.toArray(node)
+    .map((child) => {
+      if (typeof child === "string" || typeof child === "number")
+        return String(child);
+      return isValidElement<{ children?: ReactNode }>(child)
+        ? actionText(child.props.children)
+        : "";
+    })
+    .join(" ")
+    .trim();
 }
+export const Button = forwardRef<
+  HTMLButtonElement,
+  ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: "default" | "outline" | "ghost" | "danger";
+    tooltip?: string | false;
+  }
+>(function Button(
+  { children, variant = "default", className, tooltip, title, ...props },
+  ref,
+) {
+  const label =
+    tooltip === false
+      ? undefined
+      : tooltip || title || props["aria-label"] || actionText(children);
+  return (
+    <Tooltip content={label}>
+      <button
+        ref={ref}
+        className={cn("button", `button-${variant}`, className)}
+        {...props}
+      >
+        {children}
+      </button>
+    </Tooltip>
+  );
+});
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cn("input", props.className)} />;
 }

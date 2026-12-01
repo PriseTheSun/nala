@@ -4,10 +4,11 @@ import {
   ArrowUpRight,
   Wallet,
   TrendingUp,
-  Sparkles,
+  Bot,
   Plus,
   CalendarDays,
 } from "lucide-react";
+import { MonthPicker } from "../components/MonthPicker";
 import { useStore } from "../lib/store";
 import {
   money,
@@ -61,10 +62,13 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
         title={`Seu dinheiro, com mais clareza.`}
         description={`Olá, ${state.profile.name.split(" ")[0]}. Vamos cuidar dos seus próximos passos?`}
         action={
-          <Button onClick={onNew}>
-            <Plus size={17} />
-            Novo lançamento
-          </Button>
+          <div className="dashboard-actions">
+            <MonthPicker />
+            <Button onClick={onNew}>
+              <Plus size={17} />
+              Novo lançamento
+            </Button>
+          </div>
         }
       />
       <div className="section-title">
@@ -136,7 +140,7 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
       </div>
       <div className="nala-insight">
         <div className="sparkle-box">
-          <Sparkles size={23} />
+          <Bot size={23} />
         </div>
         <div>
           <div className="insight-title">

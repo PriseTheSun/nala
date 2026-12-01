@@ -9,6 +9,53 @@ import { type Message, redactSecrets } from "./openai";
 export const contextTurnLimit = 20;
 const pendingTimeout = 90_000;
 
+export async function editConversation(
+  db: PrismaClient,
+  userId: string,
+  id: string,
+  changes: { title?: string; favorite?: boolean },
+) {
+  return db.$transaction(async (tx) => {
+    const owned = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM "Conversation" WHERE id = ${id} AND "userId" = ${userId} FOR UPDATE`;
+    if (!owned.length) throw new NotFoundException("Conversa não encontrada.");
+    return tx.conversation.update({
+      where: { id },
+      data: {
+        ...changes,
+        ...(changes.title !== undefined ? { titleCustomized: true } : {}),
+      },
+    });
+  });
+}
+
+export async function deleteConversation(
+  db: PrismaClient,
+  userId: string,
+  id: string,
+) {
+  return db.$transaction(async (tx) => {
+    const owned = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM "Conversation" WHERE id = ${id} AND "userId" = ${userId} FOR UPDATE`;
+    if (!owned.length) throw new NotFoundException("Conversa não encontrada.");
+    const pending = await tx.chatTurn.count({
+      where: {
+        conversationId: id,
+        status: "pending",
+        updatedAt: { gte: new Date(Date.now() - pendingTimeout) },
+      },
+    });
+    if (pending)
+      throw new ConflictException(
+        "Aguarde a resposta terminar antes de excluir esta conversa.",
+      );
+    await tx.conversation.delete({ where: { id } });
+    return { deleted: true };
+  });
+}
+
 export function conversationMessages(
   history: Pick<ChatTurn, "question" | "answer" | "month">[],
 ): Message[] {
@@ -60,8 +107,10 @@ export async function beginTurn(
   const question = redactSecrets(input.message, apiKey);
   return db.$transaction(async (tx) => {
     // Lock only while reserving the turn. No provider call inside a transaction.
-    const owned = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "Conversation" WHERE id = ${input.conversationId}
+    const owned = await tx.$queryRaw<
+      { id: string; titleCustomized: boolean }[]
+    >`
+      SELECT id, "titleCustomized" FROM "Conversation" WHERE id = ${input.conversationId}
       AND "userId" = ${userId} FOR UPDATE`;
     if (!owned.length) throw new NotFoundException("Conversa não encontrada.");
     const previous = await tx.chatTurn.findUnique({
@@ -124,7 +173,9 @@ export async function beginTurn(
       where: { id: input.conversationId },
       data: {
         updatedAt: new Date(),
-        ...(!latest ? { title: question.slice(0, 70) } : {}),
+        ...(!latest && !owned[0].titleCustomized
+          ? { title: question.slice(0, 70) }
+          : {}),
       },
     });
     return turn;

@@ -4,6 +4,9 @@ import { Button, Field, Input } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth, type User } from "../lib/auth";
 import "./Auth.css";
+import { Logo } from "../components/Logo";
+import { ThemeToggle } from "../components/ThemeToggle";
+import { Tooltip } from "../components/Tooltip";
 
 function PasswordField({
   name,
@@ -41,15 +44,17 @@ function PasswordField({
           aria-describedby={error || hint ? `${id}-hint` : undefined}
           onChange={onChange}
         />
-        <button
-          type="button"
-          onClick={() => setVisible(!visible)}
-          aria-label={`${visible ? "Ocultar" : "Mostrar"} ${name === "confirmPassword" ? "confirmação de senha" : "senha"}`}
-          aria-pressed={visible}
-          aria-controls={id}
-        >
-          {visible ? <EyeOff size={20} /> : <Eye size={20} />}
-        </button>
+        <Tooltip content={`${visible ? "Ocultar" : "Mostrar"} senha`}>
+          <button
+            type="button"
+            onClick={() => setVisible(!visible)}
+            aria-label={`${visible ? "Ocultar" : "Mostrar"} ${name === "confirmPassword" ? "confirmação de senha" : "senha"}`}
+            aria-pressed={visible}
+            aria-controls={id}
+          >
+            {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+          </button>
+        </Tooltip>
       </div>
       {(error || hint) && (
         <small
@@ -110,6 +115,9 @@ export function AuthPage() {
 
   return (
     <main className="auth-page">
+      <div className="auth-theme-toggle">
+        <ThemeToggle />
+      </div>
       <aside
         className="auth-art"
         aria-label="Nala · Inteligência em controle financeiro"
@@ -131,10 +139,7 @@ export function AuthPage() {
         />
         <div className="auth-brand-lockup">
           <a className="auth-brand" href="/" aria-label="Nala, início">
-            <img src="/nala.svg" alt="" width="36" height="36" />
-            <span>
-              Nala<span className="auth-brand-dot">.</span>
-            </span>
+            <Logo inverse />
           </a>
           <span className="auth-brand-description">
             Inteligência em
@@ -147,9 +152,7 @@ export function AuthPage() {
         <div className={`auth-form-wrap${register ? " auth-register" : ""}`}>
           <header className="auth-heading">
             <h1 id="auth-heading">
-              {register
-                ? "Crie sua conta na Nala."
-                : "Que bom ter você aqui."}
+              {register ? "Crie sua conta na Nala." : "Que bom ter você aqui."}
             </h1>
             <p>
               {register

@@ -16,26 +16,33 @@ import {
   ChartNoAxesCombined,
   Target,
   TrendingUp,
-  Sparkles,
+  Bot,
   ChartColumnIncreasing,
   Settings2,
   ShieldCheck,
   Settings,
   Bell,
   ChevronRight,
-  ChevronLeft,
   Eye,
   EyeOff,
   LogOut,
   Menu,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { StoreProvider, useStore } from "./lib/store";
-import { monthLabel, shiftMonth, notifications } from "./lib/finance";
+import { notifications } from "./lib/finance";
 import { Button, Badge } from "./components/ui";
 import { TransactionForm } from "./components/TransactionForm";
 import { Avatar } from "./components/Avatar";
+import { Logo } from "./components/Logo";
+import { ThemeToggle } from "./components/ThemeToggle";
+import { ThemeProvider } from "./lib/theme";
+import { Toaster } from "./components/Toaster";
+import { Tooltip, TooltipProvider } from "./components/Tooltip";
+import { BotMotionProvider } from "./lib/bot-motion";
 import { AuthPage } from "./pages/Auth";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
@@ -68,7 +75,7 @@ const groups = [
   {
     title: "INTELIGÊNCIA FINANCEIRA",
     items: [
-      ["/orientacao-financeira", "Nala.AI", Sparkles],
+      ["/orientacao-financeira", "Nala.AI", Bot],
       ["/relatorios", "Relatórios", ChartColumnIncreasing],
       ["/fluxo-de-caixa", "Fluxo de caixa", TrendingUp],
     ],
@@ -83,12 +90,29 @@ const groups = [
   },
 ];
 function Shell() {
-  const { state, month, setMonth, saving, toast } = useStore(),
+  const { state, month, toast } = useStore(),
     { logout } = useAuth(),
     location = useLocation();
   const [create, setCreate] = useState(false),
     [mobile, setMobile] = useState(false),
     [hidden, setHidden] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("nala-sidebar-collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+  function toggleSidebar() {
+    setCollapsed((value) => {
+      try {
+        localStorage.setItem("nala-sidebar-collapsed", String(!value));
+      } catch {
+        /* Session preference still works. */
+      }
+      return !value;
+    });
+  }
   const isChat = location.pathname === "/orientacao-financeira";
   const active =
     groups
@@ -97,8 +121,16 @@ function Shell() {
   const unread = notifications(state, month).filter(
     (n) => !state.readNotifications.includes(n.id),
   ).length;
+  if (isChat)
+    return (
+      <main id="main" className="chat-page">
+        <Guidance />
+      </main>
+    );
   return (
-    <div className={`app ${isChat ? "chat-shell" : ""} ${hidden ? "hide-values" : ""}`}>
+    <div
+      className={`app ${hidden ? "hide-values" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}
+    >
       <a className="skip-link" href="#main">
         Pular para o conteúdo
       </a>
@@ -109,56 +141,50 @@ function Shell() {
           onClick={() => setMobile(false)}
         />
       )}
-      <aside className={`sidebar ${mobile ? "open" : ""}`}>
-        <Link to="/dashboard" className="brand">
-          <img src="/nala.svg" alt="" />
-          Nala
-        </Link>
-        <div className="month-picker sidebar-month-picker">
+      <aside id="main-sidebar" className={`sidebar ${mobile ? "open" : ""}`}>
+        <div className="sidebar-brand-row">
+          <Link
+            to="/dashboard"
+            className="brand"
+            aria-label="Nala — Visão geral"
+            onClick={() => setMobile(false)}
+          >
+            <Logo className="sidebar-logo-full" />
+            <Logo compact className="sidebar-logo-compact" />
+          </Link>
           <Button
             variant="ghost"
-            className="icon-button"
-            aria-label="Mês anterior"
-            onClick={() => setMonth(shiftMonth(month, -1))}
+            className="icon-button sidebar-mobile-close"
+            aria-label="Fechar menu"
+            onClick={() => setMobile(false)}
           >
-            <ChevronLeft size={16} />
-          </Button>
-          <label className="month-label">
-            <span>{monthLabel(month)}</span>
-            <input
-              type="month"
-              value={month}
-              aria-label="Período financeiro"
-              onChange={(e) => e.target.value && setMonth(e.target.value)}
-            />
-          </label>
-          <Button
-            variant="ghost"
-            className="icon-button"
-            aria-label="Próximo mês"
-            onClick={() => setMonth(shiftMonth(month, 1))}
-          >
-            <ChevronRight size={16} />
+            <X size={20} />
           </Button>
         </div>
-        <nav aria-label="Navegação principal">
+        <nav id="main-navigation" aria-label="Navegação principal">
           {groups.map((g) => (
             <div className="nav-group" key={g.title}>
               <div className="nav-label">{g.title}</div>
               {g.items.map(([path, label, Icon]) => {
                 const I = Icon as typeof Wallet;
                 return (
-                  <NavLink
+                  <Tooltip
                     key={String(path)}
-                    to={String(path)}
-                    onClick={() => setMobile(false)}
+                    content={String(label)}
+                    side="right"
                   >
-                    <I size={18} strokeWidth={1.7} />
-                    <span>{String(label)}</span>
-                    {path === "/orientacao-financeira" && (
-                      <span className="nav-ai">AI</span>
-                    )}
-                  </NavLink>
+                    <NavLink
+                      to={String(path)}
+                      aria-label={String(label)}
+                      onClick={() => setMobile(false)}
+                    >
+                      <I size={18} strokeWidth={1.7} />
+                      <span>{String(label)}</span>
+                      {path === "/orientacao-financeira" && (
+                        <span className="nav-ai">AI</span>
+                      )}
+                    </NavLink>
+                  </Tooltip>
                 );
               })}
             </div>
@@ -166,11 +192,20 @@ function Shell() {
         </nav>
         <div className="sidebar-bottom">
           <div className="profile">
-            <Avatar profile={state.profile} />
-            <div>
-              <strong>{state.profile.name}</strong>
-              <small>Conta pessoal</small>
-            </div>
+            <Tooltip content="Configurações do perfil" side="right">
+              <Link
+                to="/configuracoes"
+                className="sidebar-profile-link"
+                aria-label={`Perfil de ${state.profile.name}`}
+                onClick={() => setMobile(false)}
+              >
+                <Avatar profile={state.profile} />
+                <div className="sidebar-profile-copy">
+                  <strong>{state.profile.name}</strong>
+                  <small>Conta pessoal</small>
+                </div>
+              </Link>
+            </Tooltip>
             <Button
               variant="ghost"
               className="icon-button"
@@ -193,15 +228,47 @@ function Shell() {
             >
               {mobile ? <X size={20} /> : <Menu size={20} />}
             </Button>
-            <span>Meu espaço</span>
-            <ChevronRight size={14} />
-            <strong>{String(active)}</strong>
+            <nav aria-label="Breadcrumb">
+              <ol className="breadcrumb-list">
+                <li>
+                  {location.pathname === "/dashboard" ? (
+                    <span aria-current="page">Visão geral</span>
+                  ) : (
+                    <Link to="/dashboard">Visão geral</Link>
+                  )}
+                </li>
+                {location.pathname !== "/dashboard" && (
+                  <>
+                    <li aria-hidden="true">
+                      <ChevronRight size={14} />
+                    </li>
+                    <li>
+                      <span aria-current="page">{String(active)}</span>
+                    </li>
+                  </>
+                )}
+              </ol>
+            </nav>
+            <Button
+              variant="ghost"
+              className="icon-button sidebar-collapse"
+              aria-label={
+                collapsed ? "Expandir menu lateral" : "Recolher menu lateral"
+              }
+              aria-expanded={!collapsed}
+              aria-controls="main-navigation"
+              onClick={toggleSidebar}
+            >
+              {collapsed ? (
+                <PanelLeftOpen size={19} />
+              ) : (
+                <PanelLeftClose size={19} />
+              )}
+            </Button>
           </div>
           <div className="topbar-right">
+            <ThemeToggle />
             {state.profile.demo && <Badge>Dados de exemplo</Badge>}
-            <span className="save-status">
-              {saving ? "Salvando…" : "Tudo salvo"}
-            </span>
             <Button
               variant="ghost"
               className="icon-button"
@@ -210,23 +277,26 @@ function Shell() {
             >
               {hidden ? <EyeOff size={19} /> : <Eye size={19} />}
             </Button>
-            <Link
-              to="/notificacoes"
-              className="notification-button"
-              aria-label={`Notificações, ${unread} não lidas`}
-            >
-              <Bell size={19} />
-              {unread > 0 && <span />}
-            </Link>
-            <Avatar profile={state.profile} className="small" />
+            <Tooltip content="Notificações">
+              <Link
+                to="/notificacoes"
+                className="notification-button"
+                aria-label={`Notificações, ${unread} não lidas`}
+              >
+                <Bell size={19} />
+                {unread > 0 && <span />}
+              </Link>
+            </Tooltip>
           </div>
         </header>
-        <main id="main" className={isChat ? "chat-page" : undefined}>
-          {!isChat && (
+        <main id="main">
+          {
             <div className="period-row">
-              <span className="period-context">INTELIGÊNCIA EM CONTROLE FINANCEIRO</span>
+              <span className="period-context">
+                INTELIGÊNCIA EM CONTROLE FINANCEIRO
+              </span>
             </div>
-          )}
+          }
           <Routes>
             <Route
               path="/dashboard"
@@ -268,10 +338,17 @@ function Authenticated() {
 }
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Authenticated />
-      </AuthProvider>
-    </BrowserRouter>
+    <ThemeProvider>
+      <BotMotionProvider>
+        <TooltipProvider delayDuration={350} skipDelayDuration={100}>
+          <BrowserRouter>
+            <AuthProvider>
+              <Authenticated />
+            </AuthProvider>
+            <Toaster />
+          </BrowserRouter>
+        </TooltipProvider>
+      </BotMotionProvider>
+    </ThemeProvider>
   );
 }

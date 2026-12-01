@@ -9,6 +9,8 @@ import {
 import { type State } from "./model";
 import { currentMonth } from "./finance";
 import { api } from "./api";
+import { toast as notify } from "sonner";
+import { useAuth } from "./auth";
 type Store = {
   state: State;
   month: string;
@@ -28,10 +30,28 @@ const Context: ReturnType<typeof createStoreContext> =
 if (import.meta.hot) import.meta.hot.data.storeContext = Context;
 type Record = { data: State; revision: number };
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const monthKey = `nala-month:${user!.id}`;
   const [record, setRecord] = useState<Record | null>(null);
   const [error, setError] = useState("");
-  const [month, setMonth] = useState(currentMonth);
-  const [message, setMessage] = useState("");
+  const [month, changeMonth] = useState(() => {
+    try {
+      const value = localStorage.getItem(monthKey);
+      if (value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return value;
+    } catch {
+      /* Use current month. */
+    }
+    return currentMonth();
+  });
+  const setMonth = (value: string) => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return;
+    changeMonth(value);
+    try {
+      localStorage.setItem(monthKey, value);
+    } catch {
+      /* Keep this session's selection. */
+    }
+  };
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   useEffect(() => {
@@ -40,8 +60,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .catch((e) => setError(e.message));
   }, []);
   const toast = (text: string) => {
-    setMessage(text);
-    window.setTimeout(() => setMessage((m) => (m === text ? "" : m)), 5000);
+    notify(text);
   };
   const update: Store["update"] = async (action, detail, mutate) => {
     if (!record || busy.current) return false;
@@ -58,10 +77,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       });
       setRecord(next);
-      toast(action);
+      notify.success(action);
       return true;
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Falha ao salvar.");
+      notify.error(e instanceof Error ? e.message : "Falha ao salvar.");
       try {
         setRecord(await api<Record>("/state"));
       } catch {
@@ -107,11 +126,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      {message && (
-        <div className="toast" role="status">
-          {message}
-        </div>
-      )}
     </Context.Provider>
   );
 }

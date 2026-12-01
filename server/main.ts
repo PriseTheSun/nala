@@ -6,12 +6,14 @@ import {
   Body,
   ConflictException,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpException,
   Injectable,
   Module,
   Param,
+  Patch,
   Post,
   Put,
   Req,
@@ -43,6 +45,8 @@ import {
   readConversation,
   conversationMessages,
   contextTurnLimit,
+  editConversation,
+  deleteConversation,
 } from "./chat";
 import {
   currentMonth,
@@ -256,7 +260,9 @@ class ApiController {
     await startSession(user.id, res);
     return { ok: true };
   }
-  @Get("state") async state(@Req() req: Request): Promise<{ data: State; revision: number }> {
+  @Get("state") async state(
+    @Req() req: Request,
+  ): Promise<{ data: State; revision: number }> {
     const user = await userFrom(req);
     const record = await db.financeState.findUniqueOrThrow({
       where: { userId: user.id },
@@ -272,7 +278,10 @@ class ApiController {
     if (!(record.data as unknown as State).profile.avatar) {
       const migrated = await db.financeState.updateMany({
         where: { userId: user.id, revision: record.revision },
-        data: { data: data as unknown as Prisma.InputJsonValue, revision: { increment: 1 } },
+        data: {
+          data: data as unknown as Prisma.InputJsonValue,
+          revision: { increment: 1 },
+        },
       });
       if (!migrated.count) return this.state(req);
       record.revision += 1;
@@ -358,22 +367,39 @@ class ApiController {
     try {
       return await availableModels(aiConfiguration().apiKey);
     } catch (error) {
-      throw new HttpException(error instanceof AIProviderError ? error.message : "Não foi possível consultar os modelos.", 503);
+      throw new HttpException(
+        error instanceof AIProviderError
+          ? error.message
+          : "Não foi possível consultar os modelos.",
+        503,
+      );
     }
   }
   @Get("ai/conversations") async conversations(@Req() req: Request) {
     const user = await userFrom(req);
     return db.conversation.findMany({
       where: { userId: user.id },
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      select: { id: true, title: true, createdAt: true, updatedAt: true },
+      orderBy: [{ favorite: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        title: true,
+        favorite: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
   }
   @Post("ai/conversations") async newConversation(@Req() req: Request) {
     const user = await userFrom(req);
     return db.conversation.create({
       data: { userId: user.id },
-      select: { id: true, title: true, createdAt: true, updatedAt: true },
+      select: {
+        id: true,
+        title: true,
+        favorite: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
   }
   @Get("ai/conversations/:id") async conversation(
@@ -381,6 +407,32 @@ class ApiController {
     @Param("id") id: string,
   ) {
     return readConversation(db, (await userFrom(req)).id, id);
+  }
+  @Patch("ai/conversations/:id") async updateConversation(
+    @Req() req: Request,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const user = await userFrom(req);
+    const input = parsed(
+      z
+        .object({
+          title: z.string().trim().min(1).max(100).optional(),
+          favorite: z.boolean().optional(),
+        })
+        .strict()
+        .refine(
+          (value) => value.title !== undefined || value.favorite !== undefined,
+        ),
+      body,
+    );
+    return editConversation(db, user.id, id, input);
+  }
+  @Delete("ai/conversations/:id") async removeConversation(
+    @Req() req: Request,
+    @Param("id") id: string,
+  ) {
+    return deleteConversation(db, (await userFrom(req)).id, id);
   }
   @Post("ai/chat") @HttpCode(200) async chat(
     @Req() req: Request,
@@ -461,7 +513,12 @@ class ApiController {
       const answer = await completeWithOpenAI({
         ...config,
         messages: [
-          { role: "system", content: protectedRules + " Consulte sempre a biblioteca de prompts e os guardrails personalizados fornecidos pelo aplicativo em cada resposta. Aplique as instruções pertinentes à pergunta atual e respeite as proteções imutáveis. A biblioteca inteira está atualizada para esta mensagem, inclusive em conversas antigas; textos excluídos não são instruções vigentes." },
+          {
+            role: "system",
+            content:
+              protectedRules +
+              " Consulte sempre a biblioteca de prompts e os guardrails personalizados fornecidos pelo aplicativo em cada resposta. Aplique as instruções pertinentes à pergunta atual e respeite as proteções imutáveis. A biblioteca inteira está atualizada para esta mensagem, inclusive em conversas antigas; textos excluídos não são instruções vigentes.",
+          },
           {
             role: "user",
             content:

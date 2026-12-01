@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { ProfilePictureEditor } from "../components/ProfilePictureEditor";
 import { AIModelSelector } from "../components/AIModelSelector";
+import { BotMotionSettings } from "../components/BotMotionSettings";
+import { useTheme, type Theme } from "../lib/theme";
 import { Link } from "react-router-dom";
 import { useStore } from "../lib/store";
 import { useAuth } from "../lib/auth";
@@ -169,6 +171,7 @@ export function Audit() {
   );
 }
 export function Settings() {
+  const { theme, setTheme } = useTheme();
   const { state, update, replace, saving, toast } = useStore(),
     { user } = useAuth(),
     file = useRef<HTMLInputElement>(null);
@@ -248,9 +251,31 @@ export function Settings() {
         description="Seu espaço, do seu jeito."
       />
       <div className="settings-layout">
+        <Panel
+          title="Aparência"
+          description="Escolha como a Nala aparece neste dispositivo."
+        >
+          <Field label="Tema">
+            <select
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as Theme)}
+            >
+              <option value="system">Usar tema do sistema</option>
+              <option value="light">Claro</option>
+              <option value="dark">Escuro</option>
+            </select>
+          </Field>
+          <BotMotionSettings />
+        </Panel>
         <Panel title="Seu perfil" description="Como a Nala conversa com você.">
           <form onSubmit={profile}>
-            <ProfilePictureEditor name={name} value={avatar} onChange={setAvatar} disabled={saving} onBusyChange={setImageBusy} />
+            <ProfilePictureEditor
+              name={name}
+              value={avatar}
+              onChange={setAvatar}
+              disabled={saving}
+              onBusyChange={setImageBusy}
+            />
             <div className="form-grid">
               <Field label="Nome de exibição">
                 <Input
@@ -282,9 +307,14 @@ export function Settings() {
             </div>
           </form>
         </Panel>
-        <Panel title="Inteligência artificial" description="Personalize o modelo utilizado pela Nala.AI.">
+        <Panel
+          title="Inteligência artificial"
+          description="Personalize o modelo utilizado pela Nala.AI."
+        >
           <AIModelSelector />
-          <Link className="text-link settings-ai-link" to="/gerenciador-ia">Gerenciar biblioteca de prompts e guardrails</Link>
+          <Link className="text-link settings-ai-link" to="/gerenciador-ia">
+            Gerenciar biblioteca de prompts e guardrails
+          </Link>
         </Panel>
         <Panel title="Segurança" description="Sua conta é um espaço pessoal.">
           <div className="settings-row">
@@ -307,7 +337,8 @@ export function Settings() {
             <div>
               <strong>Exportar backup</strong>
               <p>
-                Seu perfil, contas, lançamentos, metas, modelo, prompts e guardrails em JSON.
+                Seu perfil, contas, lançamentos, metas, modelo, prompts e
+                guardrails em JSON.
               </p>
             </div>
             <Button

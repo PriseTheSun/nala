@@ -3,7 +3,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import {
   ArrowUp,
-  Sparkles,
   Plus,
   MessageSquare,
   History,
@@ -11,6 +10,8 @@ import {
   ShieldCheck,
   ArrowLeft,
   X,
+  Star,
+  ChevronRight,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useStore } from "../lib/store";
@@ -18,9 +19,21 @@ import {
   financialSuggestions,
   type FinancialSuggestion,
 } from "../lib/chat-suggestions";
-import { Button } from "./ui";
+import { Button, Field, Input, Modal } from "./ui";
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
+import { BotStatus, botLabels, type BotState } from "./BotStatus";
+import { ConversationActions } from "./ConversationActions";
+import { Tooltip } from "./Tooltip";
+import { monthLabel } from "../lib/finance";
+import { toast } from "sonner";
 
-type Conversation = { id: string; title: string; updatedAt: string };
+type Conversation = {
+  id: string;
+  title: string;
+  favorite: boolean;
+  updatedAt: string;
+};
 type Turn = {
   id: string;
   requestId: string;
@@ -81,7 +94,7 @@ function SuggestionBullets({
 }
 
 export function AIChat() {
-  const { state, month, setMonth, saving } = useStore();
+  const { state, month, saving } = useStore();
   const suggestions = financialSuggestions(state, month);
   const [params, setParams] = useSearchParams();
   const selected = params.get("conversa") || "";
@@ -94,9 +107,25 @@ export function AIChat() {
   const [error, setError] = useState("");
   const [outbox, setOutbox] = useState<Turn | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [editing, setEditing] = useState<Conversation | null>(null);
+  const [deleting, setDeleting] = useState<Conversation | null>(null);
+  const [title, setTitle] = useState("");
+  const [mutationError, setMutationError] = useState("");
+  const [mutating, setMutating] = useState(false);
+  const [entering, setEntering] = useState(true);
+  const [responding, setResponding] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const inFlight = useRef(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), 1100);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!responding) return;
+    const timer = window.setTimeout(() => setResponding(false), 2600);
+    return () => clearTimeout(timer);
+  }, [responding]);
 
   useEffect(() => {
     if (composer.current) {
@@ -142,7 +171,17 @@ export function AIChat() {
       ? [...savedTurns, outbox]
       : savedTurns;
   const pending = turns.some((t) => t.status === "pending");
-  const busy = sending || pending || saving;
+  const busy = sending || pending || saving || mutating;
+  const botState: BotState =
+    sending || pending
+      ? "thinking"
+      : error || turns.at(-1)?.status === "failed" || status?.error
+        ? "error"
+        : entering
+          ? "entering"
+          : responding
+            ? "responding"
+            : "idle";
   // A request continues on the server when the page is reloaded or revisited.
   useEffect(() => {
     if (!pending || sending || !selected) return;
@@ -154,6 +193,7 @@ export function AIChat() {
         .then((result) => {
           setConversation(result);
           setOutbox(null);
+          if (result.turns.at(-1)?.status === "complete") setResponding(true);
         })
         .catch((e) => {
           if (!controller.signal.aborted) setError(errorText(e));
@@ -176,7 +216,75 @@ export function AIChat() {
     setError("");
     setDraft("");
     setShowHistory(false);
+    setResponding(false);
     composer.current?.focus();
+  }
+
+  async function changeConversation(
+    item: Conversation,
+    changes: { title?: string; favorite?: boolean },
+  ) {
+    setMutating(true);
+    setMutationError("");
+    try {
+      const updated = await api<Conversation>(`/ai/conversations/${item.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(changes),
+      });
+      setConversations((list) =>
+        list
+          .map((value) => (value.id === item.id ? updated : value))
+          .sort(
+            (a, b) =>
+              Number(b.favorite) - Number(a.favorite) ||
+              b.updatedAt.localeCompare(a.updatedAt),
+          ),
+      );
+      setConversation((value) =>
+        value?.id === item.id ? { ...value, ...updated } : value,
+      );
+      setEditing(null);
+      toast.success(
+        changes.title !== undefined
+          ? "Conversa renomeada"
+          : changes.favorite
+            ? "Conversa favoritada"
+            : "Conversa removida dos favoritos",
+      );
+    } catch (e) {
+      const message = errorText(e);
+      setMutationError(message);
+      toast.error(message);
+    } finally {
+      setMutating(false);
+    }
+  }
+
+  async function removeConversation() {
+    if (!deleting) return;
+    setMutating(true);
+    setMutationError("");
+    try {
+      await api(`/ai/conversations/${deleting.id}`, { method: "DELETE" });
+      setConversations((list) =>
+        list.filter((item) => item.id !== deleting.id),
+      );
+      if (selected === deleting.id) {
+        setParams({});
+        setConversation(null);
+        setOutbox(null);
+        setDraft("");
+        setError("");
+      }
+      setDeleting(null);
+      toast.success("Conversa excluída");
+    } catch (e) {
+      const message = errorText(e);
+      setMutationError(message);
+      toast.error(message);
+    } finally {
+      setMutating(false);
+    }
   }
 
   async function send(text = draft, retry?: Turn) {
@@ -236,6 +344,7 @@ export function AIChat() {
       const saved = await api<Detail>(`/ai/conversations/${id}`);
       setConversation(saved);
       setOutbox(null);
+      setResponding(true);
     } catch (e) {
       const message =
         e instanceof DOMException && e.name === "TimeoutError"
@@ -275,14 +384,18 @@ export function AIChat() {
         className={`conversation-sidebar ${showHistory ? "expanded" : ""}`}
       >
         <div className="chat-sidebar-heading">
-          <h2>Conversas</h2>
-          <button
-            className="chat-close-history"
-            aria-label="Fechar lista de conversas"
-            onClick={() => setShowHistory(false)}
-          >
-            <X size={18} />
-          </button>
+          <Link to="/dashboard" aria-label="Nala — voltar à Visão geral">
+            <Logo />
+          </Link>
+          <Tooltip content="Fechar lista de conversas">
+            <button
+              className="chat-close-history"
+              aria-label="Fechar lista de conversas"
+              onClick={() => setShowHistory(false)}
+            >
+              <X size={18} />
+            </button>
+          </Tooltip>
         </div>
         <Button
           variant="outline"
@@ -299,17 +412,47 @@ export function AIChat() {
           )}
           <nav aria-label="Histórico de conversas">
             {conversations.map((item) => (
-              <button
+              <div
                 key={item.id}
-                disabled={busy}
-                onClick={() => selectConversation(item.id)}
-                className={selected === item.id ? "selected" : ""}
-                aria-current={selected === item.id ? "page" : undefined}
-                title={item.title}
+                className={`conversation-item ${selected === item.id ? "selected" : ""}`}
               >
-                <MessageSquare size={15} />
-                <span>{item.title}</span>
-              </button>
+                <Tooltip content={item.title} side="right">
+                  <button
+                    disabled={busy}
+                    onClick={() => selectConversation(item.id)}
+                    className={selected === item.id ? "selected" : ""}
+                    aria-current={selected === item.id ? "page" : undefined}
+                  >
+                    {item.favorite ? (
+                      <Star
+                        size={15}
+                        fill="currentColor"
+                        aria-label="Favorita"
+                      />
+                    ) : (
+                      <MessageSquare size={15} />
+                    )}
+                    <span>{item.title}</span>
+                  </button>
+                </Tooltip>
+                <ConversationActions
+                  title={item.title}
+                  favorite={item.favorite}
+                  disabled={busy}
+                  onFavorite={() =>
+                    void changeConversation(item, { favorite: !item.favorite })
+                  }
+                  onRename={() => {
+                    setEditing(item);
+                    setTitle(item.title);
+                    setMutationError("");
+                  }}
+                  onDelete={() => {
+                    setDeleting(item);
+                    setMutationError("");
+                  }}
+                />
+              </div>
             ))}
           </nav>
         </div>
@@ -321,20 +464,60 @@ export function AIChat() {
       <div className="conversation-main">
         <header className="conversation-header">
           <div className="conversation-identity">
-            <button
-              className="history-toggle"
-              aria-label="Abrir histórico de conversas"
-              aria-controls="conversation-sidebar"
-              aria-expanded={showHistory}
-              onClick={() => setShowHistory(!showHistory)}
-            >
-              <History size={20} />
-            </button>
-            <h1 title={conversation?.title || "Nova conversa"}>
-              {conversation?.title || "Nova conversa"}
-            </h1>
+            <Tooltip content="Abrir histórico de conversas">
+              <button
+                className="history-toggle"
+                aria-label="Abrir histórico de conversas"
+                aria-controls="conversation-sidebar"
+                aria-expanded={showHistory}
+                onClick={() => setShowHistory(!showHistory)}
+              >
+                <History size={20} />
+              </button>
+            </Tooltip>
+            <div className="chat-heading-copy">
+              <nav aria-label="Breadcrumb">
+                <ol className="breadcrumb-list">
+                  <li>
+                    <Link to="/dashboard">Visão geral</Link>
+                  </li>
+                  <li aria-hidden="true">
+                    <ChevronRight size={12} />
+                  </li>
+                  <li>
+                    {selected ? (
+                      <Link
+                        to="/orientacao-financeira"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          selectConversation("");
+                        }}
+                        aria-disabled={busy}
+                      >
+                        Nala.AI
+                      </Link>
+                    ) : (
+                      <span aria-current="page">Nala.AI</span>
+                    )}
+                  </li>
+                </ol>
+              </nav>
+              <h1 title={conversation?.title || "Nova conversa"}>
+                {conversation?.title || "Nova conversa"}
+              </h1>
+            </div>
           </div>
           <div className="chat-header-actions">
+            <span
+              className="bot-feedback"
+              role="status"
+              aria-live="polite"
+              aria-label={botLabels[botState]}
+            >
+              <BotStatus state={botState} size={30} />
+              <span>{botLabels[botState]}</span>
+            </span>
+            <ThemeToggle />
             <span className="chat-connection" role="status">
               <span
                 className={`connection-dot ${status?.connected ? "online" : ""}`}
@@ -376,7 +559,7 @@ export function AIChat() {
           {!loading && turns.length === 0 && (
             <div className="conversation-welcome">
               <span className="welcome-orbit">
-                <Sparkles size={34} strokeWidth={1.5} />
+                <BotStatus state={botState} size={40} />
               </span>
               <h2>Como posso ajudar, {state.profile.name.split(" ")[0]}?</h2>
               <p>Uma conversa de cada vez, no seu ritmo.</p>
@@ -402,7 +585,23 @@ export function AIChat() {
               </div>
               <div className="message-row from-nala">
                 <span className="nala-avatar">
-                  <Sparkles size={17} />
+                  <BotStatus
+                    state={
+                      turn.status === "pending"
+                        ? "thinking"
+                        : turn.status === "failed"
+                          ? "error"
+                          : index === turns.length - 1 && responding
+                            ? "responding"
+                            : "idle"
+                    }
+                    size={21}
+                    className={
+                      turn.status === "complete" && !responding
+                        ? "bot-static"
+                        : ""
+                    }
+                  />
                 </span>
                 <div className="message-content">
                   <span className="sr-only">Nala:</span>
@@ -479,8 +678,8 @@ export function AIChat() {
             )}
           {status && !status.configured && (
             <p className="conversation-error" role="alert">
-              Configure a chave da OpenAI no servidor para começar. A Nala
-              não usará respostas demonstrativas.
+              Configure a chave da OpenAI no servidor para começar. A Nala não
+              usará respostas demonstrativas.
             </p>
           )}
           <form
@@ -535,20 +734,90 @@ export function AIChat() {
                   responder. Seu histórico fica salvo na sua conta; a Nala
                   considera as últimas 20 trocas.
                 </p>
-                <label>
-                  Período dos dados financeiros
-                  <input
-                    type="month"
-                    aria-label="Período dos dados financeiros"
-                    value={month}
-                    onChange={(e) => e.target.value && setMonth(e.target.value)}
-                  />
-                </label>
+                <p>
+                  Período de referência: <strong>{monthLabel(month)}</strong>.{" "}
+                  <Link to="/dashboard">Alterar na Visão geral</Link>
+                </p>
               </div>
             </details>
           </div>
         </div>
       </div>
+      {editing && (
+        <Modal
+          open
+          onClose={() => !mutating && setEditing(null)}
+          title="Renomear conversa"
+          description="Escolha um nome para encontrar esta conversa depois."
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (title.trim())
+                void changeConversation(editing, { title: title.trim() });
+            }}
+          >
+            <Field label="Nome da conversa">
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                maxLength={100}
+                autoFocus
+                disabled={mutating}
+              />
+            </Field>
+            {mutationError && (
+              <p className="field-error" role="alert">
+                {mutationError}
+              </p>
+            )}
+            <div className="modal-actions">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={mutating}
+                onClick={() => setEditing(null)}
+              >
+                Cancelar
+              </Button>
+              <Button disabled={mutating || !title.trim()}>
+                {mutating ? "Salvando…" : "Salvar nome"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {deleting && (
+        <Modal
+          open
+          onClose={() => !mutating && setDeleting(null)}
+          title="Excluir conversa?"
+          description={`“${deleting.title}” e suas mensagens serão excluídas. Esta ação não pode ser desfeita.`}
+        >
+          {mutationError && (
+            <p className="field-error" role="alert">
+              {mutationError}
+            </p>
+          )}
+          <div className="modal-actions">
+            <Button
+              variant="ghost"
+              disabled={mutating}
+              onClick={() => setDeleting(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              disabled={mutating}
+              onClick={() => void removeConversation()}
+            >
+              {mutating ? "Excluindo…" : "Excluir conversa"}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

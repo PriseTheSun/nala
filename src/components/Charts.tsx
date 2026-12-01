@@ -16,7 +16,9 @@ import { money, compactMoney } from "../lib/finance";
 import { categoryColors } from "../lib/model";
 const tooltip = {
   borderRadius: 10,
-  border: "1px solid #e5e9e6",
+  border: "1px solid var(--border)",
+  background: "var(--surface)",
+  color: "var(--text)",
   fontSize: 12,
   boxShadow: "0 6px 24px #173d3010",
 };
@@ -49,21 +51,21 @@ export function CashChart({
             </defs>
             <CartesianGrid
               vertical={false}
-              stroke="#edf0ed"
+              stroke="var(--border)"
               strokeDasharray="4 4"
             />
             <XAxis
               dataKey="name"
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 12, fill: "#848b85" }}
+              tick={{ fontSize: 12, fill: "var(--muted)" }}
               dy={10}
             />
             <YAxis
               tickFormatter={compactMoney}
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 11, fill: "#848b85" }}
+              tick={{ fontSize: 11, fill: "var(--muted)" }}
               width={48}
             />
             <Tooltip
@@ -88,25 +90,25 @@ export function CashChart({
           >
             <CartesianGrid
               vertical={false}
-              stroke="#edf0ed"
+              stroke="var(--border)"
               strokeDasharray="4 4"
             />
             <XAxis
               dataKey="name"
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 12, fill: "#848b85" }}
+              tick={{ fontSize: 12, fill: "var(--muted)" }}
               dy={10}
             />
             <YAxis
               tickFormatter={compactMoney}
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 11, fill: "#848b85" }}
+              tick={{ fontSize: 11, fill: "var(--muted)" }}
               width={40}
             />
             <Tooltip
-              cursor={{ fill: "#f4f6f3" }}
+              cursor={{ fill: "var(--light)" }}
               formatter={(v) => money(Number(v))}
               contentStyle={tooltip}
             />

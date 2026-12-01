@@ -36,7 +36,8 @@ Os processos HTTP escutam somente em loopback. O banco usa um volume Docker pers
 - Contas com saldo inicial e saldos calculados; cartões, limites, faturas presentes/futuras, pagamento e reversão do pagamento.
 - Orçamento por categoria/mês, cópia do mês anterior, metas com registro de aportes e acompanhamento manual de investimentos.
 - Relatórios e projeção de caixa de 3, 6 ou 12 meses.
-- Chat com a OpenAI, histórico por usuário no PostgreSQL, novas conversas, respostas com contexto, reenvio após falha, prompts editáveis e regras protegidas no servidor.
+- Chat em tela inteira com a OpenAI, histórico por usuário no PostgreSQL, favoritos, renomeação, exclusão, respostas com contexto, reenvio após falha, prompts editáveis e regras protegidas no servidor.
+- Temas claro, escuro e do sistema, navegação por breadcrumb e notificações Sonner no canto inferior esquerdo.
 - Notificações internas, perfil, troca de senha, backup/importação JSON e auditoria no PostgreSQL.
 
 ## Regras financeiras
@@ -51,7 +52,11 @@ Recorrências são expandidas em uma janela futura de 12 meses e conforme o hori
 
 O chat responde usando a OpenAI e considera as últimas 20 trocas completas da conversa, em ordem. O histórico integral fica no PostgreSQL e pode ser reaberto pela lista de conversas; a URL identifica a conversa para restaurá-la após recarregar. Cada conta acessa apenas seu próprio histórico. Respostas pendentes ou com erro aparecem na conversa e podem ser retomadas; repetir o mesmo identificador de uma mensagem concluída retorna a resposta salva sem uma nova chamada ao provedor.
 
-Sem uma chave configurada no servidor, a API retorna um erro 503 explícito. Não existe resposta demonstrativa substituindo a IA. O indicador distingue chave configurada de conexão verificada por uma resposta real. O módulo Nala.AI mantém a navegação compartilhada do aplicativo, com histórico, nova conversa, mensagens e campo de envio, ocupando toda a área disponível abaixo da barra superior. O seletor de mês fica abaixo da logo no menu lateral. O link “Voltar às finanças” retorna ao dashboard. O período financeiro e os detalhes de privacidade ficam em “Sobre este chat”. O chat mostra até três bullets clicáveis calculados a partir dos registros do usuário e do período selecionado, priorizando atrasos, saldo negativo, déficit e orçamento ultrapassado, seguidos por sobra prevista, categorias e metas. Sem registros, mostra sugestões para começar, sem inferir uma situação financeira positiva. Durante uma conversa, os bullets ficam recolhidos em “Sugestões para o seu momento”. O chat responde à pergunta atual; todos os textos da biblioteca e dos guardrails são carregados novamente a cada mensagem e aplicados conforme o contexto.
+Sem uma chave configurada no servidor, a API retorna um erro 503 explícito. Não existe resposta demonstrativa substituindo a IA. O indicador distingue chave configurada de conexão verificada por uma resposta real. O módulo Nala.AI ocupa toda a tela, incluindo o espaço usado pelo menu financeiro e pela barra superior nas demais rotas. Possui histórico próprio no desktop e painel recolhível no celular, sem seletor de modelo. O mês é escolhido em **Visão geral**, ao lado de **Novo lançamento**, e serve de referência para todas as rotas; a preferência é conservada neste navegador, separadamente por conta. O link “Voltar às finanças” retorna ao dashboard. O período financeiro e os detalhes de privacidade ficam em “Sobre este chat”. O chat mostra até três bullets clicáveis calculados a partir dos registros do usuário e do período selecionado, priorizando atrasos, saldo negativo, déficit e orçamento ultrapassado, seguidos por sobra prevista, categorias e metas. Sem registros, mostra sugestões para começar, sem inferir uma situação financeira positiva. Durante uma conversa, os bullets ficam recolhidos em “Sugestões para o seu momento”. O chat responde à pergunta atual; todos os textos da biblioteca e dos guardrails são carregados novamente a cada mensagem e aplicados conforme o contexto.
+
+As ações de cada conversa permitem favoritar, renomear e excluir. Favoritos aparecem primeiro; um título escolhido pelo usuário não é substituído pela primeira pergunta. A exclusão pede confirmação e remove as mensagens em cascata; uma resposta ainda em processamento bloqueia a exclusão. Todas as alterações verificam o proprietário no servidor.
+
+O Bot da Lucide tem estados de entrada, pensando, erro, resposta recebida e aguardando interação. Cada estado tem três variações em **Configurações → Aparência → Animações da Nala.AI**, com prévias, pausa, repetição e escolha por teclado. A seleção é aplicada ao chat e guardada neste navegador em `nala-bot-motion`. As animações respeitam a preferência de movimento reduzido e pausam fora da tela ou com a aba oculta. A resposta chega completa; a animação de resposta recebida não simula transmissão de texto em tempo real.
 
 Para configurar ou substituir a chave com entrada oculta, execute:
 
@@ -91,6 +96,14 @@ Há 20 avatares cartoon em `public/avatars/`: dez masculinos e dez femininos. A 
 
 O assistente não dispõe de ferramentas para movimentar dinheiro ou alterar lançamentos. Regras de sistema precedem prompts personalizados; isso não garante a ausência de erros de um modelo.
 
+## Aparência e marca
+
+A sidebar financeira pode ser recolhida para uma faixa de ícones de 80 px no desktop. O botão logo após o breadcrumb, na barra superior, alterna os estados e a preferência fica em `nala-sidebar-collapsed`. No celular, o menu continua como um painel sobreposto. O perfil e o botão de sair ficam somente na sidebar; a barra superior não mostra o avatar nem o indicador “Tudo salvo”. As ações compartilham tooltips Radix, exibidos por ponteiro ou foco de teclado. Os toasts Sonner ficam sempre no canto inferior esquerdo, com margem de 24 px no desktop e 16 px no celular.
+
+O botão de sol/lua alterna os temas claro e escuro. **Configurações → Aparência** também permite acompanhar o sistema. A escolha fica neste navegador e é aplicada antes da primeira renderização. Os temas compartilham os mesmos componentes, com cores semânticas para superfícies, texto, bordas, controles, gráficos e notificações.
+
+A logo vetorial está em `public/brand/`, com versões clara, escura, monocromática e símbolo compacto. O favicon `public/nala.svg` acompanha o tema do sistema. Os SVGs usam curvas vetoriais e letras convertidas em contornos, sem imagens embutidas ou dependência de fonte. Consulte `public/brand/README.md` para proporções e uso.
+
 ## Persistência e segurança
 
 O PostgreSQL guarda usuários, sessões, auditoria, conversas e o estado financeiro de cada usuário. Conversas e mensagens têm índices por proprietário/conversa e data, exclusão em cascata junto ao usuário e reserva transacional curta para impedir respostas simultâneas na mesma conversa. A chamada à OpenAI ocorre fora da transação. O estado financeiro usa um documento JSONB validado por Zod, com revisão otimista para evitar sobrescritas entre abas. Os cálculos são compartilhados pelo cliente e pelo servidor; o endpoint `/api/finance/summary` executa os cálculos no backend. Nenhum dado financeiro é persistido em `localStorage`.
@@ -105,6 +118,7 @@ Esta é uma primeira versão full stack para execução local, não uma implanta
 npm test
 npm run test:api  # Requer API e banco em execução. Usa e remove contas temporárias.
 npm run test:personalization # Perfil, avatar, modelo e CRUD; sem chamadas pagas.
+npm run test:conversations # Favoritos, renomeação, exclusão e isolamento; sem chamadas pagas.
 npm run test:ai-config # Verifica ausência de chave em uma API isolada, sem alterar o .env.
 npm run build
 npm run security:check

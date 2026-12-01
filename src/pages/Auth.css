@@ -13,8 +13,8 @@ main.auth-page {
   color: var(--auth-ink);
 }
 .auth-page ::selection {
-  color: #14382b;
-  background: #cde2c2;
+  color: var(--green);
+  background: var(--light);
 }
 .auth-art {
   position: relative;
@@ -42,7 +42,7 @@ main.auth-page {
   align-items: center;
   gap: 22px;
   padding: 34px 36px;
-  color: #f6f8ef;
+  color: var(--on-accent);
 }
 .auth-brand {
   display: inline-flex;
@@ -58,14 +58,14 @@ main.auth-page {
   flex-shrink: 0;
 }
 .auth-brand-dot {
-  color: #bbd6a8;
+  color: var(--muted);
 }
 .auth-brand-description {
   padding-left: 20px;
   border-left: 1px solid #b7cdb866;
   font-size: 11px;
   line-height: 1.5;
-  color: #e0e9dd;
+  color: var(--muted);
 }
 .auth-form-panel {
   display: flex;
@@ -111,7 +111,7 @@ main.auth-page {
   flex-direction: column;
   gap: 8px;
   margin: 0;
-  color: #294435;
+  color: var(--green);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -124,7 +124,7 @@ main.auth-page {
   height: 50px;
   min-width: 0;
   padding: 12px 16px;
-  border: 1px solid #cbd2cb;
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: transparent;
   color: var(--auth-ink);
@@ -145,7 +145,7 @@ main.auth-page {
   outline: 2px solid #527b60;
   outline-offset: 3px;
   border-color: var(--auth-green);
-  background: #fff;
+  background: var(--surface);
 }
 .auth-page .input[aria-invalid="true"] {
   border-color: #a23929;
@@ -167,10 +167,10 @@ main.auth-page {
   padding: 0;
   border-radius: 6px;
   background: transparent;
-  color: #657168;
+  color: var(--muted);
 }
 .auth-password button:hover {
-  background: #eaf0e8;
+  background: var(--light);
   color: var(--auth-green);
 }
 .auth-field small {
@@ -179,14 +179,14 @@ main.auth-page {
   line-height: 1.5;
 }
 .auth-field .auth-field-error {
-  color: #963724;
+  color: var(--warning);
 }
 .auth-form-error {
   margin-top: 20px;
   padding: 12px 14px;
   border-radius: 8px;
-  background: #f9ece6;
-  color: #883825;
+  background: var(--light);
+  color: var(--warning);
   font-size: 13px;
 }
 .auth-page .auth-submit {
@@ -197,7 +197,7 @@ main.auth-page {
   border-radius: 8px;
   background: var(--auth-green);
   box-shadow: none;
-  color: #fff;
+  color: var(--on-accent);
   font-size: 14px;
   font-weight: 600;
 }
@@ -235,7 +235,7 @@ main.auth-page {
   gap: 9px;
   margin-top: 22px;
   padding-top: 24px;
-  border-top: 1px solid #e0e5de;
+  border-top: 1px solid var(--border);
   color: var(--auth-muted);
 }
 .auth-security p {

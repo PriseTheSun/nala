@@ -1,0 +1,574 @@
+:root {
+  --canvas: #fafbf8;
+  --surface: #fff;
+  --light: #edf3ee;
+  --surface-raised: #fff;
+  --text: #25352e;
+  --muted: #5e7065;
+  --border: #dce5de;
+  --green: #205d48;
+  --on-accent: #fff;
+  --danger: #ad4139;
+  --warning: #866026;
+  --focus: #6c9c80;
+  background: var(--canvas);
+  color: var(--text);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --canvas: #101915;
+  --surface: #16241d;
+  --light: #21342a;
+  --surface-raised: #1c2e24;
+  --text: #e6efe8;
+  --muted: #a8b9ae;
+  --border: #344a3c;
+  --green: #9bc8aa;
+  --danger: #f2a399;
+  --warning: #e7c18a;
+  --focus: #9bc8aa;
+  color-scheme: dark;
+}
+body {
+  background: var(--canvas);
+  color: var(--text);
+}
+::selection {
+  background: var(--green);
+  color: var(--canvas);
+}
+input,
+textarea {
+  caret-color: var(--green);
+}
+:focus-visible {
+  outline-color: var(--focus);
+}
+.conversation-scroll,
+.conversation-history,
+.sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.sidebar:hover,
+.sidebar:focus-within {
+  scrollbar-color: var(--muted) transparent;
+}
+[data-theme="dark"] .button-default {
+  background: #89b99b;
+  color: #102218;
+}
+[data-theme="dark"] .button-default:hover {
+  background: #a3ccb1;
+}
+[data-theme="dark"] .button-danger {
+  background: #a84a43;
+  color: #fff;
+}
+[data-theme="dark"] .button-outline,
+[data-theme="dark"] .input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+[data-theme="dark"] .button-ghost:hover,
+[data-theme="dark"] .button-outline:hover {
+  background: var(--light);
+  color: var(--text);
+}
+[data-theme="dark"] .nav-group a.active,
+[data-theme="dark"] .conversation-history nav button.selected {
+  background: var(--light);
+  color: var(--green);
+}
+[data-theme="dark"] .metric-featured,
+[data-theme="dark"] .balance-banner,
+[data-theme="dark"] .goal-banner,
+[data-theme="dark"] .intelligence-hero {
+  background: var(--light);
+  color: var(--text);
+}
+[data-theme="dark"] .metric-featured strong,
+[data-theme="dark"] .balance-banner strong,
+[data-theme="dark"] .balance-banner small {
+  color: var(--text);
+}
+[data-theme="dark"] .auth-page {
+  --auth-paper: var(--canvas);
+  --auth-ink: var(--text);
+  --auth-muted: var(--muted);
+  --auth-green: #9bc8aa;
+}
+[data-theme="dark"] .auth-page .button-default {
+  color: #102218;
+}
+[data-theme="dark"] .auth-field label,
+[data-theme="dark"] .auth-page .field {
+  color: var(--text);
+}
+[data-theme="dark"] .auth-art {
+  background: var(--canvas);
+}
+[data-theme="dark"] .avatar-option[aria-pressed="true"] {
+  background: var(--light);
+}
+.nala-logo {
+  display: inline-flex;
+  align-items: center;
+  width: 144px;
+  height: 40px;
+  flex: none;
+}
+.nala-logo img,
+.brand .nala-logo img,
+.auth-brand .nala-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.nala-logo .logo-dark {
+  display: none;
+}
+[data-theme="dark"] .nala-logo .logo-light,
+.nala-logo.logo-inverse .logo-light {
+  display: none;
+}
+[data-theme="dark"] .nala-logo .logo-dark,
+.nala-logo.logo-inverse .logo-dark {
+  display: block;
+}
+.nala-logo.logo-compact {
+  width: 40px;
+}
+.brand {
+  margin-bottom: 32px;
+}
+.auth-theme-toggle {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  z-index: 5;
+}
+.breadcrumb-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.breadcrumb-list li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.breadcrumb-list a {
+  text-underline-offset: 4px;
+}
+.breadcrumb-list a:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+.breadcrumb-list [aria-current="page"] {
+  color: var(--text);
+}
+.dashboard-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.month-picker {
+  min-height: 42px;
+}
+.month-label:focus-within {
+  outline: 2px solid var(--focus);
+  border-radius: 4px;
+}
+.chat-page .nala-chat {
+  grid-template-columns: 260px minmax(0, 1fr);
+  height: 100%;
+}
+.chat-page .conversation-sidebar {
+  background: var(--surface);
+  padding: 24px 16px;
+}
+.chat-page .conversation-header {
+  min-height: 96px;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--border);
+}
+.chat-heading-copy {
+  min-width: 0;
+}
+.chat-heading-copy .breadcrumb-list {
+  margin-bottom: 8px;
+}
+.chat-page .conversation-identity {
+  flex: 1;
+}
+.chat-page .conversation-identity h1 {
+  font-size: 18px;
+  line-height: 1.4;
+}
+.chat-page .chat-header-actions {
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+.chat-page .chat-connection {
+  display: none;
+}
+.chat-page .conversation-sidebar .nala-logo {
+  width: 134px;
+  height: 38px;
+}
+.chat-page .conversation-history nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.conversation-item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 8px;
+}
+.conversation-item.selected,
+.conversation-item:hover {
+  background: var(--light);
+}
+.conversation-history nav .conversation-item > button:first-child {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 8px 12px 12px;
+  background: transparent;
+}
+.conversation-history nav .conversation-actions-trigger {
+  flex: none;
+  width: 32px;
+  height: 36px;
+  padding: 6px;
+  justify-content: center;
+  color: var(--muted);
+}
+.conversation-menu {
+  min-width: 210px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--text);
+  z-index: 110;
+  box-shadow: 0 12px 32px #0002;
+}
+.conversation-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  font-size: 13px;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+}
+.conversation-menu [data-highlighted] {
+  background: var(--light);
+}
+.conversation-menu .destructive {
+  color: var(--danger);
+}
+.conversation-menu [role="separator"] {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+.bot-feedback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.bot-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+  transform-origin: center;
+}
+.bot-status svg {
+  overflow: visible;
+  transform-origin: center;
+}
+.bot-error {
+  color: var(--danger);
+}
+.welcome-orbit {
+  background: var(--light);
+  color: var(--green);
+  border: 0;
+}
+.chat-page .welcome-orbit {
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+}
+.nala-toaster {
+  --normal-bg: var(--surface-raised);
+  --normal-text: var(--text);
+  --normal-border: var(--border);
+  --border-radius: 12px;
+  font-family: Montserrat, sans-serif !important;
+}
+[data-sonner-toast].nala-toast {
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #0002;
+}
+.nala-toast-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.nala-toast-description {
+  color: var(--muted);
+}
+.toast-spinner {
+  animation: toast-spin 1s linear infinite;
+}
+@keyframes toast-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (min-width: 901px) {
+  .chat-page .conversation-sidebar {
+    display: flex;
+  }
+  .chat-page .history-toggle,
+  .chat-page .chat-close-history,
+  .chat-page .chat-history-backdrop {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .bot-feedback > span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .chat-page .nala-chat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chat-page .conversation-sidebar {
+    display: none;
+  }
+  .chat-page .conversation-sidebar.expanded {
+    display: flex;
+    width: min(280px, 85%);
+  }
+  .chat-page .history-toggle,
+  .chat-page .chat-close-history {
+    display: inline-flex;
+    padding: 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    background: transparent;
+  }
+  .chat-page .chat-mobile-new {
+    display: inline-flex;
+  }
+  .chat-page .conversation-header {
+    min-height: 88px;
+    padding: 14px 16px;
+    gap: 8px;
+  }
+  .chat-page .chat-header-actions {
+    gap: 6px;
+  }
+  .chat-page .conversation-identity {
+    gap: 6px;
+  }
+  .chat-page .conversation-identity h1 {
+    font-size: 16px;
+  }
+  .chat-page .breadcrumb-list {
+    font-size: 10px;
+    gap: 5px;
+  }
+  .chat-heading-copy {
+    flex: 1;
+  }
+  .dashboard-actions {
+    gap: 10px;
+  }
+  .page-heading:has(.dashboard-actions) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .dashboard-actions {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 520px) {
+  .dashboard-actions {
+    align-items: stretch;
+  }
+  .dashboard-actions .month-picker {
+    flex: 1;
+  }
+  .dashboard-actions .month-label {
+    min-width: 0;
+    flex: 1;
+    font-size: 11px;
+  }
+  .dashboard-actions .button {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .dashboard-actions .month-picker .button {
+    width: 28px;
+    padding-inline: 6px;
+  }
+  .topbar-right {
+    gap: 3px;
+  }
+}
+@media (max-width: 980px) {
+  .auth-theme-toggle {
+    top: 24px;
+    right: 20px;
+  }
+  .auth-brand-description {
+    margin-right: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bot-status,
+  .bot-status *,
+  .toast-spinner {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.auth-brand-description {
+  color: #e0e9dd;
+}
+
+.action-tooltip {
+  z-index: 150;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--canvas);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  box-shadow: 0 4px 14px #0002;
+  overflow-wrap: anywhere;
+}
+.action-tooltip-arrow {
+  fill: var(--text);
+}
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.sidebar-brand-row .brand {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+.sidebar-brand-row .brand > .nala-logo {
+  margin-left: 0;
+}
+.sidebar-brand-row .nala-logo {
+  width: 134px;
+  height: 38px;
+}
+.sidebar-brand-row .sidebar-logo-compact,
+.sidebar-mobile-close {
+  display: none;
+}
+.sidebar-profile-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px;
+}
+.sidebar-profile-link:hover {
+  color: var(--green);
+}
+.sidebar-profile-copy {
+  min-width: 0;
+}
+.sidebar-profile-link .profile-avatar {
+  flex: none;
+}
+@media (min-width: 901px) {
+  .sidebar-collapsed .sidebar {
+    width: 80px;
+    padding: 22px 10px 0;
+  }
+  .sidebar-collapsed .main-shell {
+    margin-left: 80px;
+  }
+  .sidebar-collapsed .sidebar-brand-row {
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .sidebar-collapsed .sidebar-logo-full {
+    display: none;
+  }
+  .sidebar-collapsed .sidebar-logo-compact {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+  }
+  .sidebar-collapsed .nav-label,
+  .sidebar-collapsed .nav-group a > span,
+  .sidebar-collapsed .sidebar-profile-copy {
+    display: none;
+  }
+  .sidebar-collapsed .nav-group {
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-collapsed .nav-group:last-child {
+    border-bottom: 0;
+  }
+  .sidebar-collapsed .nav-group a {
+    justify-content: center;
+    padding: 11px 0;
+    min-height: 42px;
+  }
+  .sidebar-collapsed .profile {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sidebar-collapsed .sidebar-profile-link {
+    flex: none;
+  }
+}
+@media (max-width: 900px) {
+  .sidebar-collapse {
+    display: none;
+  }
+  .sidebar-mobile-close {
+    display: inline-flex;
+  }
+}

@@ -18,7 +18,8 @@
     "test:ai-config": "node scripts/test-ai-config.mjs",
     "ai:configure": "node scripts/configure-ai.mjs",
     "security:check": "node scripts/check-secrets.mjs",
-    "test:personalization": "node scripts/test-personalization.mjs"
+    "test:personalization": "node scripts/test-personalization.mjs",
+    "test:conversations": "tsx --tsconfig server/tsconfig.json scripts/test-conversations.ts"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.8",
@@ -27,7 +28,9 @@
     "@nestjs/platform-express": "^11.2.12",
     "@prisma/client": "^6.19.3",
     "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-dropdown-menu": "^2.2.1",
     "@radix-ui/react-slot": "^1.2.3",
+    "@radix-ui/react-tooltip": "^1.4.1",
     "@tailwindcss/vite": "^4.1.18",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -43,6 +46,7 @@
     "recharts": "^3.5.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "sonner": "^2.0.8",
     "tailwind-merge": "^3.4.0",
     "tailwindcss": "^4.1.18",
     "zod": "^4.1.13"

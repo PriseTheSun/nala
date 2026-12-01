@@ -1,6 +1,6 @@
-# Login e cadastro Financefy — verificação visual
+# Nala — registro de verificação visual
 
-final result: passed
+Estado atual: animações, tooltips, menu recolhível e notificações documentados na revisão de 2026-12-01 abaixo. As seções anteriores preservam o histórico; regras de layout e cores antigas não são normativas para a implementação atual.
 
 ## Escopo e referência
 
@@ -116,3 +116,90 @@ Escopo: ocupar toda a área restante abaixo da topbar, remover seletor de modelo
 Verificação visual via CUA em 1440×900, 390×844 e 1024×640: documento sem overflow horizontal ou vertical, chat até a borda inferior do viewport e campo de envio visível. Desktop: chat x246/y70, 1194×830; celular: x0/y60, 390×784. Revisados estado vazio, mensagens com conteúdo sintético, histórico aberto e seletor de mês abaixo da logo no menu móvel. Mês avançou pela seta; nenhuma chamada paga à IA foi necessária. Console sem erros; conta temporária e conversa removidas ao terminar.
 
 Build TypeScript/Vite aprovado. Revisão independente estática: SHIP, sem regressão material identificada. Detector executado uma vez: avisos de fonte e animação existentes fora do escopo; variantes locais de 15px (título secundário) e 11px (mês compacto) preservam a escala já utilizada no aplicativo. Nenhuma mudança de identidade ou de backend.
+
+
+## 2026-11-30 — Marca vetorial, temas e chat em tela cheia
+
+Esta revisão substitui as descrições anteriores de chat abaixo da topbar, histórico de 220 px e mês abaixo da logo. A implementação atual usa chat em `100dvh`, sem shell financeiro, histórico próprio de 260 px no desktop e recolhível em até 900 px. O seletor de mês aparece apenas no dashboard, antes de “Novo lançamento”, e compartilha a preferência entre rotas. A identidade vetorial deriva de `/Users/erikaraujo/Downloads/Apresentação da identidade visual nala.png`.
+
+### Resultado implementado
+
+- Temas claro, escuro e sistema com preferência `nala-theme`, aplicação antes da primeira pintura e contraste próprio para botões e superfícies. O mês persiste por conta em `nala-month:<userId>`; somente a preferência de período vai para esse armazenamento.
+- Breadcrumbs clicáveis, ações de favoritar/renomear/excluir conversas, confirmação de exclusão e Sonner no canto inferior direito. Favoritas aparecem primeiro; nomes personalizados são preservados. O servidor verifica o proprietário, recusa exclusão durante resposta pendente (409) e remove mensagens associadas ao excluir.
+- Bot do Lucide nos estados entrada, pensando, erro, resposta recebida e espera. O estado de resposta recebida dura 2600 ms após a resposta completa, sem streaming. Pausa de animação fora da viewport ou com documento oculto; CSS de movimento reduzido.
+- SVGs completos claro/escuro/monocromático, símbolo compacto e favicon adaptativo em `public/brand`/`public/nala.svg`. Wordmark em curvas de Montserrat Bold e licença OFL. Autenticação usa a marca negativa sobre verde em ambos os temas; contraste mobile corrigido na captura final. Ilustrações raster e avatares mantêm sua proveniência anterior; não houve ImageGen nesta revisão.
+
+### Evidência da revisão visual
+
+O agente de revisão visual informou inspeção de 18 capturas válidas, sem findings visuais materiais. A única pendência reportada foi a documentação desatualizada de layout/período, corrigida nesta etapa. Este passe documental não abriu navegador nem repetiu a inspeção das imagens.
+
+| Grupo | Evidências em `.impeccable/review/` |
+| --- | --- |
+| Desktop — autenticação e dashboard | `refresh-auth-dark.jpg`, `refresh-dashboard-dark.jpg`, `refresh-dashboard-light.jpg` |
+| Desktop — chat | `refresh-chat-empty-light.jpg`, `refresh-chat-toast-light.jpg`, `refresh-chat-dark.jpg` |
+| Desktop — configurações | `refresh-settings-dark.jpg` (página inteira) |
+| Mobile 390 × 844 — autenticação | `refresh-auth-mobile-dark.jpg`, `refresh-auth-mobile-light.jpg` (contraste final) |
+| Mobile 390 × 844 — chat e ações | `refresh-chat-mobile-dark.jpg`, `refresh-chat-menu-mobile-dark.jpg`, `refresh-delete-mobile-dark.jpg`, `refresh-chat-mobile-light.jpg` |
+| Mobile 390 × 844 — estados do bot | `refresh-chat-thinking-mobile.jpg`, `refresh-chat-error-mobile.jpg` |
+| Mobile 390 × 844 — dashboard e configurações | `refresh-dashboard-mobile-light.jpg`, `refresh-dashboard-mobile-dark.jpg`, `refresh-settings-mobile-dark.jpg` (página inteira) |
+
+Capturas de página inteira podem exceder a altura da viewport. As dimensões exatas dos arquivos não foram medidas novamente neste passe; a validade das capturas e a inspeção visual são os resultados fornecidos pelo revisor.
+
+### Validação funcional e limites
+
+Resultados reportados pela execução principal: 42 testes unitários em sete arquivos aprovados; `test:api`, `test:conversations`, build e verificação de segurança aprovados. Os testes de conversas cobriram autenticação, isolamento por conta, validação, favorito, nome personalizado, conflito 409 e exclusão em cascata. Na interface foram exercitados tema e mês após recarregar, breadcrumbs, menus, renomear e favoritar. Uma resposta sintética e o estado pensando foram exercitados; a fase de resposta recebida foi conferida em código, sem captura específica. Movimento reduzido foi conferido em código, sem emulação no navegador. A conta temporária de QA foi removida.
+
+O detector foi executado uma vez (`refresh-detector.json`): 174 registros, dos quais 171 advisories, incluindo diferenças herdadas dos tokens antigos e os novos tokens escuros aprovados; os dois registros de uso recorrente de Montserrat são intencionais por continuidade da identidade. A transição de largura apontada foi removida. Esses números não representam 174 defeitos visuais confirmados. O detector não foi repetido nesta etapa.
+
+### Documentação atualizada
+
+`DESIGN.md` e `.impeccable/design.json` foram sincronizados com a cascata final e os componentes atuais; o sidecar conserva schemaVersion 2 e exemplos autocontidos, com cores adaptáveis por custom properties e uma amostra explícita do botão escuro. Rampas tonais derivadas são somente metadados de visualização. PRODUCT.md permanece ausente. Este passe alterou somente os três arquivos de documentação, preservando seções não relacionadas e o histórico de evidências.
+
+Resultado deste passe: o revisor independente classificou a atualização documental como **resolved**, sem pendências nesse item, e retornou **disposition: ship**. Esse veredito final cobre somente a correção documental; a avaliação visual permanece a da revisão inicial das 18 capturas. Não houve nova inspeção visual ou execução de testes nesta etapa.
+
+
+## 2026-12-01 — Animações, tooltips e navegação recolhível
+
+Escopo delimitado: Sonner sempre no canto inferior esquerdo; quinze animações do bot selecionáveis em Aparência; tooltips compartilhados; recolhimento da barra lateral financeira no desktop; remoção do avatar e dos rótulos de salvamento da topbar; perfil lateral como link para configurações. Fonte, paleta e temas permanecem os mesmos. A indicação anterior de toast inferior direito e os tempos antigos do bot são histórico, substituídos por esta revisão.
+
+### Implementação documentada
+
+- Sonner: afastamento de 24 px no desktop e 16 px no celular.
+- Bot: três variantes por estado, quinze radios em cinco grupos, pausa/reprodução e repetição de prévias. Preferência por navegador em `nala-bot-motion`; 30 px no cabeçalho e 40 px na recepção. Entrada com estado de 1100 ms e animação de 1000 ms. Resposta recebida por 2600 ms após resposta completa, sem streaming. Erros reais limitados a dois ciclos; prévias de entrada/erro em ciclos de 2800 ms. Pausa fora da viewport, com aba oculta ou por controle; movimento reduzido elimina animações e exibe aviso.
+- Tooltips Radix em portal: provider global com atraso de 350 ms e intervalo sem atraso de 100 ms; hover e foco de teclado. Botão compartilhado com `forwardRef` e texto inferido; ações nativas relevantes usam o mesmo wrapper.
+- Sidebar: acima de 900 px pode recolher para 80 px, com símbolo de marca, ícones e tooltips, perfil/saída na base; preferência `nala-sidebar-collapsed`. No celular permanece drawer de 250 px com fechamento. Topbar sem avatar ou estado de salvamento; perfil lateral leva a configurações.
+
+### Revisão independente e capturas
+
+O agente independente `impeccable_finish_reviewer_motion` retornou **SHIP**, sem correções, após revisar código e dez capturas válidas. Este passe documental não repetiu a inspeção visual.
+
+| Grupo | Evidências em `.impeccable/review/` |
+| --- | --- |
+| Desktop — navegação | `motion-expanded-desktop.jpg` (escuro, 1440 × 1000), `motion-collapsed-desktop.jpg` (claro), `motion-tooltip-desktop.jpg` (foco por teclado em “Visão geral”) |
+| Desktop — galeria e toast | `motion-gallery-toast-desktop.jpg` (claro, após rolagem), `motion-gallery-dark-desktop.jpg` (página inteira, quinze opções) |
+| Desktop — chat | `motion-chat-desktop.jpg` (menu aberto) |
+| Mobile — chat e navegação | `motion-chat-mobile.jpg` (390 × 844), `motion-sidebar-mobile.jpg` (drawer) |
+| Mobile — galeria | `motion-gallery-mobile-dark.jpg` (após rolagem), `motion-gallery-mobile-light.jpg` (página inteira) |
+
+As capturas foram validadas pela execução principal e pelo revisor; suas dimensões de arquivo não foram medidas novamente nesta etapa. Capturas de página inteira podem exceder a viewport.
+
+### Verificações reportadas e limites
+
+No navegador, foram confirmados quinze radios em cinco grupos e nomes de animação nas quinze variantes; execução das prévias visíveis, pausa fora da viewport e pausa de todas pelo controle. A escolha “Acenar” aplicou variante 3 e transformação ao bot do chat; ArrowRight selecionou “Explorar”. Preferências de animação e sidebar de 80 px sobreviveram ao recarregamento. A topbar teve zero avatares e nenhum rótulo de salvamento. Tooltip por foco de teclado, abertura/fechamento de modal e abertura de renomear com cancelamento funcionaram.
+
+O Sonner foi observado à esquerda e embaixo, a 16 px no celular. Não houve overflow nas larguras verificadas de 375/390 px; o compositor terminou em y=803 dentro da viewport de 844 px. Consulta ao console retornou lista de erros vazia. Movimento reduzido foi conferido somente em CSS: o ambiente de teste não estava com essa preferência ativa. Não houve novas chamadas reais à IA; backend não alterado.
+
+Resultados fornecidos pela execução principal: 42 testes em sete arquivos, build, verificação de segurança e `git diff --check` aprovados. Detector executado uma vez (`motion-detector.json`): onze registros, dez advisories e um aviso de Montserrat preservada. Não foi executado novo detector neste passe documental. A execução principal confirmou a remoção da conta temporária de QA e de seu arquivo local de credenciais.
+
+### Passe documental
+
+Somente `DESIGN.md`, `.impeccable/design.json` e este registro foram atualizados. Tokens de cor, tipografia, temas e exemplos de componentes não afetados foram preservados. PRODUCT.md permanece ausente. JSON do sidecar, referências dos tokens, headings canônicos e whitespace do diff foram verificados; testes funcionais e navegador não foram repetidos.
+
+Resultado reportado da revisão independente: **SHIP**, sem fixes no escopo destas seis alterações.
+
+
+## 2026-12-01 — Controle lateral após o breadcrumb
+
+O botão de recolher/expandir saiu da área da marca e passou a ser o elemento imediatamente após o breadcrumb na barra superior. Handler, preferência persistida, tooltip, rótulo e estado acessível foram preservados. O controle continua oculto até 900 px, conforme a regra móvel existente.
+
+Verificação no navegador: recolher resultou em sidebar de 80 px; expandir restaurou a lateral. DOM confirmou breadcrumb como irmão anterior e nenhum controle duplicado na sidebar. Captura `collapse-breadcrumb.jpg` registra a posição em Configurações. Build e diff-check aprovados; scans de layout anterior e posterior sem achados. Conta temporária de QA e arquivo de credenciais removidos.
