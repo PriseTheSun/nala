@@ -519,7 +519,7 @@ export function Cards() {
             conta {state.accounts.find((a) => a.id === paying.accountId)?.name}?
           </p>
           <div className="notice">
-            A Financefy registra a movimentação. Nenhuma transferência é enviada ao
+            A Nala registra a movimentação. Nenhuma transferência é enviada ao
             banco.
           </div>
           <div className="modal-actions">

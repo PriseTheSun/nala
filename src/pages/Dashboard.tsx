@@ -134,13 +134,13 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
           )}
         </Panel>
       </div>
-      <div className="financefy-insight">
+      <div className="nala-insight">
         <div className="sparkle-box">
           <Sparkles size={23} />
         </div>
         <div>
           <div className="insight-title">
-            Um olhar da Financefy <Badge tone="green">Para você</Badge>
+            Um olhar da Nala <Badge tone="green">Para você</Badge>
           </div>
           <p>
             {summary.result < 0
@@ -149,7 +149,7 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
           </p>
         </div>
         <Link to="/orientacao-financeira" className="button button-outline">
-          Conversar com a Financefy
+          Conversar com a Nala
         </Link>
       </div>
       <div className="dashboard-bottom">
@@ -250,7 +250,7 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
         </div>
       </Panel>
       <div className="page-footer">
-        Um passo de cada vez. A Financefy está com você.
+        Um passo de cada vez. A Nala está com você.
       </div>
     </>
   );

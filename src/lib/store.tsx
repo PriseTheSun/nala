@@ -76,7 +76,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   if (error)
     return (
       <div className="loading-screen">
-        <h2>Não foi possível carregar o Financefy</h2>
+        <h2>Não foi possível carregar o Nala</h2>
         <p>{error}</p>
         <button onClick={() => location.reload()}>Tentar novamente</button>
       </div>
@@ -84,7 +84,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   if (!record)
     return (
       <div className="loading-screen">
-        <img src="/financefy.svg" width="48" alt="Financefy" />
+        <img src="/nala.svg" width="48" alt="Nala" />
         <p>Organizando suas finanças…</p>
       </div>
     );

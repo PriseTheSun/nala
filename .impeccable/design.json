@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T01:51:10.797615+00:00",
+  "title": "Design System: Nala",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Verde Nala",
+        "tonalRamp": [
+          "oklch(15.00% 0.07210 166.99)",
+          "oklch(26.43% 0.07210 166.99)",
+          "oklch(37.86% 0.07210 166.99)",
+          "oklch(49.29% 0.07210 166.99)",
+          "oklch(60.71% 0.07210 166.99)",
+          "oklch(72.14% 0.07210 166.99)",
+          "oklch(83.57% 0.07210 166.99)",
+          "oklch(95.00% 0.07210 166.99)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Verde Nala no hover",
+        "tonalRamp": [
+          "oklch(15.00% 0.06285 166.38)",
+          "oklch(26.43% 0.06285 166.38)",
+          "oklch(37.86% 0.06285 166.38)",
+          "oklch(49.29% 0.06285 166.38)",
+          "oklch(60.71% 0.06285 166.38)",
+          "oklch(72.14% 0.06285 166.38)",
+          "oklch(83.57% 0.06285 166.38)",
+          "oklch(95.00% 0.06285 166.38)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Fundo do aplicativo",
+        "tonalRamp": [
+          "oklch(15.00% 0.00337 145.55)",
+          "oklch(26.43% 0.00337 145.55)",
+          "oklch(37.86% 0.00337 145.55)",
+          "oklch(49.29% 0.00337 145.55)",
+          "oklch(60.71% 0.00337 145.55)",
+          "oklch(72.14% 0.00337 145.55)",
+          "oklch(83.57% 0.00337 145.55)",
+          "oklch(95.00% 0.00337 145.55)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Superfície branca",
+        "tonalRamp": [
+          "oklch(15.00% 0.00000 0.00)",
+          "oklch(26.43% 0.00000 0.00)",
+          "oklch(37.86% 0.00000 0.00)",
+          "oklch(49.29% 0.00000 0.00)",
+          "oklch(60.71% 0.00000 0.00)",
+          "oklch(72.14% 0.00000 0.00)",
+          "oklch(83.57% 0.00000 0.00)",
+          "oklch(95.00% 0.00000 0.00)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Borda suave",
+        "tonalRamp": [
+          "oklch(15.00% 0.00754 151.88)",
+          "oklch(26.43% 0.00754 151.88)",
+          "oklch(37.86% 0.00754 151.88)",
+          "oklch(49.29% 0.00754 151.88)",
+          "oklch(60.71% 0.00754 151.88)",
+          "oklch(72.14% 0.00754 151.88)",
+          "oklch(83.57% 0.00754 151.88)",
+          "oklch(95.00% 0.00754 151.88)"
+        ]
+      },
+      "light": {
+        "role": "neutral",
+        "displayName": "Seleção clara",
+        "tonalRamp": [
+          "oklch(15.00% 0.00747 151.89)",
+          "oklch(26.43% 0.00747 151.89)",
+          "oklch(37.86% 0.00747 151.89)",
+          "oklch(49.29% 0.00747 151.89)",
+          "oklch(60.71% 0.00747 151.89)",
+          "oklch(72.14% 0.00747 151.89)",
+          "oklch(83.57% 0.00747 151.89)",
+          "oklch(95.00% 0.00747 151.89)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Texto principal",
+        "tonalRamp": [
+          "oklch(15.00% 0.02459 166.08)",
+          "oklch(26.43% 0.02459 166.08)",
+          "oklch(37.86% 0.02459 166.08)",
+          "oklch(49.29% 0.02459 166.08)",
+          "oklch(60.71% 0.02459 166.08)",
+          "oklch(72.14% 0.02459 166.08)",
+          "oklch(83.57% 0.02459 166.08)",
+          "oklch(95.00% 0.02459 166.08)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Texto auxiliar",
+        "tonalRamp": [
+          "oklch(15.00% 0.02364 160.90)",
+          "oklch(26.43% 0.02364 160.90)",
+          "oklch(37.86% 0.02364 160.90)",
+          "oklch(49.29% 0.02364 160.90)",
+          "oklch(60.71% 0.02364 160.90)",
+          "oklch(72.14% 0.02364 160.90)",
+          "oklch(83.57% 0.02364 160.90)",
+          "oklch(95.00% 0.02364 160.90)"
+        ]
+      },
+      "input-border": {
+        "role": "neutral",
+        "displayName": "Borda de campo",
+        "tonalRamp": [
+          "oklch(15.00% 0.01098 149.85)",
+          "oklch(26.43% 0.01098 149.85)",
+          "oklch(37.86% 0.01098 149.85)",
+          "oklch(49.29% 0.01098 149.85)",
+          "oklch(60.71% 0.01098 149.85)",
+          "oklch(72.14% 0.01098 149.85)",
+          "oklch(83.57% 0.01098 149.85)",
+          "oklch(95.00% 0.01098 149.85)"
+        ]
+      },
+      "input-text": {
+        "role": "neutral",
+        "displayName": "Texto de campo",
+        "tonalRamp": [
+          "oklch(15.00% 0.02540 158.29)",
+          "oklch(26.43% 0.02540 158.29)",
+          "oklch(37.86% 0.02540 158.29)",
+          "oklch(49.29% 0.02540 158.29)",
+          "oklch(60.71% 0.02540 158.29)",
+          "oklch(72.14% 0.02540 158.29)",
+          "oklch(83.57% 0.02540 158.29)",
+          "oklch(95.00% 0.02540 158.29)"
+        ]
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Foco de teclado",
+        "tonalRamp": [
+          "oklch(15.00% 0.06023 161.70)",
+          "oklch(26.43% 0.06023 161.70)",
+          "oklch(37.86% 0.06023 161.70)",
+          "oklch(49.29% 0.06023 161.70)",
+          "oklch(60.71% 0.06023 161.70)",
+          "oklch(72.14% 0.06023 161.70)",
+          "oklch(83.57% 0.06023 161.70)",
+          "oklch(95.00% 0.06023 161.70)"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Ação de exclusão",
+        "tonalRamp": [
+          "oklch(15.00% 0.12550 26.49)",
+          "oklch(26.43% 0.12550 26.49)",
+          "oklch(37.86% 0.12550 26.49)",
+          "oklch(49.29% 0.12550 26.49)",
+          "oklch(60.71% 0.12550 26.49)",
+          "oklch(72.14% 0.12550 26.49)",
+          "oklch(83.57% 0.12550 26.49)",
+          "oklch(95.00% 0.12550 26.49)"
+        ]
+      },
+      "error": {
+        "role": "neutral",
+        "displayName": "Erro textual",
+        "tonalRamp": [
+          "oklch(15.00% 0.15234 25.06)",
+          "oklch(26.43% 0.15234 25.06)",
+          "oklch(37.86% 0.15234 25.06)",
+          "oklch(49.29% 0.15234 25.06)",
+          "oklch(60.71% 0.15234 25.06)",
+          "oklch(72.14% 0.15234 25.06)",
+          "oklch(83.57% 0.15234 25.06)",
+          "oklch(95.00% 0.15234 25.06)"
+        ]
+      },
+      "success-surface": {
+        "role": "neutral",
+        "displayName": "Fundo de status positivo",
+        "tonalRamp": [
+          "oklch(15.00% 0.01496 151.77)",
+          "oklch(26.43% 0.01496 151.77)",
+          "oklch(37.86% 0.01496 151.77)",
+          "oklch(49.29% 0.01496 151.77)",
+          "oklch(60.71% 0.01496 151.77)",
+          "oklch(72.14% 0.01496 151.77)",
+          "oklch(83.57% 0.01496 151.77)",
+          "oklch(95.00% 0.01496 151.77)"
+        ]
+      },
+      "success-text": {
+        "role": "neutral",
+        "displayName": "Texto de status positivo",
+        "tonalRamp": [
+          "oklch(15.00% 0.10004 153.73)",
+          "oklch(26.43% 0.10004 153.73)",
+          "oklch(37.86% 0.10004 153.73)",
+          "oklch(49.29% 0.10004 153.73)",
+          "oklch(60.71% 0.10004 153.73)",
+          "oklch(72.14% 0.10004 153.73)",
+          "oklch(83.57% 0.10004 153.73)",
+          "oklch(95.00% 0.10004 153.73)"
+        ]
+      },
+      "auth-paper": {
+        "role": "neutral",
+        "displayName": "Fundo da autenticação",
+        "tonalRamp": [
+          "oklch(15.00% 0.00283 128.49)",
+          "oklch(26.43% 0.00283 128.49)",
+          "oklch(37.86% 0.00283 128.49)",
+          "oklch(49.29% 0.00283 128.49)",
+          "oklch(60.71% 0.00283 128.49)",
+          "oklch(72.14% 0.00283 128.49)",
+          "oklch(83.57% 0.00283 128.49)",
+          "oklch(95.00% 0.00283 128.49)"
+        ]
+      },
+      "auth-ink": {
+        "role": "neutral",
+        "displayName": "Texto da autenticação",
+        "tonalRamp": [
+          "oklch(15.00% 0.01982 163.12)",
+          "oklch(26.43% 0.01982 163.12)",
+          "oklch(37.86% 0.01982 163.12)",
+          "oklch(49.29% 0.01982 163.12)",
+          "oklch(60.71% 0.01982 163.12)",
+          "oklch(72.14% 0.01982 163.12)",
+          "oklch(83.57% 0.01982 163.12)",
+          "oklch(95.00% 0.01982 163.12)"
+        ]
+      },
+      "auth-muted": {
+        "role": "neutral",
+        "displayName": "Texto auxiliar da autenticação",
+        "tonalRamp": [
+          "oklch(15.00% 0.01441 156.69)",
+          "oklch(26.43% 0.01441 156.69)",
+          "oklch(37.86% 0.01441 156.69)",
+          "oklch(49.29% 0.01441 156.69)",
+          "oklch(60.71% 0.01441 156.69)",
+          "oklch(72.14% 0.01441 156.69)",
+          "oklch(83.57% 0.01441 156.69)",
+          "oklch(95.00% 0.01441 156.69)"
+        ]
+      },
+      "auth-green": {
+        "role": "primary",
+        "displayName": "Verde da autenticação",
+        "tonalRamp": [
+          "oklch(15.00% 0.06740 163.22)",
+          "oklch(26.43% 0.06740 163.22)",
+          "oklch(37.86% 0.06740 163.22)",
+          "oklch(49.29% 0.06740 163.22)",
+          "oklch(60.71% 0.06740 163.22)",
+          "oklch(72.14% 0.06740 163.22)",
+          "oklch(83.57% 0.06740 163.22)",
+          "oklch(95.00% 0.06740 163.22)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Título de página",
+        "purpose": "Cabeçalho da área autenticada; tamanhos responsivos em DESIGN.md."
+      },
+      "title": {
+        "displayName": "Título de painel",
+        "purpose": "Cabeçalhos de painéis compartilhados."
+      },
+      "body": {
+        "displayName": "Corpo base",
+        "purpose": "Base de 16 px; conteúdo local usa variantes descritas em DESIGN.md."
+      },
+      "label": {
+        "displayName": "Rótulo e botão",
+        "purpose": "Controles compartilhados."
+      },
+      "help": {
+        "displayName": "Ajuda",
+        "purpose": "Explicações e metadados de campos."
+      },
+      "auth-display": {
+        "displayName": "Título de autenticação",
+        "purpose": "Login e cadastro apenas."
+      }
+    },
+    "shadows": [
+      {
+        "name": "button-primary",
+        "value": "0 1px 2px #163c2010",
+        "purpose": "Sombra discreta existente no botão principal."
+      },
+      {
+        "name": "modal",
+        "value": "0 20px 90px #0b1f1830",
+        "purpose": "Diálogo sobreposto."
+      },
+      {
+        "name": "chat-info",
+        "value": "0 8px 35px #273d1f18",
+        "purpose": "Informação flutuante da conversa."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-transition",
+        "value": "background 0.16s, color 0.16s, box-shadow 0.16s",
+        "purpose": "Estados de botões e links."
+      },
+      {
+        "name": "mobile-navigation",
+        "value": "transform 0.2s",
+        "purpose": "Abrir e fechar navegação móvel."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none; animation: none; scroll-behavior: auto",
+        "purpose": "Aplicado globalmente com prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "avatar-and-chat-history",
+        "value": "1200px"
+      },
+      {
+        "name": "page-heading",
+        "value": "1000px"
+      },
+      {
+        "name": "auth-compact",
+        "value": "980px"
+      },
+      {
+        "name": "app-navigation-and-forms",
+        "value": "900px"
+      },
+      {
+        "name": "compact-personalization",
+        "value": "700px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Variante compartilhada do componente Button.",
+      "html": "<button type=\"button\" class=\"ds-button-primary\">Salvar preferências</button>",
+      "css": ".ds-button-primary {font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:10px 15px;border:1px solid transparent;border-radius:var(--control-radius,8px);font-size:14px;font-weight:500;line-height:1.3;cursor:pointer;transition:background .16s,color .16s,box-shadow .16s;background:var(--green,#205d48);color:#fff;box-shadow:0 1px 2px #163c2010;} .ds-button-primary:focus-visible { outline:3px solid #86b49c; outline-offset:3px; } .ds-button-primary:disabled {opacity:.5;cursor:not-allowed;} .ds-button-primary:hover {background:#184b39;}"
+    },
+    {
+      "name": "Botão outline",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Variante compartilhada do componente Button.",
+      "html": "<button type=\"button\" class=\"ds-button-outline\">Enviar foto</button>",
+      "css": ".ds-button-outline {font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:10px 15px;border:1px solid transparent;border-radius:var(--control-radius,8px);font-size:14px;font-weight:500;line-height:1.3;cursor:pointer;transition:background .16s,color .16s,box-shadow .16s;background:#fff;color:#344a3c;border-color:#dce4dd;} .ds-button-outline:focus-visible { outline:3px solid #86b49c; outline-offset:3px; } .ds-button-outline:disabled {opacity:.5;cursor:not-allowed;} .ds-button-outline:hover {background:#f3f7f3;border-color:#b8cbbd;}"
+    },
+    {
+      "name": "Botão ghost",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Variante compartilhada do componente Button.",
+      "html": "<button type=\"button\" class=\"ds-button-ghost\">Editar</button>",
+      "css": ".ds-button-ghost {font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:10px 15px;border:1px solid transparent;border-radius:var(--control-radius,8px);font-size:14px;font-weight:500;line-height:1.3;cursor:pointer;transition:background .16s,color .16s,box-shadow .16s;background:transparent;color:#69796f;} .ds-button-ghost:focus-visible { outline:3px solid #86b49c; outline-offset:3px; } .ds-button-ghost:disabled {opacity:.5;cursor:not-allowed;} .ds-button-ghost:hover {background:#edf3ed;color:var(--green,#205d48);}"
+    },
+    {
+      "name": "Botão de exclusão",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Variante compartilhada do componente Button.",
+      "html": "<button type=\"button\" class=\"ds-button-danger\">Excluir texto</button>",
+      "css": ".ds-button-danger {font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:10px 15px;border:1px solid transparent;border-radius:var(--control-radius,8px);font-size:14px;font-weight:500;line-height:1.3;cursor:pointer;transition:background .16s,color .16s,box-shadow .16s;background:#a84a43;color:#fff;} .ds-button-danger:focus-visible { outline:3px solid #86b49c; outline-offset:3px; } .ds-button-danger:disabled {opacity:.5;cursor:not-allowed;}"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Rótulo acima e controle comum da área autenticada.",
+      "html": "<label class=\"ds-field\"><span>Nome de exibição</span><input class=\"ds-input\" type=\"text\" value=\"Erika\" /></label>",
+      "css": ".ds-field {font-family:Montserrat,sans-serif;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#536658;} .ds-field > span {font-weight:500;} .ds-input {font-family:Montserrat,sans-serif;background:#fff;border:1px solid #dfe6e0;border-radius:var(--control-radius,8px);color:#29382f;min-height:42px;padding:10px 12px;width:100%;font-size:16px;caret-color:var(--green,#205d48);} .ds-input:focus-visible { outline:3px solid #86b49c; outline-offset:3px; }"
+    },
+    {
+      "name": "Navegação ativa",
+      "kind": "nav",
+      "refersTo": "navigation-active",
+      "description": "Item ativo da navegação compartilhada.",
+      "html": "<nav aria-label=\"Exemplo de navegação\"><a class=\"ds-nav\" href=\"/configuracoes\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M4 6h16M4 12h16M4 18h16\"/><circle cx=\"9\" cy=\"6\" r=\"2\" fill=\"#eaf2ec\"/><circle cx=\"15\" cy=\"12\" r=\"2\" fill=\"#eaf2ec\"/><circle cx=\"9\" cy=\"18\" r=\"2\" fill=\"#eaf2ec\"/></svg>Configurações</a></nav>",
+      "css": ".ds-nav {font-family:Montserrat,sans-serif;display:flex;gap:11px;align-items:center;padding:10px 12px;min-height:38px;margin:3px 0;border-radius:6px;background:#eaf2ec;color:var(--green,#205d48);font-size:14px;font-weight:600;text-decoration:none;transition:background .16s,color .16s;} .ds-nav:hover {background:#eaf2ec;color:var(--green,#205d48);} .ds-nav:focus-visible { outline:3px solid #86b49c; outline-offset:3px; }"
+    },
+    {
+      "name": "Selo positivo",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Status compacto, usado para identificar contexto da conta.",
+      "html": "<span class=\"ds-badge\">Conta pessoal</span>",
+      "css": ".ds-badge {font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:5px;white-space:nowrap;font-size:12px;font-weight:500;line-height:1.3;background:#eaf4ec;color:#32794d;}"
+    },
+    {
+      "name": "Painel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Contêiner plano com cabeçalho e descrição.",
+      "html": "<section class=\"ds-panel\"><h2>Seu perfil</h2><p>Como a Nala conversa com você.</p></section>",
+      "css": ".ds-panel {font-family:Montserrat,sans-serif;background:#fff;border:1px solid var(--border,#e5eae6);border-radius:var(--surface-radius,12px);padding:23px;color:#25352e;box-shadow:none;} .ds-panel h2 {margin:0;font-size:16px;font-weight:600;line-height:1.4;letter-spacing:-.3px;} .ds-panel p {margin:7px 0 0;color:#708174;font-size:12px;line-height:1.5;}"
+    },
+    {
+      "name": "Seletor de modelo",
+      "kind": "input",
+      "refersTo": "model-selector",
+      "description": "Controle compartilhado em configurações e biblioteca de IA. O chat utiliza a preferência salva, sem exibir seletor.",
+      "html": "<label class=\"ds-model-label\" for=\"ds-model\">Modelo da Nala.AI</label><select id=\"ds-model\" class=\"ds-model\"><option>GPT-5.4 mini</option></select>",
+      "css": ".ds-model-label {font-family:Montserrat,sans-serif;display:block;font-size:13px;font-weight:600;margin-bottom:10px;color:#25352e;} .ds-model {font-family:Montserrat,sans-serif;width:100%;max-width:440px;min-height:42px;padding:10px 34px 10px 12px;background:#fff;color:#29382f;border:1px solid #dfe6e0;border-radius:var(--control-radius,8px);font-size:16px;} .ds-model:focus-visible { outline:3px solid #86b49c; outline-offset:3px; }"
+    },
+    {
+      "name": "Filtro de avatares",
+      "kind": "custom",
+      "refersTo": "avatar-filter-selected",
+      "description": "Filtro selecionado com estado acessível; cada grupo permanece opcional.",
+      "html": "<div class=\"ds-avatar-filters\" role=\"group\" aria-label=\"Filtrar avatares\"><button type=\"button\" aria-pressed=\"true\">Todos</button><button type=\"button\" aria-pressed=\"false\">Masculinos</button><button type=\"button\" aria-pressed=\"false\">Femininos</button></div>",
+      "css": ".ds-avatar-filters {display:flex;gap:6px;} .ds-avatar-filters button {font-family:Montserrat,sans-serif;padding:8px 12px;background:transparent;color:var(--muted,#63736a);border:0;border-radius:var(--control-radius,8px);font-size:12px;cursor:pointer;transition:background .16s,color .16s;} .ds-avatar-filters button[aria-pressed=\"true\"] {background:var(--light,#f0f5f1);color:var(--green,#205d48);font-weight:600;} .ds-avatar-filters button:focus-visible { outline:3px solid #86b49c; outline-offset:3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "",
+    "overview": "Nala — Inteligência em controle financeiro é a identidade confirmada para a aplicação existente. Este documento registra o sistema implementado; não propõe uma nova direção visual nem uma metáfora de marca. A fonte normativa é o CSS atual, considerando a cascata e o bloco final “Shared Nala surfaces”.\n\nMontserrat, o verde principal e o fundo claro unem os módulos financeiros, as configurações e a Nala.AI. Painéis brancos, bordas discretas e espaço entre seções organizam formulários e informações. O chat mantém a navegação da aplicação e acrescenta um histórico de conversas dentro do seu painel.",
+    "keyCharacteristics": [
+      "Montserrat em toda a interface, com hierarquia por tamanho e peso.",
+      "Verde principal para ações e estados selecionados; superfícies claras e bordas suaves.",
+      "Painéis com raio de superfície e ritmo entre seções compartilhados.",
+      "Configurações, biblioteca de textos e conversa integradas à navegação da Nala."
+    ],
+    "rules": [],
+    "dos": [
+      "Do usar Nala e Nala.AI nas superfícies atuais, com a assinatura “Inteligência em controle financeiro”.",
+      "Do preservar Montserrat, os tokens de cor e os raios compartilhados ao criar novas superfícies.",
+      "Do reutilizar os componentes de painel, botão, campo, modelo e avatar antes de criar variantes.",
+      "Do manter rótulos acessíveis, foco visível, feedback de salvamento e respeito à preferência de movimento reduzido.",
+      "Do usar a largura disponível do conteúdo para os painéis de configurações e preservar a navegação compartilhada no chat."
+    ],
+    "donts": [
+      "Don't reintroduzir Financefy como marca da interface; referências históricas em registros de QA não definem a identidade atual.",
+      "Don't tratar as cores locais da autenticação como substitutas do verde principal do aplicativo.",
+      "Don't adicionar sombra aos painéis comuns; a implementação usa borda e contraste de superfície.",
+      "Don't fixar a galeria de avatares em dez colunas no celular nem cortar o texto salvo da biblioteca.",
+      "Don't interpretar a sugestão visual de avatar pelo nome como dado de gênero da pessoa."
+    ]
+  }
+}

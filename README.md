@@ -1,4 +1,4 @@
-# Financefy — Controle de Finanças Pessoal
+# Nala — Inteligência em controle financeiro
 
 Aplicação local com React + TypeScript, componentes Radix no estilo Shadcn/UI, Tailwind, Montserrat, Lucide e Recharts. API NestJS, autenticação por sessão e PostgreSQL com Prisma.
 
@@ -22,7 +22,7 @@ Neste ambiente, o `.env` já foi criado com uma senha aleatória, as migrações
 - API: http://127.0.0.1:3010/api/health
 - PostgreSQL: `127.0.0.1:5440`, banco `nala`
 
-O app se chama Financefy. Os identificadores internos do banco, do volume Docker e do cookie de sessão mantêm os nomes anteriores para compatibilidade com instalações existentes.
+A marca do aplicativo é Nala, com o módulo de conversa Nala.AI. Banco, volume Docker e cookie de sessão são preservados. O identificador técnico `com.financefy.local.openai-api-key` no Chaves do macOS permanece compatível com a credencial já configurada.
 
 Use **Comece por aqui** na tela inicial para cadastrar sua conta. Toda nova conta inicia com contas, cartões, lançamentos, recorrências, orçamentos, metas e investimentos vazios, sem dados fictícios. Não existe usuário ou senha padrão. Os prompts padrão são configurações do assistente e não acrescentam movimentações ou saldos.
 
@@ -51,7 +51,7 @@ Recorrências são expandidas em uma janela futura de 12 meses e conforme o hori
 
 O chat responde usando a OpenAI e considera as últimas 20 trocas completas da conversa, em ordem. O histórico integral fica no PostgreSQL e pode ser reaberto pela lista de conversas; a URL identifica a conversa para restaurá-la após recarregar. Cada conta acessa apenas seu próprio histórico. Respostas pendentes ou com erro aparecem na conversa e podem ser retomadas; repetir o mesmo identificador de uma mensagem concluída retorna a resposta salva sem uma nova chamada ao provedor.
 
-Sem uma chave configurada no servidor, a API retorna um erro 503 explícito. Não existe resposta demonstrativa substituindo a IA. O indicador distingue chave configurada de conexão verificada por uma resposta real. O módulo de IA abre uma tela dedicada ao chat, com histórico, nova conversa, mensagens e campo de envio. O link “Voltar às finanças” retorna ao dashboard. O período financeiro e os detalhes de privacidade ficam em “Sobre este chat”. O chat mostra até três bullets clicáveis calculados a partir dos registros do usuário e do período selecionado, priorizando atrasos, saldo negativo, déficit e orçamento ultrapassado, seguidos por sobra prevista, categorias e metas. Sem registros, mostra sugestões para começar, sem inferir uma situação financeira positiva. Durante uma conversa, os bullets ficam recolhidos em “Sugestões para o seu momento”. O chat responde à pergunta atual; o template de diagnóstico é usado somente nos testes explícitos do gerenciador de prompts.
+Sem uma chave configurada no servidor, a API retorna um erro 503 explícito. Não existe resposta demonstrativa substituindo a IA. O indicador distingue chave configurada de conexão verificada por uma resposta real. O módulo Nala.AI mantém a navegação compartilhada do aplicativo, com histórico, nova conversa, mensagens e campo de envio, ocupando toda a área disponível abaixo da barra superior. O seletor de mês fica abaixo da logo no menu lateral. O link “Voltar às finanças” retorna ao dashboard. O período financeiro e os detalhes de privacidade ficam em “Sobre este chat”. O chat mostra até três bullets clicáveis calculados a partir dos registros do usuário e do período selecionado, priorizando atrasos, saldo negativo, déficit e orçamento ultrapassado, seguidos por sobra prevista, categorias e metas. Sem registros, mostra sugestões para começar, sem inferir uma situação financeira positiva. Durante uma conversa, os bullets ficam recolhidos em “Sugestões para o seu momento”. O chat responde à pergunta atual; todos os textos da biblioteca e dos guardrails são carregados novamente a cada mensagem e aplicados conforme o contexto.
 
 Para configurar ou substituir a chave com entrada oculta, execute:
 
@@ -67,7 +67,6 @@ Em outros sistemas, o comando mantém a chave no `.env` ignorado pelo Git e com 
 
 ```dotenv
 OPENAI_API_KEY=sua-chave
-OPENAI_MODEL=gpt-4.1-mini
 ```
 
 Em desenvolvimento, a API relê a configuração de IA do `.env` na próxima solicitação, sem reinício. O caminho do arquivo é resolvido a partir do projeto, independentemente do diretório de execução. Com `NODE_ENV=production`, o servidor não carrega o `.env` nem o Chaves: todas as variáveis necessárias, incluindo `DATABASE_URL`, devem ser injetadas pelo ambiente. Reinicie o processo após alterá-las. A chave não vai para o frontend nem para os backups financeiros. O provedor recebe a pergunta, o histórico recente, o mês selecionado e um resumo de valores por categoria, metas e projeções; o aplicativo não acrescenta e-mail nem senha. Não envie informações sensíveis nas mensagens. A integração é validada com dados fictícios. O backup financeiro JSON não inclui as conversas; o backup operacional do PostgreSQL deve incluí-las.
@@ -77,6 +76,18 @@ O cliente do provedor usa HTTPS com destino fixo, bloqueia redirecionamentos e e
 Se uma chave for compartilhada em um chat ou outro local indevido, revogue-a no painel da OpenAI e gere uma substituta. Configure a nova credencial diretamente com `npm run ai:configure`, sem enviá-la em mensagens. Apagar o chat ou mudar o armazenamento local não invalida a credencial compartilhada.
 
 `npm run security:check` verifica as permissões locais, as regras efetivas e o índice do Git, além de procurar credenciais OpenAI no código, documentação e build, mesmo sem chave no `.env`. O verificador relata apenas o caminho do arquivo, nunca o valor encontrado. Ele verifica os arquivos atuais; não certifica o histórico do Git nem cópias externas.
+
+### Modelo, prompts e guardrails
+
+O usuário escolhe o modelo em **Configurações** ou **Gerenciador de IA**. A preferência é persistida por conta e usada pelo servidor na próxima resposta. O catálogo consulta a disponibilidade da conta OpenAI e filtra os modelos de texto suportados pelo cliente: GPT-4.1 mini, GPT-4.1, GPT-5.4 mini, GPT-5.4 nano e GPT-5.4. A chave permanece exclusivamente no servidor. Referências de compatibilidade: [GPT-5.4](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.4), [GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini).
+
+Prompts e guardrails são listas pessoais de título e texto, com criação, leitura, edição e exclusão. Cada chamada do chat lê as listas atuais do PostgreSQL, inclusive em conversas existentes; a versão mais recente de cada prompt é incluída. A ativação antiga dos prompts não exclui silenciosamente textos da biblioteca. Excluir um texto remove sua aplicação nas próximas mensagens, preservando o histórico já respondido. Cada texto aceita até 10.000 caracteres; as duas listas juntas aceitam até 40.000 caracteres. As proteções de privacidade, credenciais e isolamento continuam no servidor.
+
+### Imagem de perfil
+
+O perfil permite enviar JPG, PNG ou WebP de até 5 MB, com recorte central e conversão local para JPEG de 384 × 384 pixels antes da gravação. O arquivo original e seus metadados não são armazenados. A imagem é salva no perfil da conta e exibida na navegação.
+
+Há 20 avatares cartoon em `public/avatars/`: dez masculinos e dez femininos. A sugestão inicial escolhe aleatoriamente na coleção correspondente quando o primeiro nome está na lista reconhecida; nomes ambíguos ou desconhecidos usam a coleção completa. Isso é uma sugestão visual, não um cadastro de gênero. A escolha é persistida e pode ser substituída por qualquer avatar ou foto. Backups antigos recebem os novos campos sem apagar seus dados; listas explicitamente vazias continuam vazias. Prompts de geração e origem built-in ImageGen constam em `public/avatars/prompts.json`.
 
 O assistente não dispõe de ferramentas para movimentar dinheiro ou alterar lançamentos. Regras de sistema precedem prompts personalizados; isso não garante a ausência de erros de um modelo.
 
@@ -93,13 +104,14 @@ Esta é uma primeira versão full stack para execução local, não uma implanta
 ```sh
 npm test
 npm run test:api  # Requer API e banco em execução. Usa e remove contas temporárias.
+npm run test:personalization # Perfil, avatar, modelo e CRUD; sem chamadas pagas.
 npm run test:ai-config # Verifica ausência de chave em uma API isolada, sem alterar o .env.
 npm run build
 npm run security:check
 npm audit
 ```
 
-Com uma chave configurada, `test:api` não faz chamadas pagas por padrão. Para testar o fluxo completo usando apenas dados fictícios: `FINANCEFY_TEST_LIVE_AI=1 npm run test:api`.
+Com uma chave configurada, `test:api` não faz chamadas pagas por padrão. Para testar o fluxo completo usando apenas dados fictícios: `NALA_TEST_LIVE_AI=1 npm run test:api`.
 
 Os testes financeiros cobrem arredondamento de parcelas, fim de mês, transferências, cartão/fatura, projeções, recorrências, cancelamentos e importação. Os testes HTTP cobrem autenticação, isolamento por usuário, revisão concorrente, validação, auditoria, origem, logout, troca de senha, isolamento de conversas, recuperação de resposta interrompida e, no modo de teste real, memória entre mensagens e reenvio sem duplicação.
 
@@ -114,3 +126,5 @@ Os testes financeiros cobrem arredondamento de parcelas, fim de mês, transferê
 - `scripts/test-api.mjs`: testes de integração HTTP.
 
 Os overrides de `deepmerge-ts` e `effect` atualizam dependências transitivas da CLI Prisma 6 para versões corrigidas, mantendo a compatibilidade da aplicação com o schema usado aqui.
+
+Para verificar o modelo selecionado e a aplicação de alterações nos prompts e guardrails com dados fictícios: `NALA_TEST_LIVE_AI=1 npm run test:personalization`. Esse modo realiza duas chamadas à OpenAI.

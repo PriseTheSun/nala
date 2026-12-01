@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "generationMode": "built-in",
+  "generator": "image_gen.imagegen",
+  "useCase": "stylized-concept",
+  "generatedAt": "2026-11-30",
+  "description": "Twenty individual fictional-adult editorial 2D avatar portraits for Financefy: ten male and ten female.",
+  "optimization": {
+    "tool": "sips",
+    "resize": "384x384",
+    "format": "png",
+    "originalsPreserved": true
+  },
+  "assets": [
+    {
+      "id": "male-01",
+      "file": "male-01.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-33d29710-5751-4b3c-a4f6-a682c96b769f.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 32-year-old man with warm medium-brown skin, short close-cropped dense black curls, a neat short beard, and a dark forest green crewneck sweater. Background warm cream."
+    },
+    {
+      "id": "male-02",
+      "file": "male-02.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-300211fb-925f-4aff-805b-c078a6a596ed.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 29-year-old man with light olive skin, straight black hair neatly swept to the side, clean-shaven face, and a muted terracotta collared shirt. Background pale sage."
+    },
+    {
+      "id": "male-03",
+      "file": "male-03.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-0560bc04-abde-4d1d-ac26-22316d2b4bbd.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 45-year-old man with deep dark-brown skin, bald head, softly square face, trimmed dark beard with a few gray strands, and a warm cream collared shirt. Background pale sage."
+    },
+    {
+      "id": "male-04",
+      "file": "male-04.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-8ee55954-87f3-454d-acb1-157ed1fb97eb.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 38-year-old man with fair skin and subtle freckles, wavy ginger hair of moderate length, a short ginger beard, and a forest green collared shirt. Background warm cream."
+    },
+    {
+      "id": "male-05",
+      "file": "male-05.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-06ee5e01-9094-4cca-9c8c-9e29818ee311.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 55-year-old man with tan skin, short salt-and-pepper hair, round understated dark glasses, clean-shaven face, and a muted brown cardigan over a cream shirt. Background pale sage."
+    },
+    {
+      "id": "male-06",
+      "file": "male-06.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-7d9b91cd-0690-4429-9461-c180bd0921ef.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 27-year-old man with medium golden-brown skin, thick black wavy hair, clean-shaven face, and a simple sage green overshirt over a cream shirt. Background warm cream."
+    },
+    {
+      "id": "male-07",
+      "file": "male-07.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-67670a80-72a6-48b1-bcbd-256df7a11271.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 62-year-old man with light warm skin, short silver hair, gentle mature facial lines, clean-shaven face, and a forest green sweater over a cream collar. Background pale sage."
+    },
+    {
+      "id": "male-08",
+      "file": "male-08.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-fb29c843-d90c-42ce-964a-a9e922a6b676.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 34-year-old man with dark-brown skin, short black twists with compact rounded silhouette, subtle mustache and goatee, and a muted terracotta crewneck sweater. Background warm cream."
+    },
+    {
+      "id": "male-09",
+      "file": "male-09.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-c5c2fee8-1bb0-48ba-8ba9-9aa0bf3b5e18.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 41-year-old man with medium olive skin, shoulder-length dark brown hair neatly tucked behind ears, clean-shaven face, and a dark forest green open-collar shirt. Background pale sage."
+    },
+    {
+      "id": "male-10",
+      "file": "male-10.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-9bf4f527-8a9c-4de9-b54b-ed5b20135a86.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 30-year-old man with light brown skin, short straight dark brown hair, simple rounded thin dark glasses, clean-shaven face, and a warm earthy brown crewneck sweater. Background warm cream."
+    },
+    {
+      "id": "female-01",
+      "file": "female-01.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-78f5b0f2-1f4f-473f-8745-322aba8d0d51.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 31-year-old woman with deep dark-brown skin, natural black rounded afro entirely within frame, small understated gold stud earrings, and a forest green crewneck blouse. Background warm cream."
+    },
+    {
+      "id": "female-02",
+      "file": "female-02.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-498cc6ad-d48f-4a52-af86-8a35083de4bb.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 28-year-old woman with light olive skin, straight black chin-length bob with side part, small understated earrings, and a muted terracotta blouse. Background pale sage."
+    },
+    {
+      "id": "female-03",
+      "file": "female-03.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-a20e655a-5553-4e6a-b0ec-db08447b2f71.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 44-year-old woman with medium golden-brown skin, long black loose waves resting on her shoulders, understated small gold earrings, and a warm cream collared blouse. Background pale sage."
+    },
+    {
+      "id": "female-04",
+      "file": "female-04.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-ccfdafcf-6d45-48da-ae07-5a5a720aa1e8.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 36-year-old woman with fair skin and subtle freckles, wavy copper-red shoulder-length hair, and a forest green blouse with rounded neckline. Background warm cream."
+    },
+    {
+      "id": "female-05",
+      "file": "female-05.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-b94c346e-e668-4051-94ab-6111b6e74f4e.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 56-year-old woman with tan skin, short salt-and-pepper curls, understated rounded dark glasses, and a muted brown cardigan over a cream blouse. Background pale sage."
+    },
+    {
+      "id": "female-06",
+      "file": "female-06.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-34360a58-6b90-4803-ac7b-6ca08f914e6c.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 27-year-old woman with medium brown skin, dark brown hair loosely tied in a high bun fully within the image, small gold hoop earrings, and a sage green collared blouse. Background warm cream."
+    },
+    {
+      "id": "female-07",
+      "file": "female-07.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-f280fe7b-6d41-4f7b-9560-75ffa600aad2.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 63-year-old woman with light warm skin, short stylish silver hair, gentle mature facial lines, and a forest green sweater over a cream collar. Background pale sage."
+    },
+    {
+      "id": "female-08",
+      "file": "female-08.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-ea9c91dc-db9d-47d9-bbd0-0445dfbedce7.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 34-year-old woman with dark-brown skin, shoulder-length black braids tucked behind one ear, understated small gold earrings, and a muted terracotta crewneck blouse. Background warm cream."
+    },
+    {
+      "id": "female-09",
+      "file": "female-09.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-d17f2aaf-cae6-4d56-a32c-5d0822c01f5e.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 42-year-old woman with medium olive skin, long chestnut brown loose waves with a side part, small gold stud earrings, and a forest green open-collar blouse. Background pale sage."
+    },
+    {
+      "id": "female-10",
+      "file": "female-10.png",
+      "width": 384,
+      "height": 384,
+      "source": "built-in image_gen.imagegen",
+      "originalFile": "exec-53f3b150-0a9f-4990-8d49-5f510ba4fccb.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium finance app avatar, single square 1:1 image.\nPrimary request: exactly one fictional adult person, centered head-and-shoulders portrait.\nStyle/medium: sophisticated 2D editorial cartoon illustration, soft clean rounded shapes, restrained medium-weight dark forest outlines, matte flat colors with very subtle soft shading; mature friendly adult proportions, small natural eyes, elegant simple facial features, polished cohesive avatar collection.\nComposition/framing: full head and ALL hair fully inside the square with at least 10% empty margin above and at the sides; face centered near upper-middle, shoulders visible, torso cropped at bottom; front-facing with relaxed subtle smile, eyes looking at viewer. No hands, no props.\nColor palette: forest green #173D31, warm cream #F6F2E9, sage #DDE6DC, muted earthy brown and terracotta.\nScene/backdrop: one completely flat solid background color, no texture, no scenery, no border.\nConstraints: one person only, adult clearly at least 25 years old, distinctive believable face, no text, letters, logos, watermark, circles, collage, grids, 3D, photorealism, anime, oversized eyes or childlike features. Square 1:1.\nSubject: A 30-year-old woman with light brown skin, straight dark brown hair in a neat low ponytail with side bangs, simple round thin dark glasses, and a warm earthy brown crewneck blouse. Background warm cream."
+    }
+  ]
+}

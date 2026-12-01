@@ -35,6 +35,7 @@ import { StoreProvider, useStore } from "./lib/store";
 import { monthLabel, shiftMonth, notifications } from "./lib/finance";
 import { Button, Badge } from "./components/ui";
 import { TransactionForm } from "./components/TransactionForm";
+import { Avatar } from "./components/Avatar";
 import { AuthPage } from "./pages/Auth";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
@@ -67,7 +68,7 @@ const groups = [
   {
     title: "INTELIGÊNCIA FINANCEIRA",
     items: [
-      ["/orientacao-financeira", "Chat com a Financefy", Sparkles],
+      ["/orientacao-financeira", "Nala.AI", Sparkles],
       ["/relatorios", "Relatórios", ChartColumnIncreasing],
       ["/fluxo-de-caixa", "Fluxo de caixa", TrendingUp],
     ],
@@ -88,6 +89,7 @@ function Shell() {
   const [create, setCreate] = useState(false),
     [mobile, setMobile] = useState(false),
     [hidden, setHidden] = useState(false);
+  const isChat = location.pathname === "/orientacao-financeira";
   const active =
     groups
       .flatMap((g) => g.items)
@@ -95,15 +97,8 @@ function Shell() {
   const unread = notifications(state, month).filter(
     (n) => !state.readNotifications.includes(n.id),
   ).length;
-  if (location.pathname === "/orientacao-financeira") {
-    return (
-      <main id="main" className="chat-page">
-        <Guidance />
-      </main>
-    );
-  }
   return (
-    <div className={`app ${hidden ? "hide-values" : ""}`}>
+    <div className={`app ${isChat ? "chat-shell" : ""} ${hidden ? "hide-values" : ""}`}>
       <a className="skip-link" href="#main">
         Pular para o conteúdo
       </a>
@@ -116,9 +111,36 @@ function Shell() {
       )}
       <aside className={`sidebar ${mobile ? "open" : ""}`}>
         <Link to="/dashboard" className="brand">
-          <img src="/financefy.svg" alt="" />
-          Financefy
+          <img src="/nala.svg" alt="" />
+          Nala
         </Link>
+        <div className="month-picker sidebar-month-picker">
+          <Button
+            variant="ghost"
+            className="icon-button"
+            aria-label="Mês anterior"
+            onClick={() => setMonth(shiftMonth(month, -1))}
+          >
+            <ChevronLeft size={16} />
+          </Button>
+          <label className="month-label">
+            <span>{monthLabel(month)}</span>
+            <input
+              type="month"
+              value={month}
+              aria-label="Período financeiro"
+              onChange={(e) => e.target.value && setMonth(e.target.value)}
+            />
+          </label>
+          <Button
+            variant="ghost"
+            className="icon-button"
+            aria-label="Próximo mês"
+            onClick={() => setMonth(shiftMonth(month, 1))}
+          >
+            <ChevronRight size={16} />
+          </Button>
+        </div>
         <nav aria-label="Navegação principal">
           {groups.map((g) => (
             <div className="nav-group" key={g.title}>
@@ -144,9 +166,7 @@ function Shell() {
         </nav>
         <div className="sidebar-bottom">
           <div className="profile">
-            <span className="profile-avatar">
-              {state.profile.name.slice(0, 2).toUpperCase()}
-            </span>
+            <Avatar profile={state.profile} />
             <div>
               <strong>{state.profile.name}</strong>
               <small>Conta pessoal</small>
@@ -198,42 +218,15 @@ function Shell() {
               <Bell size={19} />
               {unread > 0 && <span />}
             </Link>
-            <span className="profile-avatar small">
-              {state.profile.name[0].toUpperCase()}
-            </span>
+            <Avatar profile={state.profile} className="small" />
           </div>
         </header>
-        <main id="main">
-          <div className="period-row">
-            <span className="period-context">CONTROLE DE FINANÇAS PESSOAL</span>
-            <div className="month-picker">
-              <Button
-                variant="ghost"
-                className="icon-button"
-                aria-label="Mês anterior"
-                onClick={() => setMonth(shiftMonth(month, -1))}
-              >
-                <ChevronLeft size={16} />
-              </Button>
-              <label className="month-label">
-                <span>{monthLabel(month)}</span>
-                <input
-                  type="month"
-                  value={month}
-                  aria-label="Período financeiro"
-                  onChange={(e) => e.target.value && setMonth(e.target.value)}
-                />
-              </label>
-              <Button
-                variant="ghost"
-                className="icon-button"
-                aria-label="Próximo mês"
-                onClick={() => setMonth(shiftMonth(month, 1))}
-              >
-                <ChevronRight size={16} />
-              </Button>
+        <main id="main" className={isChat ? "chat-page" : undefined}>
+          {!isChat && (
+            <div className="period-row">
+              <span className="period-context">INTELIGÊNCIA EM CONTROLE FINANCEIRO</span>
             </div>
-          </div>
+          )}
           <Routes>
             <Route
               path="/dashboard"

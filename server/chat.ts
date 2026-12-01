@@ -97,7 +97,7 @@ export async function beginTurn(
       })
     )
       throw new ConflictException(
-        "A Financefy ainda está respondendo nesta conversa.",
+        "A Nala ainda está respondendo nesta conversa.",
       );
     const latest = await tx.chatTurn.findFirst({
       where: { conversationId: input.conversationId },

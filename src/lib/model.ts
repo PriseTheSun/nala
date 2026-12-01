@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { defaultGuardrails, modelIds } from "./ai-settings";
+import { randomAvatar } from "./avatars";
 
 const id = z.string().min(1).max(100);
 const text = z.string().trim().min(1).max(500);
@@ -34,7 +36,14 @@ export const stateSchema = z.object({
     currency: z.literal("BRL"),
     notifications: z.boolean(),
     demo: z.boolean(),
+    avatar: z.string().max(350000).refine((value) =>
+      /^(male|female)-(0[1-9]|10)$/.test(value) ||
+      /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value),
+      "Imagem de perfil inválida.",
+    ).optional(),
   }),
+  ai: z.object({ model: z.enum(modelIds).default("gpt-4.1-mini") }).default({ model: "gpt-4.1-mini" }),
+  guardrails: z.array(z.object({ id, name: text, content: z.string().trim().min(1).max(10000) })).max(100).default(defaultGuardrails),
   accounts: z
     .array(
       z.object({
@@ -114,13 +123,13 @@ export const stateSchema = z.object({
       z.object({
         id,
         name: text,
-        description: text,
+        description: z.string().trim().max(500),
         active: z.boolean(),
         versions: z
           .array(
             z.object({
               version: z.number().int().positive(),
-              content: z.string().min(10).max(10000),
+              content: z.string().trim().min(1).max(10000),
               createdAt: z.string(),
             }),
           )
@@ -173,6 +182,9 @@ export const uid = () => crypto.randomUUID();
 
 export function parseBackup(value: unknown): State {
   const state = stateSchema.parse(value);
+  state.profile.avatar ??= randomAvatar(state.profile.name);
+  if (state.prompts.reduce((sum, item) => sum + (item.versions.at(-1)?.content.length ?? 0), 0) + state.guardrails.reduce((sum, item) => sum + item.content.length, 0) > 40000)
+    throw new Error("A biblioteca de prompts e guardrails ultrapassa 40.000 caracteres.");
   const accountIds = new Set(state.accounts.map((a) => a.id));
   const cardIds = new Set(state.cards.map((c) => c.id));
   for (const items of [
@@ -183,6 +195,7 @@ export function parseBackup(value: unknown): State {
     state.goals,
     state.investments,
     state.prompts,
+    state.guardrails,
   ]) {
     if (new Set(items.map((item) => item.id)).size !== items.length)
       throw new Error("O arquivo contém identificadores duplicados.");

@@ -174,7 +174,7 @@ export function Transactions({ onNew }: { onNew: () => void }) {
               variant="outline"
               onClick={() =>
                 exportFile(
-                  `financefy-movimentacoes-${month}.csv`,
+                  `nala-movimentacoes-${month}.csv`,
                   transactionsCsv(tx),
                   "text/csv;charset=utf-8",
                 )

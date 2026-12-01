@@ -34,8 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <Context.Provider value={{ user, setUser, logout }}>
       {loading ? (
         <div className="loading-screen">
-          <img src="/financefy.svg" width="48" alt="Financefy" />
-          <p>Bem-vindo à Financefy.</p>
+          <img src="/nala.svg" width="48" alt="Nala" />
+          <p>Bem-vindo à Nala.</p>
         </div>
       ) : (
         children

@@ -1,4 +1,5 @@
 import { type State, type Transaction } from "./model";
+import { defaultGuardrails } from "./ai-settings";
 import { currentMonth, shiftMonth, today, expandRecurrences } from "./finance";
 
 export function createSeed(): State {
@@ -124,6 +125,8 @@ export function createSeed(): State {
   return expandRecurrences({
     version: 1,
     profile: { name: "Erik", currency: "BRL", notifications: true, demo: true },
+    ai: { model: "gpt-4.1-mini" },
+    guardrails: structuredClone(defaultGuardrails),
     accounts: [
       {
         id: "nubank",
@@ -280,7 +283,7 @@ export function createSeed(): State {
         "diagnosis",
         "Diagnóstico financeiro",
         "Analisa receitas, despesas e compromissos do período.",
-        "Você é a Financefy, uma assistente acolhedora de organização financeira. Use somente os dados estruturados fornecidos. Explique o resultado do mês com clareza, identifique despesas essenciais e apresente até três ações práticas, respeitando a realidade do usuário.",
+        "Você é a Nala, uma assistente acolhedora de organização financeira. Use somente os dados estruturados fornecidos. Explique o resultado do mês com clareza, identifique despesas essenciais e apresente até três ações práticas, respeitando a realidade do usuário.",
       ),
       prompt(
         "recovery",

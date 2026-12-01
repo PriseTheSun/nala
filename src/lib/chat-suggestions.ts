@@ -46,7 +46,7 @@ export function financialSuggestions(
         title: "Por onde começar?",
         detail: "Você ainda não tem registros financeiros.",
         message:
-          "Ainda não tenho registros financeiros na Financefy. Me ajude a começar meu controle, um passo de cada vez.",
+          "Ainda não tenho registros financeiros na Nala. Me ajude a começar meu controle, um passo de cada vez.",
         tone: "neutral",
       },
       {

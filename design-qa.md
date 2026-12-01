@@ -69,3 +69,50 @@ Limites: a criação bem-sucedida da conta foi exercitada pela API para preparar
 - Tipografia impressa segue a perspectiva dos cartões e está legível no tamanho de exibição. Paleta, layout, curvatura, composição e marca Financefy preservados. Todos os rótulos e percentuais solicitados estão presentes; os números são parte da ilustração de exemplo, sem ligação com dados de usuários.
 - As duas imagens foram confirmadas como carregadas no navegador, com as dimensões esperadas. Nenhuma alteração em código de autenticação ou CSS nesta revisão; testes funcionais e build não foram repetidos para a troca dos assets.
 - final result: passed
+
+
+## Revisão — Nala, personalização e experiências compartilhadas (2026-11-30)
+
+- Escopo: refinamento da aplicação existente e identidade “Nala — Inteligência em controle financeiro”. As revisões Financefy acima são histórico preservado, não a identidade vigente.
+- Autoridade visual: código atual e contrato preservado de Montserrat, verde `#205d48`, fundo `#f7f9f7`, painéis brancos com borda `#e5eae6`, raio de superfície de 12 px e ritmo de 24 px. Não houve PRODUCT.md ou comp aprovado usado como referência nesta etapa.
+- Resultado implementado: configurações na largura integral da área de conteúdo; Nala.AI com navegação compartilhada; seletor de modelo em configurações, gerenciador e chat; criação, edição e exclusão de prompts e guardrails em texto; vinte avatares, seleção aleatória e upload de imagem de perfil. Marca atualizada para Nala e logo anterior removido.
+- Componentes e regras compartilhadas: `src/components/Avatar.tsx`, `ProfilePictureEditor.tsx`, `AIModelSelector.tsx`, `AIChat.tsx`, `src/pages/Settings.tsx`, `AIManager.tsx`, `src/App.tsx` e bloco final “Shared Nala surfaces” em `src/styles.css`. A autenticação preserva sua composição local em `src/pages/Auth.css`.
+
+### Evidência visual final
+
+Viewports informados pela execução de QA: desktop 1440 × 1000 e mobile 390 × 844. As imagens de página inteira podem exceder a altura da viewport; a largura de 1425/375 px exclui a faixa de rolagem de 15 px. Dimensões de arquivo verificadas com `sips`, sem redimensionamento:
+
+| Superfície | Desktop | Mobile |
+| --- | --- | --- |
+| Configurações | `.impeccable/review/nala-settings-desktop.png` — 1425 × 1937 | `.impeccable/review/nala-settings-mobile.png` — 375 × 2417 |
+| Gerenciador de IA | `.impeccable/review/nala-ai-desktop.png` — 1425 × 1252 | `.impeccable/review/nala-ai-mobile.png` — 375 × 2094 |
+| Nala.AI | `.impeccable/review/nala-chat-desktop.png` — 1425 × 1002 | `.impeccable/review/nala-chat-mobile.png` — 390 × 844 |
+
+Os seis arquivos têm extensão `.png`, mas conteúdo JPEG, conforme inspeção do formato real. São os arquivos de evidência fornecidos pela execução; não foram convertidos nesta etapa documental.
+
+O finish-reviewer independente retornou **SHIP**, sem findings materiais para os oito requisitos avaliados. Esse resultado foi recebido da revisão da implementação; esta etapa documental não executou nova inspeção no navegador nem ampliou o escopo da revisão.
+
+### Verificações da implementação
+
+Resultados fornecidos pela execução principal:
+
+- `npm test`: 42 testes aprovados.
+- `npm run build`, `npm run test:api`, `npm run test:ai-config` e `npm run security:check`: aprovados.
+- `npm run test:personalization`: duas chamadas reais ao GPT-5.4 mini confirmaram mudança das instruções de prompt/guardrail na mesma conversa.
+- Build final confirmou os vinte avatares no diretório de distribuição. Conta temporária de QA removida após os testes.
+
+### Documentação do sistema
+
+- `DESIGN.md` criado em scan mode a partir dos tokens e componentes finais; frontmatter contém os tokens normativos e o corpo descreve as variantes e o comportamento responsivo observado.
+- `.impeccable/design.json` criado no schemaVersion 2, com metadados, sombras, movimento, breakpoints e dez exemplos autocontidos de componentes. As rampas tonais derivadas servem apenas à visualização do painel; não acrescentam cores normativas ao aplicativo. Não foi inventado um Creative North Star.
+- Nenhum código ou asset foi alterado pela etapa de documentação. Os resultados funcionais acima são os reportados pela implementação, sem repetição de testes nesta etapa.
+
+final result: passed — SHIP da revisão independente, sem pendências materiais reportadas.
+
+## 2026-11-30 — Chat com área completa e controles simplificados
+
+Escopo: ocupar toda a área restante abaixo da topbar, remover seletor de modelo da rota do chat, mover mês abaixo da logo global e retirar nomes repetidos. Cabeçalho interno passa a mostrar o título da conversa; autores permanecem disponíveis para leitores de tela. Configurações e gerenciador mantêm o seletor de modelo.
+
+Verificação visual via CUA em 1440×900, 390×844 e 1024×640: documento sem overflow horizontal ou vertical, chat até a borda inferior do viewport e campo de envio visível. Desktop: chat x246/y70, 1194×830; celular: x0/y60, 390×784. Revisados estado vazio, mensagens com conteúdo sintético, histórico aberto e seletor de mês abaixo da logo no menu móvel. Mês avançou pela seta; nenhuma chamada paga à IA foi necessária. Console sem erros; conta temporária e conversa removidas ao terminar.
+
+Build TypeScript/Vite aprovado. Revisão independente estática: SHIP, sem regressão material identificada. Detector executado uma vez: avisos de fonte e animação existentes fora do escopo; variantes locais de 15px (título secundário) e 11px (mês compacto) preservam a escala já utilizada no aplicativo. Nenhuma mudança de identidade ou de backend.

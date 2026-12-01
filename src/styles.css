@@ -1,16 +1,30 @@
 @import "tailwindcss";
 
-/* Dedicated chat surface: financial navigation stays in the other modules. */
+/* The conversation fills the available viewport below the shared topbar. */
+.app.chat-shell {
+  height: 100dvh;
+  min-height: 0;
+}
+.chat-shell .main-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.chat-shell .topbar {
+  flex-shrink: 0;
+}
 main.chat-page {
+  flex: 1;
   width: 100%;
   max-width: none;
-  height: 100dvh;
+  height: auto;
   min-height: 0;
   padding: 0;
   margin: 0;
   overflow: hidden;
 }
-.financefy-chat {
+.nala-chat {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
   height: 100%;
@@ -33,18 +47,10 @@ main.chat-page {
   justify-content: space-between;
   padding: 0 10px 4px;
 }
-.chat-brand {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  color: #2e503e;
-  font-weight: 700;
-  letter-spacing: -1px;
-  font-size: 24px;
-}
-.chat-brand img {
-  width: 31px;
-  height: 31px;
+.chat-sidebar-heading h2 {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
 }
 .conversation-sidebar > .button {
   width: 100%;
@@ -137,10 +143,15 @@ main.chat-page {
 }
 .conversation-identity {
   display: flex;
+  min-width: 0;
   gap: 10px;
   align-items: center;
 }
 .conversation-identity h1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.5px;
@@ -148,6 +159,7 @@ main.chat-page {
 }
 .chat-header-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 14px;
 }
@@ -327,13 +339,6 @@ main.chat-page {
   min-width: 0;
   max-width: 100%;
 }
-.message-author {
-  display: block;
-  margin-bottom: 9px;
-  font-size: 10px;
-  font-weight: 500;
-  color: #85947d;
-}
 .from-user {
   justify-content: flex-end;
 }
@@ -349,11 +354,11 @@ main.chat-page {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.from-financefy .message-content {
+.from-nala .message-content {
   flex: 1;
   padding-top: 3px;
 }
-.financefy-avatar {
+.nala-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -420,7 +425,7 @@ main.chat-page {
   height: 4px;
   border-radius: 50%;
   background: #839e6d;
-  animation: financefy-pulse 1.1s infinite alternate;
+  animation: nala-pulse 1.1s infinite alternate;
 }
 .typing-status span:nth-child(2) {
   animation-delay: 0.2s;
@@ -429,7 +434,7 @@ main.chat-page {
   animation-delay: 0.4s;
   margin-right: 7px;
 }
-@keyframes financefy-pulse {
+@keyframes nala-pulse {
   to {
     opacity: 0.25;
     transform: translateY(-2px);
@@ -580,7 +585,7 @@ main.chat-page {
   font-size: 11px;
 }
 @media (max-width: 1000px) {
-  .financefy-chat {
+  .nala-chat {
     grid-template-columns: 220px minmax(0, 1fr);
   }
   .conversation-scroll {
@@ -591,7 +596,7 @@ main.chat-page {
   }
 }
 @media (max-width: 700px) {
-  .financefy-chat {
+  .nala-chat {
     display: block;
   }
   .conversation-main {
@@ -1069,7 +1074,7 @@ input:disabled {
   letter-spacing: -1.3px;
   line-height: 1;
   color: #244f3d;
-  margin: 0 6px 30px;
+  margin: 0 6px 20px;
 }
 .brand img {
   width: 32px;
@@ -1256,6 +1261,28 @@ main {
   opacity: 0;
   cursor: pointer;
   width: 100%;
+}
+.sidebar-month-picker {
+  flex-shrink: 0;
+  width: 100%;
+  margin-bottom: 24px;
+}
+.sidebar-month-picker .month-label {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 0;
+  font-size: 11px;
+}
+.sidebar-month-picker .icon-button {
+  flex-shrink: 0;
+  width: 32px;
+  min-height: 40px;
+  padding: 8px;
+}
+.sidebar-month-picker .month-label:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .page-heading {
   display: flex;
@@ -1445,7 +1472,7 @@ main {
 .category-legend b {
   color: #536559;
 }
-.financefy-insight {
+.nala-insight {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -1465,7 +1492,7 @@ main {
   width: 46px;
   height: 46px;
 }
-.financefy-insight > div:nth-child(2) {
+.nala-insight > div:nth-child(2) {
   flex: 1;
 }
 .insight-title {
@@ -1476,13 +1503,13 @@ main {
   font-weight: 600;
   color: #31583a;
 }
-.financefy-insight p {
+.nala-insight p {
   font-size: 12px;
   color: #7c927e;
   margin-top: 6px;
   max-width: 720px;
 }
-.financefy-insight .button {
+.nala-insight .button {
   font-size: 12px;
   border-color: #cfdcce;
   color: #42664a;
@@ -2608,10 +2635,10 @@ td strong {
     max-width: 500px;
     margin: 12px auto;
   }
-  .financefy-insight {
+  .nala-insight {
     flex-wrap: wrap;
   }
-  .financefy-insight > .button {
+  .nala-insight > .button {
     margin-left: 62px;
   }
   .cards-grid {
@@ -2722,8 +2749,7 @@ td strong {
     display: none;
   }
   .period-row {
-    justify-content: flex-end;
-    margin-bottom: 20px;
+    display: none;
   }
   .page-heading {
     gap: 15px;
@@ -2785,18 +2811,18 @@ td strong {
   .chart-legend {
     font-size: 12px;
   }
-  .financefy-insight {
+  .nala-insight {
     padding: 17px;
     gap: 12px;
   }
-  .financefy-insight > div:nth-child(2) {
+  .nala-insight > div:nth-child(2) {
     min-width: 220px;
   }
-  .financefy-insight > .button {
+  .nala-insight > .button {
     margin-left: 0;
     width: 100%;
   }
-  .financefy-insight p {
+  .nala-insight p {
     font-size: 12px;
   }
   .insight-title {
@@ -3066,7 +3092,7 @@ table,
 .notice {
   font-size: 13px;
 }
-.financefy-insight p {
+.nala-insight p {
   font-size: 13px;
 }
 .chart-legend {
@@ -3118,4 +3144,100 @@ table,
   .frequency-options > button {
     font-size: 12px;
   }
+}
+
+/* Shared Nala surfaces: consistent spacing, type, forms and personal settings. */
+:root {
+  --surface-radius: 12px;
+  --control-radius: 8px;
+  --surface-gap: 24px;
+  --muted: #63736a;
+}
+::selection { background: #dcebe1; color: #174532; }
+input, textarea { caret-color: var(--green); }
+main { width: 100%; }
+.panel { border-radius: var(--surface-radius); box-shadow: none; margin-bottom: var(--surface-gap); }
+.panel-heading { align-items: flex-start; }
+.panel-heading h2 { line-height: 1.4; }
+.page-heading h1 { letter-spacing: -.03em; }
+.input, select, textarea, .button { border-radius: var(--control-radius); }
+.settings-layout { width: 100%; max-width: none; }
+.settings-layout > * { width: 100%; }
+.settings-row > div { min-width: 0; }
+.settings-ai-link { display: inline-flex; margin-top: 20px; }
+.profile-avatar { flex-shrink: 0; overflow: hidden; }
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.profile-avatar.large { width: 96px; height: 96px; font-size: 28px; }
+.profile-picture-editor { margin-bottom: 28px; }
+.profile-picture-heading { display: flex; align-items: center; gap: 24px; }
+.profile-picture-heading h3 { font-size: 16px; }
+.profile-picture-heading p, .profile-picture-heading small { color: var(--muted); line-height: 1.6; }
+.profile-picture-heading p { margin: 6px 0 12px; }
+.profile-picture-heading small { display: block; margin-top: 8px; font-size: 12px; }
+.profile-picture-actions, .instruction-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.avatar-library { border: 0; padding: 0; margin: 24px 0 0; min-width: 0; }
+.avatar-library legend { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+.avatar-filters { display: flex; gap: 6px; margin-bottom: 16px; }
+.avatar-filters button { padding: 8px 12px; background: transparent; color: var(--muted); border-radius: var(--control-radius); font-size: 12px; }
+.avatar-filters button[aria-pressed="true"] { background: var(--light); color: var(--green); font-weight: 600; }
+.avatar-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 72px)); gap: 12px; }
+.avatar-grid button { border: 2px solid transparent; padding: 3px; border-radius: 50%; background: transparent; aspect-ratio: 1; min-width: 0; }
+.avatar-grid button:hover { border-color: #a3bcae; }
+.avatar-grid button.selected { border-color: var(--green); background: #e0ece4; }
+.avatar-grid img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.field-help { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+.field-error { color: #a12d2d; font-size: 13px; line-height: 1.6; margin-top: 10px; }
+.model-selector > label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.model-selector-control { display: flex; align-items: center; gap: 8px; }
+.model-selector select { width: 100%; max-width: 440px; min-height: 42px; }
+.model-selector.compact > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.model-selector.compact select { max-width: 190px; font-size: 12px; min-height: 36px; padding: 8px 28px 8px 12px; }
+.model-selector.compact .field-error { max-width: 220px; font-size: 11px; }
+.library-notice { color: var(--muted); line-height: 1.7; font-size: 13px; margin: 0 0 24px; }
+.instruction-row { display: flex; align-items: flex-start; gap: 24px; padding: 24px 0; border-top: 1px solid var(--border); }
+.instruction-copy { flex: 1; min-width: 0; }
+.instruction-copy h3 { font-size: 15px; line-height: 1.5; }
+.instruction-copy p { white-space: pre-wrap; overflow-wrap: anywhere; color: #596b60; font-size: 13px; line-height: 1.8; margin: 8px 0 0; }
+.instruction-row .button { font-size: 12px; padding: 8px 10px; }
+.instruction-editor { padding: 24px 0; border-top: 1px solid var(--border); }
+.instruction-editor h3 { margin-bottom: 20px; font-size: 16px; }
+.instruction-editor textarea { width: 100%; resize: vertical; min-height: 180px; line-height: 1.7; }
+.instruction-editor-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.instruction-editor-footer small { color: var(--muted); font-size: 12px; }
+/* Keep shared navigation while letting the conversation use the full canvas. */
+.nala-chat { height: 100%; min-height: 0; grid-template-columns: 220px minmax(0, 1fr); }
+.conversation-sidebar { background: #fff; padding: 24px 16px; gap: 24px; }
+.conversation-header { padding: 18px 24px; gap: 12px; }
+.conversation-identity h1 { font-size: 20px; letter-spacing: -.03em; }
+.chat-header-actions { flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+.conversation-history { scrollbar-width: thin; scrollbar-color: #c4d1c8 transparent; }
+.conversation-welcome h2 { font-size: 26px; letter-spacing: -.03em; }
+.conversation-welcome { padding: 32px 0; }
+.conversation-scroll { padding-left: 24px; padding-right: 24px; }
+.chat-connection { font-size: 11px; }
+@media (max-width: 1200px) {
+  .nala-chat { grid-template-columns: minmax(0, 1fr); }
+  .conversation-sidebar { display: none; }
+  .conversation-sidebar.expanded { display: flex; position: absolute; inset: 0 auto 0 0; width: min(280px, 85%); z-index: 12; }
+  .history-toggle, .chat-close-history { display: inline-flex; align-items: center; justify-content: center; }
+  .chat-history-backdrop { display: block; position: absolute; inset: 0; background: #122a2259; z-index: 11; }
+  .avatar-grid { grid-template-columns: repeat(5, minmax(0, 72px)); }
+}
+@media (max-width: 700px) {
+  .profile-picture-heading { align-items: flex-start; gap: 16px; }
+  .profile-avatar.large { width: 72px; height: 72px; }
+  .profile-picture-actions { align-items: stretch; flex-direction: column; }
+  .avatar-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .instruction-row { flex-direction: column; gap: 12px; }
+  .instruction-editor-footer { align-items: flex-start; flex-direction: column; }
+  .instruction-editor-footer .instruction-actions { width: 100%; justify-content: flex-end; }
+  .panel-heading { flex-wrap: wrap; }
+  .settings-row { flex-wrap: wrap; gap: 12px; }
+  .settings-row > div { flex-basis: calc(100% - 40px); }
+  .settings-row > .button { margin-left: 34px; }
+  .conversation-header { padding: 16px; }
+  .conversation-scroll { padding-left: 16px; padding-right: 16px; }
+  .conversation-welcome h2 { font-size: 22px; }
+  .chat-header-actions .chat-connection { display: none; }
+  .model-selector.compact select { max-width: 150px; }
 }

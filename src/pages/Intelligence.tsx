@@ -123,7 +123,7 @@ export function Reports() {
             variant="outline"
             onClick={() =>
               exportFile(
-                `financefy-relatorio-${month}.csv`,
+                `nala-relatorio-${month}.csv`,
                 transactionsCsv(monthTransactions(state, month)),
                 "text/csv;charset=utf-8",
               )

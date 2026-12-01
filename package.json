@@ -1,5 +1,5 @@
 {
-  "name": "financefy",
+  "name": "nala",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -17,7 +17,8 @@
     "test:api": "node scripts/test-api.mjs",
     "test:ai-config": "node scripts/test-ai-config.mjs",
     "ai:configure": "node scripts/configure-ai.mjs",
-    "security:check": "node scripts/check-secrets.mjs"
+    "security:check": "node scripts/check-secrets.mjs",
+    "test:personalization": "node scripts/test-personalization.mjs"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.8",

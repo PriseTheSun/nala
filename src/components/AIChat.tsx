@@ -41,7 +41,7 @@ export type AIStatus = {
 const errorText = (error: unknown) =>
   error instanceof Error
     ? error.message
-    : "Não foi possível conversar com a Financefy. Tente novamente.";
+    : "Não foi possível conversar com a Nala. Tente novamente.";
 
 function SuggestionBullets({
   items,
@@ -81,7 +81,7 @@ function SuggestionBullets({
 }
 
 export function AIChat() {
-  const { state, month, setMonth } = useStore();
+  const { state, month, setMonth, saving } = useStore();
   const suggestions = financialSuggestions(state, month);
   const [params, setParams] = useSearchParams();
   const selected = params.get("conversa") || "";
@@ -116,7 +116,7 @@ export function AIChat() {
     Promise.all([refreshStatus(), refreshList()]).catch((e) =>
       setError(errorText(e)),
     );
-  }, []);
+  }, [state.ai.model]);
   useEffect(() => {
     const controller = new AbortController();
     setConversation(null);
@@ -142,7 +142,7 @@ export function AIChat() {
       ? [...savedTurns, outbox]
       : savedTurns;
   const pending = turns.some((t) => t.status === "pending");
-  const busy = sending || pending;
+  const busy = sending || pending || saving;
   // A request continues on the server when the page is reloaded or revisited.
   useEffect(() => {
     if (!pending || sending || !selected) return;
@@ -262,7 +262,7 @@ export function AIChat() {
   }
 
   return (
-    <section className="financefy-chat" aria-label="Chat com a Financefy">
+    <section className="nala-chat" aria-label="Chat com a Nala">
       {showHistory && (
         <button
           className="chat-history-backdrop"
@@ -275,14 +275,7 @@ export function AIChat() {
         className={`conversation-sidebar ${showHistory ? "expanded" : ""}`}
       >
         <div className="chat-sidebar-heading">
-          <Link
-            to="/dashboard"
-            className="chat-brand"
-            aria-label="Financefy — voltar às finanças"
-          >
-            <img src="/financefy.svg" alt="" />
-            Financefy
-          </Link>
+          <h2>Conversas</h2>
           <button
             className="chat-close-history"
             aria-label="Fechar lista de conversas"
@@ -337,9 +330,9 @@ export function AIChat() {
             >
               <History size={20} />
             </button>
-            <div>
-              <h1>Financefy</h1>
-            </div>
+            <h1 title={conversation?.title || "Nova conversa"}>
+              {conversation?.title || "Nova conversa"}
+            </h1>
           </div>
           <div className="chat-header-actions">
             <span className="chat-connection" role="status">
@@ -403,16 +396,16 @@ export function AIChat() {
             <div key={turn.requestId} className="conversation-turn">
               <div className="message-row from-user">
                 <div className="message-content">
-                  <span className="message-author">Você</span>
+                  <span className="sr-only">Você:</span>
                   <p>{turn.question}</p>
                 </div>
               </div>
-              <div className="message-row from-financefy">
-                <span className="financefy-avatar">
+              <div className="message-row from-nala">
+                <span className="nala-avatar">
                   <Sparkles size={17} />
                 </span>
                 <div className="message-content">
-                  <span className="message-author">Financefy</span>
+                  <span className="sr-only">Nala:</span>
                   {turn.status === "complete" && (
                     <div className="message-markdown">
                       <ReactMarkdown
@@ -486,7 +479,7 @@ export function AIChat() {
             )}
           {status && !status.configured && (
             <p className="conversation-error" role="alert">
-              Configure a chave da OpenAI no servidor para começar. A Financefy
+              Configure a chave da OpenAI no servidor para começar. A Nala
               não usará respostas demonstrativas.
             </p>
           )}
@@ -499,8 +492,8 @@ export function AIChat() {
           >
             <textarea
               ref={composer}
-              aria-label="Mensagem para a Financefy"
-              placeholder="Escreva sua mensagem para a Financefy…"
+              aria-label="Mensagem para a Nala"
+              placeholder="Escreva sua mensagem…"
               rows={2}
               value={draft}
               maxLength={2000}
@@ -530,7 +523,7 @@ export function AIChat() {
             </div>
           </form>
           <div className="chat-footnote">
-            <p>A Financefy pode cometer erros. Confira as informações.</p>
+            <p>A Nala pode cometer erros. Confira as informações.</p>
             <details className="chat-info">
               <summary>
                 <ShieldCheck size={13} />
@@ -539,7 +532,7 @@ export function AIChat() {
               <div className="chat-info-content">
                 <p>
                   As mensagens e um resumo financeiro são enviados à OpenAI para
-                  responder. Seu histórico fica salvo na sua conta; a Financefy
+                  responder. Seu histórico fica salvo na sua conta; a Nala
                   considera as últimas 20 trocas.
                 </p>
                 <label>

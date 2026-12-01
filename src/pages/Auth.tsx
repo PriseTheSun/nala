@@ -112,7 +112,7 @@ export function AuthPage() {
     <main className="auth-page">
       <aside
         className="auth-art"
-        aria-label="Financefy · Controle de finanças pessoal"
+        aria-label="Nala · Inteligência em controle financeiro"
       >
         <img
           className="auth-art-image"
@@ -130,16 +130,16 @@ export function AuthPage() {
           height="1402"
         />
         <div className="auth-brand-lockup">
-          <a className="auth-brand" href="/" aria-label="Financefy, início">
-            <img src="/financefy.svg" alt="" width="36" height="36" />
+          <a className="auth-brand" href="/" aria-label="Nala, início">
+            <img src="/nala.svg" alt="" width="36" height="36" />
             <span>
-              Financefy<span className="auth-brand-dot">.</span>
+              Nala<span className="auth-brand-dot">.</span>
             </span>
           </a>
           <span className="auth-brand-description">
-            Controle de
+            Inteligência em
             <br />
-            finanças pessoal
+            controle financeiro
           </span>
         </div>
       </aside>
@@ -148,7 +148,7 @@ export function AuthPage() {
           <header className="auth-heading">
             <h1 id="auth-heading">
               {register
-                ? "Crie sua conta na Financefy."
+                ? "Crie sua conta na Nala."
                 : "Que bom ter você aqui."}
             </h1>
             <p>
@@ -224,7 +224,7 @@ export function AuthPage() {
                 ? "Só um instante…"
                 : register
                   ? "Criar conta"
-                  : "Entrar na Financefy"}
+                  : "Entrar na Nala"}
             </Button>
           </form>
           <p className="auth-switch">

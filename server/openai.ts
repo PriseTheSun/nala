@@ -37,6 +37,7 @@ export async function completeWithOpenAI(
       body: JSON.stringify({
         model: input.model,
         max_completion_tokens: 900,
+        ...(input.model.startsWith("gpt-5.4") ? { reasoning_effort: "none" } : {}),
         store: false,
         messages: input.messages.map((message) => ({
           ...message,
