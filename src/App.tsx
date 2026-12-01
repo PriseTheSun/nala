@@ -29,7 +29,6 @@ import {
   LogOut,
   Menu,
   X,
-  Leaf,
 } from "lucide-react";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { StoreProvider, useStore } from "./lib/store";
@@ -120,15 +119,6 @@ function Shell() {
           <img src="/financefy.svg" alt="" />
           Financefy
         </Link>
-        <div className="workspace-badge">
-          <span className="workspace-avatar">
-            <Leaf size={18} />
-          </span>
-          <div>
-            <strong>Meu espaço pessoal</strong>
-            <small>Um futuro mais tranquilo</small>
-          </div>
-        </div>
         <nav aria-label="Navegação principal">
           {groups.map((g) => (
             <div className="nav-group" key={g.title}>
@@ -153,14 +143,6 @@ function Shell() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <Sparkles size={19} />
-            <strong>
-              Pequenos passos.
-              <br />
-              Grandes possibilidades.
-            </strong>
-          </div>
           <div className="profile">
             <span className="profile-avatar">
               {state.profile.name.slice(0, 2).toUpperCase()}

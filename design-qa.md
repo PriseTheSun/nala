@@ -18,10 +18,10 @@ Pedido: melhorar a página de login usando a ideia e a arte da imagem fornecida,
 - **Tipografia:** Montserrat local preservada; pesos 400/600/700, títulos em duas linhas e rótulos legíveis. Inputs com 16 px no celular. Hierarquia consistente com a referência e com a marca existente.
 - **Layout:** arte na metade esquerda e formulário de até 470 px à direita; campos alinhados, controles de senha com alvo de 44 px, botão de 50 px. Em até 980 px, cabeçalho compacto e formulário centralizado sem recortes de arte ou rolagem horizontal. Rolagem vertical natural no cadastro mobile.
 - **Cores:** verde floresta, sálvia e superfície clara. Texto secundário e placeholders finais têm contraste 5,31:1; botão branco sobre verde, 8,24:1. Foco de teclado visível.
-- **Imagem:** ilustração original gerada com Image Gen a partir da referência, sem nomes, logos ou valores. JPEG 1122 × 1402, aproximadamente 432 KB. Planta, moedas, caminho e gráficos mantêm a direção artística. Logo Financefy existente preservado. Ícones Lucide existentes mantidos.
+- **Imagem:** ilustração original gerada com Image Gen a partir da referência, sem nomes de marcas ou logos; os textos e valores ilustrativos foram acrescentados na revisão abaixo. JPEG 1122 × 1402, aproximadamente 432 KB. Planta, moedas, caminho e gráficos mantêm a direção artística. Logo Financefy existente preservado. Ícones Lucide existentes mantidos.
 - **Conteúdo:** somente Financefy na interface; nome mantido no cadastro porque é exigido pela API. Confirmação de senha adicionada. Mensagem de privacidade preserva os fatos do produto, sem copiar alegações de criptografia da referência.
 
-Diferenças intencionais: ilustração própria sem textos, inclusão do campo de nome, fonte existente do produto e cabeçalho compacto em telas menores. O contorno orgânico foi aplicado na revisão solicitada abaixo. Não há P0/P1/P2 abertos.
+Diferenças intencionais: ilustração própria com os detalhes textuais da referência, inclusão do campo de nome, fonte existente do produto e cabeçalho compacto em telas menores. O contorno orgânico foi aplicado na revisão solicitada abaixo. Não há P0/P1/P2 abertos.
 
 ## Histórico de correções
 
@@ -56,4 +56,16 @@ Limites: a criação bem-sucedida da conta foi exercitada pela API para preparar
 - Evidência final: `.impeccable/review/desktop-curve.jpg`, captura integral com viewport 1280 × 700 (1265 × 714 px por exclusão da barra de rolagem), comparada junto à referência. O cartão está completo e as inflexões superior, central e inferior acompanham a referência. Tipografia, cores e formulário mantidos.
 - Mobile 390 × 844 conferido visualmente: cabeçalho preservado, as duas camadas da ilustração ocultas e largura de documento igual à viewport.
 - Build e `git diff --check` aprovados. Não foram repetidos testes de autenticação, pois a alteração é exclusivamente visual.
+- final result: passed
+
+
+## Revisão — detalhes dos cards ilustrados
+
+- Pedido: acrescentar as escritas e os detalhes da referência `/var/folders/yk/zk6t2x0x17q3r0kq7n8s0tz40000gn/T/codex-clipboard-94be721f-2dd2-40c4-9a19-3a062768be7d.png`.
+- Edição feita com Image Gen integrado sobre a ilustração existente, preservando a composição. Prompt exato: `.impeccable/review/auth-details-prompt.txt`.
+- Assets finais atualizados: `public/images/auth-growth.jpg` e `public/images/auth-growth-card.png`, ambos com canvas 1122 × 1402. A segunda camada foi extraída da arte editada para manter o cartão completo sobre a curva.
+- Card de meta: ícone de alvo, “Suas metas”, “Viagem dos sonhos”, “72%”. Card de gastos: “Gastos do mês” e “R$ 3.460”. Card de patrimônio: ícone de barras, “Evolução do patrimônio” e selo “+12,4%” com seta.
+- Evidência: `.impeccable/review/desktop-card-details.jpg`, captura integral em viewport 1280 × 700 (1265 × 714 px de página, barra de rolagem excluída). Referência 1280 × 720 aberta junto com a captura final para comparação. A diferença de altura e a barra foram consideradas; não houve redimensionamento do raster para comparar os cards.
+- Tipografia impressa segue a perspectiva dos cartões e está legível no tamanho de exibição. Paleta, layout, curvatura, composição e marca Financefy preservados. Todos os rótulos e percentuais solicitados estão presentes; os números são parte da ilustração de exemplo, sem ligação com dados de usuários.
+- As duas imagens foram confirmadas como carregadas no navegador, com as dimensões esperadas. Nenhuma alteração em código de autenticação ou CSS nesta revisão; testes funcionais e build não foram repetidos para a troca dos assets.
 - final result: passed

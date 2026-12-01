@@ -1,42 +1,81 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 import dotenv from "dotenv";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const envPath = path.join(root, ".env");
-const failures = [];
-const meta = fs.lstatSync(envPath);
-if (meta.isSymbolicLink())
-  failures.push("O .env não pode ser um link simbólico.");
-if (process.platform !== "win32" && (meta.mode & 0o077) !== 0)
-  failures.push(
-    "O .env permite acesso de outros usuários. Use chmod 600 .env.",
-  );
-const secret = dotenv.parse(fs.readFileSync(envPath)).OPENAI_API_KEY?.trim();
-const ignore = fs.readFileSync(path.join(root, ".gitignore"), "utf8");
-if (!ignore.split(/\r?\n/).includes(".env*") || /^!\.env\s*$/m.test(ignore))
-  failures.push("O .env precisa estar excluído do Git.");
-
-function scan(directory) {
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-    if (["node_modules", ".git"].includes(entry.name) || entry.isSymbolicLink())
-      continue;
-    const absolute = path.join(directory, entry.name);
-    if (absolute === envPath) continue;
-    if (entry.isDirectory()) scan(absolute);
-    else if (secret && fs.readFileSync(absolute).includes(Buffer.from(secret)))
-      failures.push(
-        `Credencial encontrada fora do .env: ${path.relative(root, absolute)}`,
-      );
+export function checkSecrets(root) {
+  const envPath = path.join(root, ".env");
+  const failures = [];
+  let local = {};
+  if (fs.existsSync(envPath)) {
+    const meta = fs.lstatSync(envPath);
+    if (!meta.isFile()) {
+      failures.push("O .env precisa ser um arquivo regular, sem link simbólico.");
+    } else {
+      if (process.platform !== "win32" && (meta.mode & 0o077) !== 0)
+        failures.push("O .env permite acesso de outros usuários. Use chmod 600 .env.");
+      local = dotenv.parse(fs.readFileSync(envPath));
+    }
   }
+  if (local.OPENAI_API_KEY_SOURCE === "keychain" && local.OPENAI_API_KEY?.trim())
+    failures.push("Remova a cópia da chave do .env ao usar o Chaves do macOS.");
+
+  // Check Git's effective rules and index; .gitignore cannot untrack a file.
+  const ignored = spawnSync("git", ["check-ignore", "--no-index", "--quiet", ".env"], {
+    cwd: root,
+    stdio: "ignore",
+  });
+  if (ignored.status !== 0)
+    failures.push("O .env precisa estar excluído do Git.");
+  const tracked = spawnSync("git", ["ls-files", "-z", "--cached", "--", ".env", ".env.*"], {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  if (tracked.status !== 0)
+    failures.push("Não foi possível verificar o índice do Git.");
+  else if (tracked.stdout.split("\0").some((file) => file && file !== ".env.example"))
+    failures.push("Há arquivo de ambiente rastreado pelo Git. Remova-o do índice e revise o histórico.");
+
+  const knownSecrets = [local.OPENAI_API_KEY, process.env.OPENAI_API_KEY]
+    .map((value) => value?.trim())
+    .filter(Boolean);
+  const secretPattern = /\bsk-[A-Za-z0-9_-]{20,}\b/;
+  function scan(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (["node_modules", ".git"].includes(entry.name) || entry.isSymbolicLink())
+        continue;
+      const absolute = path.join(directory, entry.name);
+      if (absolute === envPath) continue;
+      if (entry.isDirectory()) scan(absolute);
+      else if (entry.isFile()) {
+        const content = fs.readFileSync(absolute);
+        if (
+          secretPattern.test(content.toString("utf8")) ||
+          knownSecrets.some((secret) => content.includes(Buffer.from(secret)))
+        )
+          failures.push(`Possível credencial fora do .env: ${path.relative(root, absolute)}`);
+      }
+    }
+  }
+  scan(root);
+  return failures;
 }
-scan(root);
-if (failures.length) {
-  for (const failure of failures) console.error(failure);
-  process.exitCode = 1;
-} else {
-  console.log(
-    `Proteções verificadas: permissão restrita no .env, exclusão do Git e ${secret ? "chave ausente do código, documentação e build" : "nenhuma chave configurada"}.`,
-  );
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const failures = checkSecrets(root);
+    if (failures.length) {
+      for (const failure of failures) console.error(failure);
+      process.exitCode = 1;
+    } else {
+      console.log("Verificação concluída: permissões e exclusão do Git corretas; nenhuma chave detectada no código, documentação ou build.");
+    }
+  } catch {
+    // Never print raw parser/filesystem errors that may contain input data.
+    console.error("Não foi possível concluir a verificação de segredos.");
+    process.exitCode = 1;
+  }
 }

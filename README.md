@@ -51,7 +51,7 @@ Recorrências são expandidas em uma janela futura de 12 meses e conforme o hori
 
 O chat responde usando a OpenAI e considera as últimas 20 trocas completas da conversa, em ordem. O histórico integral fica no PostgreSQL e pode ser reaberto pela lista de conversas; a URL identifica a conversa para restaurá-la após recarregar. Cada conta acessa apenas seu próprio histórico. Respostas pendentes ou com erro aparecem na conversa e podem ser retomadas; repetir o mesmo identificador de uma mensagem concluída retorna a resposta salva sem uma nova chamada ao provedor.
 
-Sem `OPENAI_API_KEY`, a API retorna um erro 503 explícito. Não existe resposta demonstrativa substituindo a IA. O indicador distingue chave configurada de conexão verificada por uma resposta real. O módulo de IA abre uma tela dedicada ao chat, com histórico, nova conversa, mensagens e campo de envio. O link “Voltar às finanças” retorna ao dashboard. O período financeiro e os detalhes de privacidade ficam em “Sobre este chat”. O chat mostra até três bullets clicáveis calculados a partir dos registros do usuário e do período selecionado, priorizando atrasos, saldo negativo, déficit e orçamento ultrapassado, seguidos por sobra prevista, categorias e metas. Sem registros, mostra sugestões para começar, sem inferir uma situação financeira positiva. Durante uma conversa, os bullets ficam recolhidos em “Sugestões para o seu momento”. O chat responde à pergunta atual; o template de diagnóstico é usado somente nos testes explícitos do gerenciador de prompts.
+Sem uma chave configurada no servidor, a API retorna um erro 503 explícito. Não existe resposta demonstrativa substituindo a IA. O indicador distingue chave configurada de conexão verificada por uma resposta real. O módulo de IA abre uma tela dedicada ao chat, com histórico, nova conversa, mensagens e campo de envio. O link “Voltar às finanças” retorna ao dashboard. O período financeiro e os detalhes de privacidade ficam em “Sobre este chat”. O chat mostra até três bullets clicáveis calculados a partir dos registros do usuário e do período selecionado, priorizando atrasos, saldo negativo, déficit e orçamento ultrapassado, seguidos por sobra prevista, categorias e metas. Sem registros, mostra sugestões para começar, sem inferir uma situação financeira positiva. Durante uma conversa, os bullets ficam recolhidos em “Sugestões para o seu momento”. O chat responde à pergunta atual; o template de diagnóstico é usado somente nos testes explícitos do gerenciador de prompts.
 
 Para configurar ou substituir a chave com entrada oculta, execute:
 
@@ -59,20 +59,24 @@ Para configurar ou substituir a chave com entrada oculta, execute:
 npm run ai:configure
 ```
 
-O comando solicita a chave sem eco no terminal, grava somente no `.env` ignorado pelo Git e restringe o arquivo ao usuário proprietário (`600`). Não passe a chave como argumento de terminal nem cole em chats. O arquivo continua sendo texto no disco; as permissões não substituem criptografia de disco ou um gerenciador de segredos em produção.
+No macOS, o comando solicita a chave sem eco no terminal e a armazena no **Chaves do macOS (Keychain)**, no item `com.financefy.local.openai-api-key`. O segredo passa pela entrada padrão do utilitário nativo, sem argumentos de processo ou histórico do shell. O comando verifica a gravação e remove a configuração em texto da chave no `.env`, mantendo somente `OPENAI_API_KEY_SOURCE=keychain`. As demais configurações do banco e da aplicação são preservadas; o arquivo é substituído de forma atômica com permissão `600`.
 
-A configuração do servidor corresponde a:
+O backend lê o Chaves na próxima solicitação, incluindo após uma troca de chave. Se o chaveiro estiver bloqueado ou indisponível, a IA fica sem credencial; ela não reutiliza uma chave antiga do ambiente. O Chaves protege o armazenamento, mas o servidor precisa acessar o segredo na memória durante as chamadas. Isso não protege contra comprometimento da conta local ou do processo do servidor.
+
+Em outros sistemas, o comando mantém a chave no `.env` ignorado pelo Git e com permissão restrita. Nesse caso, o arquivo continua sendo texto no disco. Não passe a chave como argumento de terminal nem cole em chats. Para produção, injete a credencial usando o gerenciador de segredos da hospedagem:
 
 ```dotenv
 OPENAI_API_KEY=sua-chave
 OPENAI_MODEL=gpt-4.1-mini
 ```
 
-Em desenvolvimento, a API relê as variáveis de IA do `.env` na próxima solicitação, sem reinício. O caminho do arquivo é resolvido a partir do projeto, independentemente do diretório de execução. Em produção, use variáveis injetadas pelo ambiente e reinicie o processo após alterá-las. A chave não vai para o frontend nem para os backups financeiros. O provedor recebe a pergunta, o histórico recente, o mês selecionado e um resumo de valores por categoria, metas e projeções; o aplicativo não acrescenta e-mail nem senha. Não envie informações sensíveis nas mensagens. A integração é validada com dados fictícios. O backup financeiro JSON não inclui as conversas; o backup operacional do PostgreSQL deve incluí-las.
+Em desenvolvimento, a API relê a configuração de IA do `.env` na próxima solicitação, sem reinício. O caminho do arquivo é resolvido a partir do projeto, independentemente do diretório de execução. Com `NODE_ENV=production`, o servidor não carrega o `.env` nem o Chaves: todas as variáveis necessárias, incluindo `DATABASE_URL`, devem ser injetadas pelo ambiente. Reinicie o processo após alterá-las. A chave não vai para o frontend nem para os backups financeiros. O provedor recebe a pergunta, o histórico recente, o mês selecionado e um resumo de valores por categoria, metas e projeções; o aplicativo não acrescenta e-mail nem senha. Não envie informações sensíveis nas mensagens. A integração é validada com dados fictícios. O backup financeiro JSON não inclui as conversas; o backup operacional do PostgreSQL deve incluí-las.
 
 O cliente do provedor usa HTTPS com destino fixo, bloqueia redirecionamentos e envia `store: false`. A chave vai somente no cabeçalho de autenticação. Credenciais presentes por engano no texto são removidas antes do envio; mensagens brutas de erro do provedor não são expostas nem registradas pelo cliente. Isso não altera as políticas de retenção operacional da OpenAI.
 
-Se uma chave for compartilhada em um chat ou outro local indevido, gere uma substituta, configure-a diretamente pela entrada oculta, valide a nova credencial e revogue a anterior no painel da OpenAI. Restringir o arquivo local não remove cópias já compartilhadas.
+Se uma chave for compartilhada em um chat ou outro local indevido, revogue-a no painel da OpenAI e gere uma substituta. Configure a nova credencial diretamente com `npm run ai:configure`, sem enviá-la em mensagens. Apagar o chat ou mudar o armazenamento local não invalida a credencial compartilhada.
+
+`npm run security:check` verifica as permissões locais, as regras efetivas e o índice do Git, além de procurar credenciais OpenAI no código, documentação e build, mesmo sem chave no `.env`. O verificador relata apenas o caminho do arquivo, nunca o valor encontrado. Ele verifica os arquivos atuais; não certifica o histórico do Git nem cópias externas.
 
 O assistente não dispõe de ferramentas para movimentar dinheiro ou alterar lançamentos. Regras de sistema precedem prompts personalizados; isso não garante a ausência de erros de um modelo.
 
