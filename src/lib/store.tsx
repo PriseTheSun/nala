@@ -11,6 +11,7 @@ import { currentMonth } from "./finance";
 import { api } from "./api";
 import { toast as notify } from "sonner";
 import { useAuth } from "./auth";
+import type { ChatDraft, ChatInteraction } from "./chat-actions";
 type Store = {
   state: State;
   month: string;
@@ -23,6 +24,11 @@ type Store = {
   replace: (state: State) => Promise<void>;
   toast: (message: string) => void;
   saving: boolean;
+  saveChatDraft: (
+    conversationId: string,
+    turnId: string,
+    draft: ChatDraft,
+  ) => Promise<ChatInteraction>;
 };
 const createStoreContext = () => createContext<Store | null>(null);
 const Context: ReturnType<typeof createStoreContext> =
@@ -123,6 +129,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         },
         toast,
         saving,
+        saveChatDraft: async (conversationId, turnId, draft) => {
+          if (busy.current)
+            throw new Error("Aguarde o registro atual terminar de salvar.");
+          busy.current = true;
+          setSaving(true);
+          try {
+            const result = await api<{
+              state: Record;
+              turn: { interaction: ChatInteraction };
+            }>(`/ai/conversations/${conversationId}/turns/${turnId}/apply`, {
+              method: "POST",
+              body: JSON.stringify(draft),
+            });
+            setRecord(result.state);
+            notify.success("Registro salvo nas suas finanças");
+            return result.turn.interaction;
+          } catch (error) {
+            try {
+              setRecord(await api<Record>("/state"));
+            } catch {
+              /* Keep confirmed state. */
+            }
+            throw error;
+          } finally {
+            busy.current = false;
+            setSaving(false);
+          }
+        },
       }}
     >
       {children}

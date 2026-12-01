@@ -2,8 +2,6 @@ import { Link } from "react-router-dom";
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  Wallet,
-  TrendingUp,
   Bot,
   Plus,
   CalendarDays,
@@ -13,8 +11,6 @@ import { useStore } from "../lib/store";
 import {
   money,
   monthSummary,
-  totalBalance,
-  sum,
   shiftMonth,
   monthLabel,
   categoryTotals,
@@ -27,7 +23,6 @@ import {
   Panel,
   Metric,
   PageHeading,
-  Progress,
   TransactionIcon,
   Amount,
   Badge,
@@ -45,13 +40,11 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
   const recent = monthTransactions(state, month)
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
-  const budget = state.budgets.filter((b) => b.month === month);
   const next = state.transactions
     .filter(
       (t) =>
         t.status === "planned" &&
         t.kind === "expense" &&
-        !t.cardId &&
         t.date >= today(),
     )
     .sort((a, b) => a.date.localeCompare(b.date))
@@ -75,16 +68,10 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
         <h2>Seu resumo financeiro</h2>
         <span>Um olhar para o que importa</span>
       </div>
-      <div className="metrics-grid">
-        <Metric
-          label="Saldo disponível"
-          value={money(totalBalance(state))}
-          detail="Consolidado das suas contas hoje"
-          icon={<Wallet size={18} />}
-          tone="metric-featured"
-        />
+      <div className="metrics-grid two">
         <Metric
           label="Receitas do mês"
+          tone="metric-income"
           value={money(summary.income)}
           icon={<ArrowDownLeft size={18} />}
         >
@@ -93,20 +80,11 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
         </Metric>
         <Metric
           label="Despesas do mês"
+          tone="metric-expense"
           value={money(summary.expense)}
           icon={<ArrowUpRight size={18} />}
         >
           <span>{money(summary.expense - summary.paidExpense)}</span> a pagar
-        </Metric>
-        <Metric
-          label="Patrimônio investido"
-          value={money(sum(state.investments, (i) => i.current))}
-          icon={<TrendingUp size={18} />}
-        >
-          <span className="text-green">
-            {money(sum(state.investments, (i) => i.current - i.invested))}
-          </span>{" "}
-          de variação registrada
         </Metric>
       </div>
       <div className="dashboard-charts">
@@ -126,7 +104,7 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
             </div>
           }
         >
-          <CashChart data={history} />
+          <CashChart data={history} showLegend={false} />
         </Panel>
         <Panel
           title="Para onde vai seu dinheiro"
@@ -156,7 +134,7 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
           Conversar com a Nala
         </Link>
       </div>
-      <div className="dashboard-bottom">
+      <div className="dashboard-recent">
         <Panel
           title="Últimas movimentações"
           description="Os pequenos movimentos fazem a diferença."
@@ -192,39 +170,6 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
             )}
           </div>
         </Panel>
-        <Panel
-          title="Seu orçamento"
-          description="Espaço para viver e planejar."
-          action={
-            <Link className="text-link" to="/orcamento">
-              Gerenciar
-            </Link>
-          }
-        >
-          {budget.slice(0, 4).map((b) => {
-            const spent =
-              categories.find((c) => c.name === b.category)?.value ?? 0;
-            const percent = (spent / b.limit) * 100;
-            return (
-              <div className="budget-mini" key={b.category}>
-                <div className="flex-between">
-                  <strong>{b.category}</strong>
-                  <span>{Math.round(percent)}%</span>
-                </div>
-                <Progress value={percent} tone={percent > 100 ? "amber" : ""} />
-                <div className="budget-amount">
-                  {money(spent)} <span>de {money(b.limit)}</span>
-                </div>
-              </div>
-            );
-          })}
-          {!budget.length && (
-            <Empty
-              title="Planeje seu mês"
-              description="Defina limites por categoria."
-            />
-          )}
-        </Panel>
       </div>
       <Panel
         title="No seu radar"
@@ -245,7 +190,7 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
                 <strong>{t.description}</strong>
                 <small>{formatDate(t.date)}</small>
               </div>
-              <b className="sensitive">{money(t.amount)}</b>
+              <b className="sensitive text-red">{money(t.amount)}</b>
             </div>
           ))}
           {!next.length && (

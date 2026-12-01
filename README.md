@@ -1,6 +1,6 @@
 # Nala — Inteligência em controle financeiro
 
-Aplicação local com React + TypeScript, componentes Radix no estilo Shadcn/UI, Tailwind, Montserrat, Lucide e Recharts. API NestJS, autenticação por sessão e PostgreSQL com Prisma.
+Aplicação local com React 19 + TypeScript, componentes Radix no estilo Shadcn/UI, Tailwind, Montserrat, Lucide e Recharts. API NestJS, autenticação por sessão e PostgreSQL com Prisma.
 
 ## Executar
 
@@ -18,41 +18,54 @@ npm run dev
 
 Neste ambiente, o `.env` já foi criado com uma senha aleatória, as migrações foram aplicadas e o banco está ativo. Não substitua esse arquivo pelo exemplo se pretende manter o banco existente.
 
+Ao atualizar uma instalação existente, execute `npm run db:generate` e `npm run db:migrate`. A migração `20261201120000_chat_interactions` adiciona ao histórico os rascunhos, sugestões e recibos do chat.
+
 - Aplicação: http://127.0.0.1:5180
 - API: http://127.0.0.1:3010/api/health
 - PostgreSQL: `127.0.0.1:5440`, banco `nala`
 
 A marca do aplicativo é Nala, com o módulo de conversa Nala.AI. Banco, volume Docker e cookie de sessão são preservados. O identificador técnico `com.financefy.local.openai-api-key` no Chaves do macOS permanece compatível com a credencial já configurada.
 
-Use **Comece por aqui** na tela inicial para cadastrar sua conta. Toda nova conta inicia com contas, cartões, lançamentos, recorrências, orçamentos, metas e investimentos vazios, sem dados fictícios. Não existe usuário ou senha padrão. Os prompts padrão são configurações do assistente e não acrescentam movimentações ou saldos.
+Use **Comece por aqui** na tela inicial para cadastrar sua conta. Toda nova conta inicia sem lançamentos, recorrências ou metas, sem dados fictícios. Não existe usuário ou senha padrão. Os prompts padrão são configurações do assistente e não acrescentam movimentações ou saldos.
 
 Os processos HTTP escutam somente em loopback. O banco usa um volume Docker persistente e não compartilha o serviço do Vizta. `docker compose stop` interrompe o banco sem apagar os dados. Evite `docker compose down -v` se quiser preservá-los.
 
 ## Funcionalidades
 
-- Dashboard com indicadores, fluxo financeiro, categorias, próximos compromissos e orçamento.
-- Entradas, saídas, transferências, parcelamentos em até 120 vezes e recorrências mensais.
-- Busca, filtros, confirmação, edição individual, cancelamento individual ou de um parcelamento completo e exportação CSV.
-- Contas com saldo inicial e saldos calculados; cartões, limites, faturas presentes/futuras, pagamento e reversão do pagamento.
-- Orçamento por categoria/mês, cópia do mês anterior, metas com registro de aportes e acompanhamento manual de investimentos.
-- Relatórios e projeção de caixa de 3, 6 ou 12 meses.
+- Dashboard com receitas, despesas, fluxo financeiro, categorias e próximos compromissos, sem indicador de saldo disponível.
+- Entradas, saídas, parcelamentos em até 120 vezes e recorrências mensais, sem exigir cadastro de conta ou cartão.
+- Busca, filtros, edição individual, cancelamento individual ou de um parcelamento completo e exportação CSV.
+- Metas financeiras com registro manual de aportes.
+- Relatórios e fluxo de caixa integrado às movimentações, para o mês selecionado ou 3, 6 e 12 meses.
+- Análise mensal pela Nala em Movimentações, com síntese, observações e próximos passos baseados nos registros do mês.
 - Chat em tela inteira com a OpenAI, histórico por usuário no PostgreSQL, favoritos, renomeação, exclusão, respostas com contexto, reenvio após falha, prompts editáveis e regras protegidas no servidor.
+- Rascunhos editáveis no chat para lançamentos, metas e recorrências mensais, com criação somente após revisar e clicar em **Salvar registro**.
 - Temas claro, escuro e do sistema, navegação por breadcrumb e notificações Sonner no canto inferior esquerdo.
 - Notificações internas, perfil, troca de senha, backup/importação JSON e auditoria no PostgreSQL.
 
 ## Regras financeiras
 
-Valores são armazenados como inteiros em centavos. Os centavos residuais de parcelamentos são distribuídos nas primeiras parcelas. Datas mensais preservam o dia original, ajustando-o ao último dia dos meses mais curtos. Apenas a primeira parcela pode ser confirmada no cadastro; as seguintes ficam previstas.
+Valores são armazenados como inteiros em centavos. No parcelamento, o usuário informa o número de parcelas (2 a 120) e o valor exato de cada parcela. Esses campos começam vazios; o sistema repete o valor informado e exibe o total da multiplicação, sem rateio ou arredondamento entre parcelas. Datas mensais preservam o dia original, ajustando-o ao último dia dos meses mais curtos. Apenas a primeira parcela pode ser confirmada no cadastro; as seguintes ficam previstas.
 
-Transferências não contam como receita ou despesa. Compras no cartão entram na competência informada como **primeiro vencimento**; não há associação automática a uma fatura a partir da data de compra. O fechamento do cartão é informativo nesta versão. O saldo bancário muda quando a fatura é paga. O pagamento não cria uma segunda despesa. Compras de faturas já pagas não podem ser editadas ou excluídas pela interface sem desfazer o pagamento.
+Todos os campos monetários ativos usam a mesma máscara de reais (`R$ 1.234,56`), incluindo lançamentos, metas/aportes e rascunhos do chat. A conversão usa strings decimais e centavos inteiros, preservando a precisão e os limites de validação.
 
-Recorrências são expandidas em uma janela futura de 12 meses e conforme o horizonte das projeções, preservando ocorrências já existentes ou canceladas. Despesas variáveis futuras não cadastradas não são inferidas. Metas e investimentos são acompanhamentos manuais; registrar aportes ou atualizar ativos não movimenta contas automaticamente. Não há integração bancária, corretora ou pagamento real.
+Contas, Cartões e Faturas, Orçamento e Investimentos foram retirados da navegação, das rotas e dos cadastros do chat. Seus registros históricos continuam preservados nos dados e backups. Novas receitas e despesas não exigem vínculos com esses módulos; lançamentos antigos mantêm os vínculos existentes.
+
+Fluxo de caixa, relatórios e resumo mensal usam as mesmas receitas e despesas ativas, agrupadas pelo mês de vencimento. O resultado confirmado usa receitas recebidas menos despesas pagas; o previsto inclui pendências. O acumulado do fluxo começa em zero no período consultado e não representa saldo bancário. Transferências e pagamentos de faturas históricas não contam novamente como receita ou despesa; cancelados não entram nos totais. Cada linha mensal abre Movimentações e atualiza o mês global.
+
+Recorrências são expandidas em uma janela futura de 12 meses, preservando ocorrências já existentes ou canceladas. Despesas futuras não cadastradas não são inferidas. Meses sem registros mostram zero. Metas são acompanhamentos manuais; registrar aportes não movimenta dinheiro. Não há integração bancária, corretora ou pagamento real.
 
 ## IA
 
 O chat responde usando a OpenAI e considera as últimas 20 trocas completas da conversa, em ordem. O histórico integral fica no PostgreSQL e pode ser reaberto pela lista de conversas; a URL identifica a conversa para restaurá-la após recarregar. Cada conta acessa apenas seu próprio histórico. Respostas pendentes ou com erro aparecem na conversa e podem ser retomadas; repetir o mesmo identificador de uma mensagem concluída retorna a resposta salva sem uma nova chamada ao provedor.
 
-Sem uma chave configurada no servidor, a API retorna um erro 503 explícito. Não existe resposta demonstrativa substituindo a IA. O indicador distingue chave configurada de conexão verificada por uma resposta real. O módulo Nala.AI ocupa toda a tela, incluindo o espaço usado pelo menu financeiro e pela barra superior nas demais rotas. Possui histórico próprio no desktop e painel recolhível no celular, sem seletor de modelo. O mês é escolhido em **Visão geral**, ao lado de **Novo lançamento**, e serve de referência para todas as rotas; a preferência é conservada neste navegador, separadamente por conta. O link “Voltar às finanças” retorna ao dashboard. O período financeiro e os detalhes de privacidade ficam em “Sobre este chat”. O chat mostra até três bullets clicáveis calculados a partir dos registros do usuário e do período selecionado, priorizando atrasos, saldo negativo, déficit e orçamento ultrapassado, seguidos por sobra prevista, categorias e metas. Sem registros, mostra sugestões para começar, sem inferir uma situação financeira positiva. Durante uma conversa, os bullets ficam recolhidos em “Sugestões para o seu momento”. O chat responde à pergunta atual; todos os textos da biblioteca e dos guardrails são carregados novamente a cada mensagem e aplicados conforme o contexto.
+Sem uma chave configurada no servidor, a API retorna um erro 503 explícito. Não existe resposta demonstrativa substituindo a IA. O indicador distingue chave configurada de conexão verificada por uma resposta real. O módulo Nala.AI ocupa toda a tela, incluindo o espaço usado pelo menu financeiro e pela barra superior nas demais rotas. Possui histórico próprio no desktop e painel recolhível no celular, sem seletor de modelo. O mês é escolhido em **Visão geral** ou **Movimentações**, ao lado de **Novo lançamento**, e serve de referência para todas as rotas; a preferência é conservada neste navegador, separadamente por conta. No rodapé do histórico, avatar e nome levam às configurações; o ícone ao lado tem o rótulo “Voltar às finanças” e retorna ao dashboard. O período financeiro e os detalhes de privacidade ficam em “Sobre este chat”.
+
+O chat mostra até três tags discretas de próximos passos. Na tela inicial, elas são calculadas a partir dos registros e do período selecionado, priorizando situações que precisam de atenção; sem registros, oferecem ajuda para começar. Durante a conversa, as sugestões vêm da IA a cada resposta, acompanhando a última troca e os dados faltantes; se a resposta não trouxer sugestões, a lista fica vazia. Após salvar, as tags mudam para continuar organizando ou conferir o que mudou. No celular, os próximos passos têm rolagem horizontal. O chat responde à pergunta atual; todos os textos da biblioteca e dos guardrails são carregados novamente a cada mensagem e aplicados conforme o contexto.
+
+Ao identificar uma intenção de cadastro, a Nala prepara logo um rascunho com os campos conhecidos e pergunta pelos dados que faltam. É possível completar o formulário ou continuar conversando. As edições atuais acompanham a próxima mensagem e são preservadas no contexto de reenvio após falha. O formulário mais recente permite revisar e clicar em **Salvar registro**; nenhuma mensagem da IA, por si só, cria o registro. Depois do salvamento, um recibo informa o módulo e oferece **Ver registro**, e o estado React recebe os dados atualizados imediatamente.
+
+Esse fluxo cria receitas/despesas, metas e recorrências mensais. Editar ou excluir registros existentes e cadastrar parcelamentos continua nos módulos próprios. Lançamentos futuros devem ficar previstos. Rascunhos antigos de módulos removidos permanecem no histórico, mas não podem criar novos registros. Metas são registros manuais, sem movimentação bancária.
 
 As ações de cada conversa permitem favoritar, renomear e excluir. Favoritos aparecem primeiro; um título escolhido pelo usuário não é substituído pela primeira pergunta. A exclusão pede confirmação e remove as mensagens em cascata; uma resposta ainda em processamento bloqueia a exclusão. Todas as alterações verificam o proprietário no servidor.
 
@@ -74,7 +87,7 @@ Em outros sistemas, o comando mantém a chave no `.env` ignorado pelo Git e com 
 OPENAI_API_KEY=sua-chave
 ```
 
-Em desenvolvimento, a API relê a configuração de IA do `.env` na próxima solicitação, sem reinício. O caminho do arquivo é resolvido a partir do projeto, independentemente do diretório de execução. Com `NODE_ENV=production`, o servidor não carrega o `.env` nem o Chaves: todas as variáveis necessárias, incluindo `DATABASE_URL`, devem ser injetadas pelo ambiente. Reinicie o processo após alterá-las. A chave não vai para o frontend nem para os backups financeiros. O provedor recebe a pergunta, o histórico recente, o mês selecionado e um resumo de valores por categoria, metas e projeções; o aplicativo não acrescenta e-mail nem senha. Não envie informações sensíveis nas mensagens. A integração é validada com dados fictícios. O backup financeiro JSON não inclui as conversas; o backup operacional do PostgreSQL deve incluí-las.
+Em desenvolvimento, a API relê a configuração de IA do `.env` na próxima solicitação, sem reinício. O caminho do arquivo é resolvido a partir do projeto, independentemente do diretório de execução. Com `NODE_ENV=production`, o servidor não carrega o `.env` nem o Chaves: todas as variáveis necessárias, incluindo `DATABASE_URL`, devem ser injetadas pelo ambiente. Reinicie o processo após alterá-las. A chave não vai para o frontend nem para os backups financeiros. O provedor recebe a pergunta, o histórico recente com rascunhos e recibos, o formulário atualmente editado, a data atual, o mês selecionado e o contexto financeiro: resumo por categoria, fluxo registrado, metas, recorrências e até 60 lançamentos do mês. O aplicativo não acrescenta e-mail nem senha. Não envie informações sensíveis nas mensagens. A integração é validada com dados fictícios. O backup financeiro JSON não inclui as conversas; o backup operacional do PostgreSQL deve incluí-las.
 
 O cliente do provedor usa HTTPS com destino fixo, bloqueia redirecionamentos e envia `store: false`. A chave vai somente no cabeçalho de autenticação. Credenciais presentes por engano no texto são removidas antes do envio; mensagens brutas de erro do provedor não são expostas nem registradas pelo cliente. Isso não altera as políticas de retenção operacional da OpenAI.
 
@@ -86,7 +99,15 @@ Se uma chave for compartilhada em um chat ou outro local indevido, revogue-a no 
 
 O usuário escolhe o modelo em **Configurações** ou **Gerenciador de IA**. A preferência é persistida por conta e usada pelo servidor na próxima resposta. O catálogo consulta a disponibilidade da conta OpenAI e filtra os modelos de texto suportados pelo cliente: GPT-4.1 mini, GPT-4.1, GPT-5.4 mini, GPT-5.4 nano e GPT-5.4. A chave permanece exclusivamente no servidor. Referências de compatibilidade: [GPT-5.4](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.4), [GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini).
 
-Prompts e guardrails são listas pessoais de título e texto, com criação, leitura, edição e exclusão. Cada chamada do chat lê as listas atuais do PostgreSQL, inclusive em conversas existentes; a versão mais recente de cada prompt é incluída. A ativação antiga dos prompts não exclui silenciosamente textos da biblioteca. Excluir um texto remove sua aplicação nas próximas mensagens, preservando o histórico já respondido. Cada texto aceita até 10.000 caracteres; as duas listas juntas aceitam até 40.000 caracteres. As proteções de privacidade, credenciais e isolamento continuam no servidor.
+Prompts e guardrails são listas pessoais de título e texto, com criação, leitura, edição e exclusão. Cada chamada lê as listas atuais do PostgreSQL, inclusive em conversas existentes; a versão mais recente de cada prompt é incluída. As instruções gerais orientam chat e análise mensal, enquanto o guardrail **Análise mensal de movimentações** se aplica somente à análise do mês. A ativação antiga dos prompts não exclui silenciosamente textos da biblioteca. Excluir um texto remove sua aplicação nas próximas mensagens, preservando o histórico já respondido. Cada texto aceita até 10.000 caracteres; as duas listas juntas aceitam até 40.000 caracteres. As proteções de privacidade, credenciais e isolamento continuam no servidor.
+
+### Análise mensal em Movimentações
+
+O botão **Analisar com IA**, à direita das abas de Movimentações, abre um drawer pelo lado direito e solicita uma análise real usando o modelo escolhido na conta. O drawer tem rolagem interna, fechamento por Escape, botão ou clique externo e adapta-se ao celular. Fechar e reabrir preserva a análise; **Atualizar análise** solicita uma nova resposta. A API lê o estado autenticado e calcula os agregados de todas as receitas e despesas ativas do mês; os filtros da lista não limitam essa análise. São enviados totais em centavos, valores confirmados/pendentes, categorias, quantidade de registros e data de referência, sem descrições individuais nem dados de contas ou cartões. A chave continua exclusivamente no servidor.
+
+O resultado apresenta síntese, até três observações e até três próximos passos. **Instruções da análise** abre diretamente **Gerenciador de IA → Guardrails**. O guardrail específico é instalado uma única vez nas contas existentes; pode ser editado, excluído e restaurado pelo gerenciador. Edições são preservadas. Em meses vazios, o drawer explica como começar e não chama a IA. Falhas mostram erro com **Tentar novamente**, sem resposta fictícia. A análise não cria lançamentos.
+
+A análise é temporária na página: trocar o mês ou alterar dados relevantes, modelo ou instruções a invalida. Se os registros mudarem durante a chamada, a API rejeita a resposta com conflito de revisão. A rota `/api/ai/monthly-analysis` aceita somente o mês e exige sessão, origem permitida e limite de frequência. As regras protegidas distinguem resultado de saldo disponível, exigem cautela com dados incompletos e impedem orientação a módulos removidos.
 
 ### Imagem de perfil
 
@@ -94,11 +115,11 @@ O perfil permite enviar JPG, PNG ou WebP de até 5 MB, com recorte central e con
 
 Há 20 avatares cartoon em `public/avatars/`: dez masculinos e dez femininos. A sugestão inicial escolhe aleatoriamente na coleção correspondente quando o primeiro nome está na lista reconhecida; nomes ambíguos ou desconhecidos usam a coleção completa. Isso é uma sugestão visual, não um cadastro de gênero. A escolha é persistida e pode ser substituída por qualquer avatar ou foto. Backups antigos recebem os novos campos sem apagar seus dados; listas explicitamente vazias continuam vazias. Prompts de geração e origem built-in ImageGen constam em `public/avatars/prompts.json`.
 
-O assistente não dispõe de ferramentas para movimentar dinheiro ou alterar lançamentos. Regras de sistema precedem prompts personalizados; isso não garante a ausência de erros de um modelo.
+O assistente prepara propostas de novos registros; a criação depende do botão **Salvar registro**, da sessão autenticada e da validação do servidor. Ele não movimenta dinheiro nem edita ou exclui registros existentes por mensagem. Regras de sistema precedem prompts personalizados; isso não garante a ausência de erros de um modelo.
 
 ## Aparência e marca
 
-A sidebar financeira pode ser recolhida para uma faixa de ícones de 80 px no desktop. O botão logo após o breadcrumb, na barra superior, alterna os estados e a preferência fica em `nala-sidebar-collapsed`. No celular, o menu continua como um painel sobreposto. O perfil e o botão de sair ficam somente na sidebar; a barra superior não mostra o avatar nem o indicador “Tudo salvo”. As ações compartilham tooltips Radix, exibidos por ponteiro ou foco de teclado. Os toasts Sonner ficam sempre no canto inferior esquerdo, com margem de 24 px no desktop e 16 px no celular.
+A sidebar financeira pode ser recolhida para uma faixa de ícones de 80 px no desktop. O botão imediatamente antes do breadcrumb, na barra superior, alterna os estados e a preferência fica em `nala-sidebar-collapsed`. As colunas da lateral e do conteúdo acompanham a mudança em 260 ms, respeitando movimento reduzido. No celular, o menu continua como um painel sobreposto. O perfil e o botão de sair ficam na sidebar financeira; a barra superior não mostra o avatar nem o indicador “Tudo salvo”. As ações compartilham tooltips Radix, exibidos por ponteiro ou foco de teclado. Os toasts Sonner ficam sempre no canto inferior esquerdo, com margem de 24 px no desktop e 16 px no celular.
 
 O botão de sol/lua alterna os temas claro e escuro. **Configurações → Aparência** também permite acompanhar o sistema. A escolha fica neste navegador e é aplicada antes da primeira renderização. Os temas compartilham os mesmos componentes, com cores semânticas para superfícies, texto, bordas, controles, gráficos e notificações.
 
@@ -108,9 +129,11 @@ A logo vetorial está em `public/brand/`, com versões clara, escura, monocromá
 
 O PostgreSQL guarda usuários, sessões, auditoria, conversas e o estado financeiro de cada usuário. Conversas e mensagens têm índices por proprietário/conversa e data, exclusão em cascata junto ao usuário e reserva transacional curta para impedir respostas simultâneas na mesma conversa. A chamada à OpenAI ocorre fora da transação. O estado financeiro usa um documento JSONB validado por Zod, com revisão otimista para evitar sobrescritas entre abas. Os cálculos são compartilhados pelo cliente e pelo servidor; o endpoint `/api/finance/summary` executa os cálculos no backend. Nenhum dado financeiro é persistido em `localStorage`.
 
+O endpoint de salvar um rascunho exige autenticação e confere o proprietário da conversa, a etapa atual, o tipo e os campos permitidos, os módulos disponíveis e as regras financeiras. A resposta do modelo nunca é aplicada como uma alteração arbitrária de estado. Criação do registro, incremento da revisão, auditoria do servidor e recibo são gravados na mesma transação, com bloqueio da conversa e do estado financeiro. Repetir o salvamento da mesma etapa, inclusive de forma concorrente, devolve o recibo original sem duplicar o registro. As proteções de revisão continuam impedindo que uma gravação antiga de outra aba sobrescreva esse resultado.
+
 Senhas usam scrypt com salt; tokens de sessão aleatórios são armazenados por hash e entregues em cookies HttpOnly/SameSite. As sessões expiram após 7 dias. A troca de senha invalida as sessões anteriores. Escritas exigem origem autorizada, os endpoints de autenticação/IA têm limitação de frequência e a auditoria é gerada no servidor, sem ser substituída por importações.
 
-Esta é uma primeira versão full stack para execução local, não uma implantação pública de produção. Ainda não há recuperação de senha por e-mail, verificação de endereço, MFA, liquidação parcial, integração bancária, cotações automáticas, multiusuários por workspace ou execução de planos pela IA. Para publicar, prepare HTTPS, domínio/origem, infraestrutura de segredos, backups operacionais e serviço de recuperação de conta.
+Esta é uma primeira versão full stack para execução local, não uma implantação pública de produção. Ainda não há recuperação de senha por e-mail, verificação de endereço, MFA, liquidação parcial, integração bancária, cotações automáticas, multiusuários por workspace ou execução autônoma de planos pela IA. Para publicar, prepare HTTPS, domínio/origem, infraestrutura de segredos, backups operacionais e serviço de recuperação de conta.
 
 ## Verificar
 
@@ -119,6 +142,8 @@ npm test
 npm run test:api  # Requer API e banco em execução. Usa e remove contas temporárias.
 npm run test:personalization # Perfil, avatar, modelo e CRUD; sem chamadas pagas.
 npm run test:conversations # Favoritos, renomeação, exclusão e isolamento; sem chamadas pagas.
+npm run test:chat-actions # Rascunhos, validação, isolamento, idempotência e recibos; sem chamadas pagas.
+npm run test:monthly-analysis # Guardrail, isolamento e fluxo integrado; sem chamadas pagas.
 npm run test:ai-config # Verifica ausência de chave em uma API isolada, sem alterar o .env.
 npm run build
 npm run security:check
@@ -127,7 +152,9 @@ npm audit
 
 Com uma chave configurada, `test:api` não faz chamadas pagas por padrão. Para testar o fluxo completo usando apenas dados fictícios: `NALA_TEST_LIVE_AI=1 npm run test:api`.
 
-Os testes financeiros cobrem arredondamento de parcelas, fim de mês, transferências, cartão/fatura, projeções, recorrências, cancelamentos e importação. Os testes HTTP cobrem autenticação, isolamento por usuário, revisão concorrente, validação, auditoria, origem, logout, troca de senha, isolamento de conversas, recuperação de resposta interrompida e, no modo de teste real, memória entre mensagens e reenvio sem duplicação.
+Os testes financeiros cobrem valores exatos de parcelas, fim de mês, transferências, cartão/fatura, projeções, recorrências, cancelamentos e importação. Os testes monetários cobrem conversão sem ponto flutuante, máscara brasileira, valores negativos e campos vazios. Os testes HTTP cobrem autenticação, isolamento por usuário, revisão concorrente, validação, auditoria, origem, logout, troca de senha, isolamento de conversas, recuperação de resposta interrompida e, no modo de teste real, memória entre mensagens e reenvio sem duplicação.
+
+`test:chat-actions` usa contas temporárias para verificar criação revisada, campos obrigatórios, isolamento, salvamentos concorrentes idempotentes, recibos, conflitos de revisão e preservação do formulário editado em reenvios. Para validar a experiência manualmente, peça uma meta incompleta, altere um valor no formulário, complete o prazo pelo chat, salve e abra **Ver registro**. Confira também erro por valor inválido, retorno às finanças, temas claro/escuro e formulário de uma coluna no celular. As verificações visuais e seus limites estão em `design-qa.md`.
 
 ## Organização
 
@@ -135,7 +162,10 @@ Os testes financeiros cobrem arredondamento de parcelas, fim de mês, transferê
 - `src/components`: componentes visuais e formulários.
 - `src/lib/finance.ts`: cálculos financeiros determinísticos.
 - `src/lib/model.ts`: contratos e validação de dados.
+- `src/lib/chat-actions.ts`: catálogo, contratos e validação dos cadastros pelo chat.
 - `server/main.ts`: API NestJS, autenticação, persistência e integração de IA.
+- `server/chat-actions.ts`: resposta estruturada, aplicação transacional e recibos dos rascunhos.
+- `src/lib/monthly-analysis.ts` e `server/monthly-analysis.ts`: agregados mensais e análise estruturada da IA.
 - `prisma`: schema e migrações do PostgreSQL.
 - `scripts/test-api.mjs`: testes de integração HTTP.
 

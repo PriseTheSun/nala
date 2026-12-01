@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defaultGuardrails, modelIds } from "./ai-settings";
+import { defaultGuardrails, modelIds, monthlyAnalysisGuardrail } from "./ai-settings";
 import { randomAvatar } from "./avatars";
 
 const id = z.string().min(1).max(100);
@@ -18,8 +18,9 @@ export const transactionSchema = z.object({
   kind: z.enum(["income", "expense", "transfer", "invoice_payment"]),
   amount: cents.positive(),
   date,
+  paidDate: date.optional(),
   category: text,
-  accountId: id,
+  accountId: id.optional(),
   cardId: id.optional(),
   targetAccountId: id.optional(),
   status: z.enum(["paid", "planned", "canceled"]),
@@ -42,7 +43,10 @@ export const stateSchema = z.object({
       "Imagem de perfil inválida.",
     ).optional(),
   }),
-  ai: z.object({ model: z.enum(modelIds).default("gpt-4.1-mini") }).default({ model: "gpt-4.1-mini" }),
+  ai: z.object({
+    model: z.enum(modelIds).default("gpt-4.1-mini"),
+    monthlyAnalysisGuardrailVersion: z.literal(1).optional(),
+  }).default({ model: "gpt-4.1-mini" }),
   guardrails: z.array(z.object({ id, name: text, content: z.string().trim().min(1).max(10000) })).max(100).default(defaultGuardrails),
   accounts: z
     .array(
@@ -84,7 +88,7 @@ export const stateSchema = z.object({
         kind: z.enum(["income", "expense"]),
         amount: cents.positive(),
         category: text,
-        accountId: id,
+        accountId: id.optional(),
         cardId: id.optional(),
         firstDate: date,
       }),
@@ -163,26 +167,36 @@ export const categories = [
   "Educação",
   "Assinaturas",
   "Compras",
+  "Impostos",
   "Salário",
   "Freelance",
   "Outros",
 ];
 export const categoryColors: Record<string, string> = {
-  Moradia: "#205d48",
-  Alimentação: "#6b9984",
-  Transporte: "#a3c4b3",
-  Saúde: "#589c9c",
-  Lazer: "#d4b67b",
-  Educação: "#a19ac4",
-  Assinaturas: "#b9c8bd",
-  Compras: "#91aaa0",
-  Outros: "#d8dfd9",
+  Moradia: "var(--expense-category-1)",
+  Alimentação: "var(--expense-category-2)",
+  Transporte: "var(--expense-category-3)",
+  Saúde: "var(--expense-category-4)",
+  Lazer: "var(--expense-category-5)",
+  Educação: "var(--expense-category-6)",
+  Assinaturas: "var(--expense-category-7)",
+  Compras: "var(--expense-category-8)",
+  Impostos: "var(--expense)",
+  Outros: "var(--expense-category-9)",
 };
 export const uid = () => crypto.randomUUID();
 
 export function parseBackup(value: unknown): State {
   const state = stateSchema.parse(value);
   state.profile.avatar ??= randomAvatar(state.profile.name);
+  if (!state.ai.monthlyAnalysisGuardrailVersion) {
+    const librarySize = state.prompts.reduce((sum, p) => sum + (p.versions.at(-1)?.content.length ?? 0), 0)
+      + state.guardrails.reduce((sum, g) => sum + g.content.length, 0);
+    if (!state.guardrails.some((g) => g.id === monthlyAnalysisGuardrail.id)
+      && state.guardrails.length < 100 && librarySize + monthlyAnalysisGuardrail.content.length <= 40000)
+      state.guardrails.push({ ...monthlyAnalysisGuardrail });
+    state.ai.monthlyAnalysisGuardrailVersion = 1;
+  }
   if (state.prompts.reduce((sum, item) => sum + (item.versions.at(-1)?.content.length ?? 0), 0) + state.guardrails.reduce((sum, item) => sum + item.content.length, 0) > 40000)
     throw new Error("A biblioteca de prompts e guardrails ultrapassa 40.000 caracteres.");
   const accountIds = new Set(state.accounts.map((a) => a.id));
@@ -204,7 +218,7 @@ export function parseBackup(value: unknown): State {
     state.cards.some((c) => !accountIds.has(c.accountId)) ||
     [...state.transactions, ...state.recurrences].some(
       (t) =>
-        !accountIds.has(t.accountId) || (t.cardId && !cardIds.has(t.cardId)),
+        (t.accountId && !accountIds.has(t.accountId)) || (t.cardId && !cardIds.has(t.cardId)),
     )
   )
     throw new Error("O arquivo referencia uma conta ou cartão inexistente.");
@@ -212,7 +226,7 @@ export function parseBackup(value: unknown): State {
     state.transactions.some(
       (t) =>
         t.kind === "transfer" &&
-        (!t.targetAccountId ||
+        (!t.accountId || !t.targetAccountId ||
           !accountIds.has(t.targetAccountId) ||
           t.targetAccountId === t.accountId ||
           t.cardId),

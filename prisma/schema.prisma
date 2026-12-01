@@ -15,6 +15,7 @@ model User {
   finance FinanceState?
   audit AuditLog[]
   conversations Conversation[]
+  monthlyAnalyses MonthlyAnalysis[]
 }
 model Session {
   tokenHash String @id
@@ -66,6 +67,7 @@ model ChatTurn {
   requestId String
   question String
   answer String?
+  interaction Json?
   month String
   status ChatTurnStatus @default(pending)
   error String?
@@ -73,4 +75,19 @@ model ChatTurn {
   updatedAt DateTime @updatedAt
   @@unique([conversationId, requestId])
   @@index([conversationId, createdAt])
+}
+
+model MonthlyAnalysis {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestId String
+  month String
+  content Json
+  model String
+  transactionCount Int
+  sourceHash String
+  generatedAt DateTime
+  @@unique([userId, requestId])
+  @@index([userId, month, generatedAt, id])
 }

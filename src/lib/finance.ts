@@ -36,6 +36,44 @@ export const shiftMonth = (month: string, delta: number) =>
 export const sum = <T>(items: T[], fn: (item: T) => number) =>
   items.reduce((total, item) => total + fn(item), 0);
 export const active = (t: Transaction) => t.status !== "canceled";
+export const transactionStatus = (
+  t: Pick<Transaction, "status" | "date">,
+  referenceDate = today(),
+) => t.status === "planned" && t.date < referenceDate ? "overdue" : t.status;
+export function transactionStatusLabel(
+  t: Pick<Transaction, "kind" | "status" | "date">,
+  referenceDate = today(),
+) {
+  const status = transactionStatus(t, referenceDate);
+  if (status === "canceled") return "Cancelado";
+  if (status === "overdue") return "Atrasado";
+  if (t.kind === "income") return status === "paid" ? "Recebido" : "A receber";
+  if (t.kind === "transfer")
+    return status === "paid" ? "Transferido" : "A transferir";
+  return status === "paid" ? "Pago" : "A pagar";
+}
+export const cashDate = (t: Transaction) =>
+  (t.status === "paid" ? t.paidDate : undefined) ?? t.date;
+export function setTransactionStatus(
+  state: State,
+  id: string,
+  status: "planned" | "paid",
+  paidDate = today(),
+): State {
+  return {
+    ...state,
+    transactions: state.transactions.map((t) =>
+      t.id === id && active(t) && !t.cardId && t.kind !== "invoice_payment"
+        ? {
+            ...t,
+            status,
+            // The due date identifies recurring occurrences and must stay put.
+            paidDate: status === "paid" ? t.paidDate ?? paidDate : undefined,
+          }
+        : t,
+    ),
+  };
+}
 export const monthTransactions = (state: State, month: string) =>
   state.transactions.filter((t) => t.date.startsWith(month) && active(t));
 export function accountBalance(
@@ -47,7 +85,7 @@ export function accountBalance(
     (state.accounts.find((a) => a.id === accountId)?.openingBalance ?? 0) +
     sum(
       state.transactions.filter(
-        (t) => t.status === "paid" && !t.cardId && t.date <= through,
+        (t) => t.status === "paid" && !t.cardId && cashDate(t) <= through,
       ),
       (t) => {
         if (t.kind === "transfer")
@@ -115,7 +153,7 @@ export function invoice(
         t.kind === "invoice_payment" &&
         t.invoiceKey === `${cardId}:${month}` &&
         t.status === "paid" &&
-        (!paidBefore || t.date < paidBefore),
+        (!paidBefore || cashDate(t) < paidBefore),
     ),
     (t) => t.amount,
   );
@@ -163,7 +201,8 @@ export function payInvoice(state: State, cardId: string, month: string): State {
     ],
   };
 }
-export function splitInstallments(
+/** base.amount is the exact amount of EACH installment, supplied by the user. */
+export function createInstallments(
   base: Omit<Transaction, "id">,
   count: number,
 ): Transaction[] {
@@ -171,19 +210,19 @@ export function splitInstallments(
     !Number.isInteger(count) ||
     count < 1 ||
     count > 120 ||
-    base.amount < count ||
+    base.amount < 1 ||
+    base.amount > 100_000_000_000 ||
     !Number.isSafeInteger(base.amount)
   )
     throw new Error("Quantidade ou valor de parcelas inválido.");
-  const quotient = Math.floor(base.amount / count);
-  const remainder = base.amount % count;
   const groupId = count > 1 ? uid() : undefined;
   return Array.from({ length: count }, (_, i) => ({
     ...base,
     id: uid(),
-    amount: quotient + (i < remainder ? 1 : 0),
+    amount: base.amount,
     date: addMonths(base.date, i),
     status: i === 0 ? base.status : "planned",
+    paidDate: i === 0 && base.status === "paid" ? base.paidDate : undefined,
     groupId,
     installment: count > 1 ? i + 1 : undefined,
     installments: count > 1 ? count : undefined,
@@ -226,7 +265,7 @@ export function projection(state: State, startMonth: string, count: number) {
     const endDate = addMonths(month + "-01", 1);
     const eligible = projected.transactions.filter(
       (t) =>
-        active(t) && t.date < endDate && !t.cardId && t.kind !== "transfer",
+        active(t) && cashDate(t) < endDate && !t.cardId && t.kind !== "transfer",
     );
     let balance =
       sum(projected.accounts, (a) => a.openingBalance) +
@@ -248,6 +287,25 @@ export function projection(state: State, startMonth: string, count: number) {
     };
   });
 }
+/** Same due-month ledger used by Movimentações; no opening balances or estimates. */
+export function movementProjection(state: State, startMonth: string, count: number) {
+  let balance = 0;
+  return Array.from({ length: count }, (_, index) => {
+    const month = shiftMonth(startMonth, index);
+    const summary = monthSummary(state, month);
+    balance += summary.result;
+    return {
+      month, name: monthLabel(month, true), ...summary, balance,
+      confirmedResult: summary.paidIncome - summary.paidExpense,
+      pendingIncome: summary.income - summary.paidIncome,
+      pendingExpense: summary.expense - summary.paidExpense,
+      transactionCount: monthTransactions(state, month).filter(
+        (t) => t.kind === "income" || t.kind === "expense",
+      ).length,
+    };
+  });
+}
+
 export function notifications(state: State, month: string) {
   if (!state.profile.notifications) return [];
   const items: {
@@ -265,21 +323,6 @@ export function notifications(state: State, month: string) {
       detail: `As despesas previstas superam as receitas em ${money(-summary.result)}.`,
       route: "/orientacao-financeira",
       type: "warning",
-    });
-  state.budgets
-    .filter((b) => b.month === month)
-    .forEach((b) => {
-      const spent =
-        categoryTotals(state, month).find((c) => c.name === b.category)
-          ?.value ?? 0;
-      if (spent > b.limit)
-        items.push({
-          id: `budget:${month}:${b.category}`,
-          title: `Orçamento de ${b.category.toLowerCase()} ultrapassado`,
-          detail: `${money(spent - b.limit)} acima do planejado.`,
-          route: "/orcamento",
-          type: "warning",
-        });
     });
   state.transactions
     .filter(
@@ -301,17 +344,6 @@ export function notifications(state: State, month: string) {
         type: "warning",
       }),
     );
-  state.cards.forEach((c) => {
-    const bill = invoice(state, c.id, month);
-    if (bill.remaining > 0)
-      items.push({
-        id: `invoice:${c.id}:${month}`,
-        title: `Fatura ${c.name}`,
-        detail: `${money(bill.remaining)} · vencimento dia ${c.dueDay}`,
-        route: "/cartoes",
-        type: "info",
-      });
-  });
   return items;
 }
 export function exportFile(
@@ -347,7 +379,7 @@ export function transactionsCsv(transactions: Transaction[]) {
         t.kind,
         t.category,
         (t.amount / 100).toFixed(2).replace(".", ","),
-        t.status,
+        transactionStatusLabel(t),
         t.installment ? `${t.installment}/${t.installments}` : "",
       ]),
     ]

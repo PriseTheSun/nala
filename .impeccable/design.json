@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T03:33:08.003012+00:00",
+  "generatedAt": "2026-12-01T12:33:21.055501+00:00",
   "title": "Design System: Nala",
   "extensions": {
     "colorMeta": {
@@ -505,6 +505,22 @@
       "auth-display": {
         "displayName": "Título de autenticação",
         "purpose": "Login e cadastro apenas."
+      },
+      "chat-draft-title": {
+        "displayName": "Título do rascunho",
+        "purpose": "Título do formulário dentro da resposta."
+      },
+      "chat-draft-input": {
+        "displayName": "Campo do rascunho",
+        "purpose": "Campo no desktop; usa 16px em até 600px."
+      },
+      "chat-meta": {
+        "displayName": "Metadado do chat",
+        "purpose": "Marcador de rascunho, módulo e contexto do perfil."
+      },
+      "chat-suggestion": {
+        "displayName": "Sugestão do chat",
+        "purpose": "Tag de próximo passo com entrelinha 1.5."
       }
     },
     "shadows": [
@@ -669,6 +685,24 @@
         "name": "bot-preview-entry-error",
         "value": "animation-duration: 2.8s; animation-iteration-count: infinite",
         "purpose": "Prévias de entrada e erro; não altera a repetição finita dos erros no chat."
+      },
+      {
+        "name": "sidebar-grid",
+        "value": "grid-template-columns 260ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Lateral e conteúdo compartilham a expansão no desktop; desativado com movimento reduzido.",
+        "source": "src/theme.css"
+      },
+      {
+        "name": "sidebar-label-reveal",
+        "value": "opacity 180ms ease-out",
+        "purpose": "Rótulos reaparecem ao expandir a lateral; desativado com movimento reduzido.",
+        "source": "src/theme.css"
+      },
+      {
+        "name": "chat-suggestion",
+        "value": "background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out",
+        "purpose": "Hover das tags de próximos passos.",
+        "source": "src/theme.css"
       }
     ],
     "breakpoints": [
@@ -699,6 +733,18 @@
       {
         "name": "dashboard-compact-actions",
         "value": "520px"
+      },
+      {
+        "name": "chat-draft-and-suggestion-scroll",
+        "value": "600px"
+      },
+      {
+        "name": "sidebar-compact-desktop",
+        "value": "1250px"
+      },
+      {
+        "name": "sidebar-wide-desktop",
+        "value": "1600px"
       }
     ],
     "themeBehavior": {
@@ -787,7 +833,7 @@
     "sidebarBehavior": {
       "scope": "financial routes",
       "desktopBreakpoint": ">900px",
-      "expandedWidth": "246px",
+      "expandedWidth": "246px between 1251px and 1599px",
       "collapsedWidth": "80px",
       "collapsedMarkSize": "36px",
       "storageKey": "nala-sidebar-collapsed",
@@ -801,7 +847,20 @@
         "profile avatar",
         "Tudo salvo / Salvando…"
       ],
-      "controlPlacement": "topbar, immediately after breadcrumb"
+      "controlPlacement": "topbar, immediately before breadcrumb",
+      "expandedResponsiveWidths": {
+        "901px–1250px": "220px",
+        "1600px and above": "260px"
+      },
+      "layout": "sticky sidebar and content in shared grid tracks; no desktop margin-left",
+      "transition": "grid-template-columns 260ms cubic-bezier(0.16, 1, 0.3, 1)",
+      "reducedMotion": "transition: none; label animation: none",
+      "removedModules": [
+        "Contas",
+        "Cartões e faturas",
+        "Orçamento",
+        "Investimentos"
+      ]
     },
     "notificationBehavior": {
       "implementation": "Sonner",
@@ -809,6 +868,146 @@
       "offset": "24px",
       "mobileOffset": "16px",
       "duration": "5000ms"
+    },
+    "chatDraftBehavior": {
+      "modules": [
+        "transaction",
+        "goal",
+        "recurrence"
+      ],
+      "initialState": "Editable partial draft; unknown fields empty; ask for missing data.",
+      "continuation": "Current edited fields accompany the next message and retry context.",
+      "activeStep": "Only the latest draft is editable; earlier steps show a summary.",
+      "save": "Explicit Salvar registro; disabled fields and action while sending; inline role=alert error.",
+      "success": "Persistent role=status receipt with module and Ver registro link; financial store updates immediately.",
+      "desktop": "Two columns, 16px gap, 20px padding, inputs at least 42px high.",
+      "mobile": "At most 600px: one column, 14px gap, 16px padding and input type, stacked actions.",
+      "accountDependency": "New income, expense and recurrence drafts require no account or card.",
+      "legacy": "Removed-module drafts stay in history but cannot create new records."
+    },
+    "chatSuggestionBehavior": {
+      "maximum": 3,
+      "initial": "Based on financial state and selected month.",
+      "conversation": "Model-produced per turn; an empty suggestion array stays empty.",
+      "afterSave": [
+        "Continuar organizando",
+        "Conferir o que mudou"
+      ],
+      "placement": "Above composer; initial suggestions centered.",
+      "shape": "Pill; 1px theme border; minimum height 36px.",
+      "mobile": "Next-step tags scroll horizontally at most 600px; each item at most 85% wide; thin 3px scrollbar.",
+      "disabledOpacity": 0.55,
+      "tones": {
+        "default": "income / income-soft / income-border",
+        "attention": "warning / pending-soft / pending-border",
+        "hover": "Borda reforçada pela cor do texto."
+      }
+    },
+    "chatSidebarFooter": {
+      "profile": "Avatar and name link to /configuracoes.",
+      "return": "Voltar às finanças links to /dashboard; 40px square; LogOut icon rotated 180deg."
+    },
+    "financialColors": {
+      "values": {
+        "light": {
+          "income": "#146c43",
+          "income-soft": "#e8f5ed",
+          "income-border": "#b5dcc4",
+          "expense": "#b93835",
+          "expense-soft": "#fff0ee",
+          "expense-border": "#efc3bd",
+          "pending-soft": "#fff5da",
+          "pending-border": "#e6d09a",
+          "expense-category-1": "#b43c3a",
+          "expense-category-2": "#d05a50",
+          "expense-category-3": "#a54a64",
+          "expense-category-4": "#b66c35",
+          "expense-category-5": "#a7543a",
+          "expense-category-6": "#bd6451",
+          "expense-category-7": "#8f3a4b",
+          "expense-category-8": "#bb604d",
+          "expense-category-9": "#9e6560"
+        },
+        "dark": {
+          "income": "#79d9a4",
+          "income-soft": "#163c2b",
+          "income-border": "#31664a",
+          "expense": "#ff9a91",
+          "expense-soft": "#422825",
+          "expense-border": "#80514a",
+          "pending-soft": "#3c321c",
+          "pending-border": "#796136",
+          "expense-category-1": "#ff9a91",
+          "expense-category-2": "#e67d70",
+          "expense-category-3": "#d58ca1",
+          "expense-category-4": "#dfa568",
+          "expense-category-5": "#cc896e",
+          "expense-category-6": "#e6ab9a",
+          "expense-category-7": "#bd7888",
+          "expense-category-8": "#d98b75",
+          "expense-category-9": "#cda09a"
+        }
+      },
+      "meaning": {
+        "income": "Entradas, receitas e resultados positivos.",
+        "expense": "Saídas, despesas, faturas e resultados negativos.",
+        "status": "Concluído verde; pendente âmbar; atrasado vermelho; cancelado neutro.",
+        "nonColorCues": "Sinais +/−, setas, títulos e legendas textuais permanecem presentes."
+      }
+    },
+    "moneyInputBehavior": {
+      "component": "MoneyInput",
+      "format": "R$ 1.234,56",
+      "storage": "Integer cents; string conversion without floating-point multiplication.",
+      "empty": "Preserved; required fields use native validation.",
+      "negative": "Active forms retain nonnegative/positive amount validation; historical data is preserved.",
+      "mobile": "Decimal keyboard; font size 16px at up to 900px.",
+      "coverage": [
+        "transactions",
+        "goals",
+        "contributions",
+        "chat drafts"
+      ]
+    },
+    "installmentBehavior": {
+      "count": "Explicit integer from 2 through 120; starts empty.",
+      "amount": "Exact amount of each installment in integer cents; starts empty.",
+      "summary": "count × amount; no split or rounding.",
+      "editing": "Changes only the selected installment."
+    },
+    "monthlyAnalysisBehavior": {
+      "route": "/movimentacoes",
+      "action": "Analisar com IA opens drawer; Atualizar análise / Tentar novamente inside.",
+      "basis": "All active income and expense by global due month; list filters do not change the scope.",
+      "model": "Current account preference, selected in Settings or AI Manager.",
+      "guardrail": "monthly-movements-analysis; editable in Gerenciador de IA → Guardrails; feature-specific scope.",
+      "states": [
+        "empty",
+        "loading",
+        "error with retry",
+        "generated"
+      ],
+      "invalidation": "Month, relevant financial data, model or instructions changed; stale server revision rejected.",
+      "desktop": "Right-side Radix dialog, maximum 560px, 100dvh; fixed header/footer, scrollable body; single-column analysis.",
+      "mobile": "Full available drawer width; 20px horizontal padding; at most 700px trigger wraps below tabs and aligns right.",
+      "persistence": "Analysis stays in component memory, not local storage; guardrail persists per account.",
+      "placement": "Right end of the transactions/recurrences tab bar.",
+      "motion": "Enter 280ms cubic-bezier(0.16, 1, 0.3, 1), exit 180ms ease-in; none with reduced motion.",
+      "focus": "Initial title focus, modal focus trap, Escape/outside/close dismiss, return to trigger.",
+      "reopen": "Retains current analysis or in-flight request; does not generate another response."
+    },
+    "cashFlowBehavior": {
+      "basis": "Same monthly income and expense as Movimentações; canceled, transfers and historical invoice payments excluded.",
+      "horizon": [
+        1,
+        3,
+        6,
+        12
+      ],
+      "defaultHorizon": 1,
+      "accumulated": "Starts at zero for selected period, not bank balance.",
+      "drilldown": "Monthly row updates global month and opens Movimentações.",
+      "mobile": "Header and horizon stacked at most 900px; table scrolls internally."
     }
   },
   "components": [
@@ -864,9 +1063,9 @@
       "name": "Selo positivo",
       "kind": "chip",
       "refersTo": "badge-success",
-      "description": "Status compacto, usado para identificar contexto da conta.",
-      "html": "<span class=\"ds-badge\">Conta pessoal</span>",
-      "css": ".ds-badge {font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:5px;white-space:nowrap;font-size:12px;font-weight:500;line-height:1.3;background:var(--light,#edf3ee);color:var(--green,#205d48);}"
+      "description": "Status concluído ou pago com texto verde, fundo suave e borda tonal.",
+      "html": "<span class=\"ds-badge\">Pago</span>",
+      "css": ".ds-badge {font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:5px;white-space:nowrap;font-size:12px;font-weight:500;line-height:1.3;border:1px solid var(--income-border,#b5dcc4);background:var(--income-soft,#e8f5ed);color:var(--income,#146c43);}"
     },
     {
       "name": "Painel",
@@ -899,16 +1098,33 @@
       "description": "Combinação específica de fundo e texto do botão principal no tema escuro.",
       "html": "<button type=\"button\" class=\"ds-button-primary-dark\">Salvar preferências</button>",
       "css": ".ds-button-primary-dark {font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:10px 15px;border:1px solid transparent;border-radius:var(--control-radius,8px);font-size:14px;font-weight:500;line-height:1.3;cursor:pointer;transition:background .16s,color .16s,box-shadow .16s;background:#89b99b;color:#102218;box-shadow:0 1px 2px #163c2010;} .ds-button-primary-dark:focus-visible { outline:3px solid #86b49c; outline-offset:3px; } .ds-button-primary-dark:disabled {opacity:.5;cursor:not-allowed;} .ds-button-primary-dark:hover {background:#a3ccb1;}"
+    },
+    {
+      "name": "Sugestão do chat",
+      "kind": "chip",
+      "refersTo": "chat-suggestion",
+      "description": "Até três próximos passos contextuais; o exemplo conserva hover, foco e estado desabilitado.",
+      "html": "<button type=\"button\" class=\"ds-chat-suggestion\">Informar o prazo</button>",
+      "css": ".ds-chat-suggestion {font-family:Montserrat,sans-serif;display:block;max-width:100%;min-height:36px;padding:7px 13px;border:1px solid var(--income-border,#b5dcc4);border-radius:20px;background:var(--income-soft,#e8f5ed);color:var(--income,#146c43);font-size:12px;font-weight:400;line-height:1.5;text-align:left;overflow-wrap:anywhere;cursor:pointer;transition:background-color 140ms ease-out,border-color 140ms ease-out,color 140ms ease-out;} .ds-chat-suggestion:hover:not(:disabled) {background:var(--income-soft,#e8f5ed);border-color:var(--income,#146c43);color:var(--income,#146c43);} .ds-chat-suggestion:focus-visible {outline:3px solid #86b49c;outline-offset:3px;} .ds-chat-suggestion:disabled {opacity:.55;cursor:not-allowed;} @media (prefers-reduced-motion:reduce) {.ds-chat-suggestion {transition:none;}} .ds-chat-suggestion[data-tone=\"attention\"] {color:var(--warning,#866026);background:var(--pending-soft,#fff5da);border-color:var(--pending-border,#e6d09a);} .ds-chat-suggestion[data-tone=\"attention\"]:hover:not(:disabled) {border-color:var(--warning,#866026);}"
+    },
+    {
+      "name": "Rascunho do chat",
+      "kind": "custom",
+      "refersTo": "chat-draft",
+      "description": "Formulário parcial revisável dentro da resposta; exemplo estático de campos, sem ação de persistência.",
+      "html": "<section class=\"ds-chat-draft\" aria-labelledby=\"ds-chat-draft-title\"><div class=\"ds-chat-draft-heading\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M12 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v4M14 2v6h6M16 18l4-4 2 2-4 4-3 1z\"/></svg><h3 id=\"ds-chat-draft-title\">Nova meta</h3><span>Rascunho</span></div><p>Complete aqui ou continue me contando no chat. Revise antes de salvar.</p><div class=\"ds-chat-draft-fields\"><label>Nome da meta<input type=\"text\" value=\"Reserva\" /></label><label>Objetivo (R$)<input type=\"text\" inputmode=\"decimal\" value=\"8500,00\" /></label><label>Já guardado (R$)<input type=\"text\" inputmode=\"decimal\" placeholder=\"0,00\" /></label><label>Prazo<input type=\"date\" /></label></div></section>",
+      "css": ".ds-chat-draft {font-family:Montserrat,sans-serif;margin-top:22px;padding:20px;border:1px solid var(--border,#dce5de);border-radius:var(--surface-radius,12px);background:var(--surface,#fff);color:var(--text,#25352e);} .ds-chat-draft-heading {display:flex;align-items:center;gap:9px;color:var(--green,#205d48);} .ds-chat-draft-heading h3 {margin:0;font-size:15px;font-weight:600;color:var(--text,#25352e);} .ds-chat-draft-heading span {margin-left:auto;font-size:11px;color:var(--muted,#5e7065);} .ds-chat-draft > p {margin:8px 0 20px;font-size:12px;line-height:1.6;color:var(--muted,#5e7065);} .ds-chat-draft-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;} .ds-chat-draft-fields label {display:flex;flex-direction:column;gap:8px;min-width:0;font-size:12px;color:var(--muted,#5e7065);} .ds-chat-draft-fields input {font-family:Montserrat,sans-serif;width:100%;min-width:0;min-height:42px;padding:10px 12px;font-size:13px;border:1px solid var(--border,#dce5de);border-radius:var(--control-radius,8px);background:var(--surface,#fff);color:var(--text,#25352e);} .ds-chat-draft-fields input:focus-visible {outline:3px solid #86b49c;outline-offset:3px;} @media(max-width:600px) {.ds-chat-draft {padding:16px;} .ds-chat-draft-fields {grid-template-columns:minmax(0,1fr);gap:14px;} .ds-chat-draft-fields input {font-size:16px;}}"
     }
   ],
   "narrative": {
     "northStar": "",
-    "overview": "Nala — Inteligência em controle financeiro é a identidade confirmada para a aplicação existente. Este documento registra o sistema implementado; não propõe uma nova direção visual nem uma metáfora de marca. A fonte normativa é a implementação atual, considerando `src/theme.css`, carregado após `src/styles.css` e os estilos de autenticação, e `src/bot-motion.css`, carregado por último para as variantes do bot. Esta atualização incorpora a nova marca e o modo escuro aprovados.\n\nMontserrat, os verdes e as superfícies tonais unem os módulos financeiros, as configurações e a Nala.AI nos temas claro e escuro. Bordas discretas e espaço entre seções organizam formulários e informações. O chat ocupa a viewport completa, com histórico próprio, sem a barra lateral ou a barra superior financeiras.",
+    "overview": "Nala — Inteligência em controle financeiro é a identidade confirmada para a aplicação existente. Este documento registra o sistema implementado; não propõe uma nova direção visual nem uma metáfora de marca. A fonte normativa é a implementação atual, considerando `src/theme.css`, carregado após `src/styles.css` e os estilos de autenticação, e `src/bot-motion.css`, carregado por último para as variantes do bot. Rascunhos e sugestões do chat preservam a marca e os temas aprovados.\n\nMontserrat, os verdes e as superfícies tonais unem os módulos financeiros, as configurações e a Nala.AI nos temas claro e escuro. Bordas discretas e espaço entre seções organizam formulários e informações. O chat ocupa a viewport completa, com histórico próprio, sem a barra lateral ou a barra superior financeiras.",
     "keyCharacteristics": [
       "Montserrat em toda a interface, com hierarquia por tamanho e peso.",
       "Verde para ações e estados selecionados, com contraste adaptado aos temas claro e escuro.",
       "Painéis com raio de superfície e ritmo entre seções compartilhados.",
-      "Chat em tela cheia com navegação própria; módulos financeiros conectados por breadcrumbs."
+      "Chat em tela cheia com navegação própria; módulos financeiros conectados por breadcrumbs.",
+      "Verde para entradas e vermelho para despesas, com tags tonais e pistas textuais nos dois temas."
     ],
     "rules": [],
     "dos": [
@@ -917,8 +1133,9 @@
       "Do reutilizar os componentes de painel, botão, campo, modelo e avatar antes de criar variantes.",
       "Do manter rótulos acessíveis, foco visível, feedback de salvamento e respeito à preferência de movimento reduzido.",
       "Do usar a largura disponível para configurações e a viewport completa para o chat, com histórico e cabeçalho próprios.",
-      "Do manter o seletor de mês somente no dashboard e compartilhar o período selecionado entre as rotas.",
-      "Do usar as variantes SVG da marca e os tokens correspondentes ao tema."
+      "Do compartilhar o mesmo período entre os controles do dashboard, Movimentações e os links mensais do fluxo de caixa.",
+      "Do usar as variantes SVG da marca e os tokens correspondentes ao tema.",
+      "Do preservar os campos editados durante a conversa e manter revisão, salvamento explícito e recibo no fluxo de rascunhos."
     ],
     "donts": [
       "Don't reintroduzir Financefy como marca da interface; referências históricas em registros de QA não definem a identidade atual.",
@@ -927,7 +1144,8 @@
       "Don't fixar a galeria de avatares em dez colunas no celular nem cortar o texto salvo da biblioteca.",
       "Don't interpretar a sugestão visual de avatar pelo nome como dado de gênero da pessoa.",
       "Don't reintroduzir a navegação financeira ou o seletor de modelo no chat.",
-      "Don't descrever a animação de resposta recebida como streaming; a resposta chega completa."
+      "Don't descrever a animação de resposta recebida como streaming; a resposta chega completa.",
+      "Don't apresentar uma proposta da IA como registro salvo antes da confirmação pelo formulário."
     ]
   }
 }

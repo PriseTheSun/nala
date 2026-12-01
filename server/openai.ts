@@ -21,7 +21,12 @@ export function redactSecrets(value: string, apiKey: string) {
 }
 
 export async function completeWithOpenAI(
-  input: { apiKey: string; model: string; messages: Message[] },
+  input: {
+    apiKey: string;
+    model: string;
+    messages: Message[];
+    responseFormat?: unknown;
+  },
   request: typeof fetch = fetch,
 ) {
   let response: Response;
@@ -36,8 +41,13 @@ export async function completeWithOpenAI(
       },
       body: JSON.stringify({
         model: input.model,
-        max_completion_tokens: 900,
-        ...(input.model.startsWith("gpt-5.4") ? { reasoning_effort: "none" } : {}),
+        max_completion_tokens: input.responseFormat ? 2200 : 900,
+        ...(input.responseFormat
+          ? { response_format: input.responseFormat }
+          : {}),
+        ...(input.model.startsWith("gpt-5.4")
+          ? { reasoning_effort: "none" }
+          : {}),
         store: false,
         messages: input.messages.map((message) => ({
           ...message,

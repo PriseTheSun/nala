@@ -255,6 +255,9 @@ export function TransactionIcon({ transaction }: { transaction: Transaction }) {
       className={cn(
         "transaction-icon",
         transaction.kind === "income" && "income",
+        (transaction.kind === "expense" ||
+          transaction.kind === "invoice_payment") &&
+          "expense",
       )}
     >
       <Icon size={18} />
@@ -267,6 +270,7 @@ export function Amount({ transaction: t }: { transaction: Transaction }) {
       className={cn(
         "amount sensitive",
         t.kind === "income" && "text-green",
+        (t.kind === "expense" || t.kind === "invoice_payment") && "text-red",
         t.status === "canceled" && "canceled",
       )}
     >

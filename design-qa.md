@@ -203,3 +203,95 @@ Resultado reportado da revisão independente: **SHIP**, sem fixes no escopo dest
 O botão de recolher/expandir saiu da área da marca e passou a ser o elemento imediatamente após o breadcrumb na barra superior. Handler, preferência persistida, tooltip, rótulo e estado acessível foram preservados. O controle continua oculto até 900 px, conforme a regra móvel existente.
 
 Verificação no navegador: recolher resultou em sidebar de 80 px; expandir restaurou a lateral. DOM confirmou breadcrumb como irmão anterior e nenhum controle duplicado na sidebar. Captura `collapse-breadcrumb.jpg` registra a posição em Configurações. Build e diff-check aprovados; scans de layout anterior e posterior sem achados. Conta temporária de QA e arquivo de credenciais removidos.
+
+
+## 2026-12-01 — Chat com rascunhos e controle lateral antes do breadcrumb
+
+Escopo: a Nala.AI prepara formulários parciais editáveis para conta, receita/despesa, cartão, orçamento, meta, investimento e recorrência mensal. Pergunta pelos dados faltantes, recebe os campos atualmente editados e conserva esse contexto em reenvios. A criação depende de **Salvar registro**; o servidor valida autenticação, proprietário, campos e regras financeiras, grava registro, auditoria e recibo em uma transação e devolve o estado atualizado ao React. Salvamentos repetidos ou concorrentes da mesma etapa são idempotentes. O fluxo não edita nem exclui registros existentes; orçamento da mesma categoria e mês é rejeitado como duplicado.
+
+Até três tags de próximos passos substituem os bullets e o disclosure antigos. Na recepção, usam o estado financeiro; durante a conversa, são produzidas pela IA por resposta, e uma lista vazia permanece vazia. Depois de salvar, oferecem continuar organizando ou conferir o que mudou. Avatar e nome ficam no rodapé do histórico, junto ao retorno ao dashboard com `LogOut` girado 180°. O controle financeiro agora fica imediatamente **antes** do breadcrumb, substituindo a posição registrada na seção anterior.
+
+### Implementação documentada
+
+- Formulário: superfície e borda dos temas existentes, raio de 12 px, duas colunas e intervalo de 16 px. Em até 600 px, uma coluna, padding de 16 px, intervalo de 14 px, inputs de 16 px e ações empilhadas. Erro usa `role="alert"`; recibo usa `role="status"` e oferece “Ver registro”.
+- Tags: raio de 20 px, altura mínima de 36 px, fundo transparente, texto auxiliar e hover nos tokens existentes. No celular, os próximos passos rolam horizontalmente com scrollbar fina de 3 px.
+- Sidebar: grid compartilhado com o conteúdo, transição de 260 ms com `cubic-bezier(0.16, 1, 0.3, 1)`, recolhimento para 80 px e larguras expandidas responsivas existentes de 220/246/260 px. Movimento reduzido desliga transição e animação dos rótulos.
+- Cartão: data/primeira data se torna “Primeiro vencimento”, com ajuda para informar o vencimento da fatura. O servidor rejeita lançamentos futuros confirmados e cobranças em faturas já pagas, inclusive sobreposição de recorrência com fatura paga. Parcelamentos e transferências seguem no módulo Movimentações.
+- Persistência: a migração `20261201120000_chat_interactions` acrescenta `ChatTurn.interaction`; o recibo e o rascunho revisado acompanham o histórico. React 19 e TypeScript já eram a base da aplicação.
+
+### Evidências e revisão independente
+
+A execução principal reportou verificação em 1440 × 1000, nos temas claro e escuro, e em 390 × 844. O agente `impeccable_finish_reviewer_active_chat` retornou **SHIP**, sem problemas materiais no escopo capturado de formulário de meta, sugestões, rodapé do chat e sidebar. A observação P3 sobre texto genérico de validação é uma melhoria de clareza, sem bloqueio. Este passe documental não abriu o navegador nem repetiu a inspeção das imagens.
+
+| Grupo | Evidências em `.impeccable/review/` |
+| --- | --- |
+| Chat desktop — claro e escuro | `desktop.png`, `desktop-dark.png` |
+| Chat mobile — conversa, formulário e histórico | `mobile.png`, `mobile-form-top.png`, `mobile-sidebar.png` |
+| Navegação financeira | `sidebar-collapsed.png`, `sidebar-expanded-dark.png` |
+| Recibo da meta salva no chat | `mobile-saved.png` |
+
+Os sete tipos de formulário foram conferidos no código; as capturas deste passe exercitam a meta. O rótulo condicional de vencimento do cartão foi conferido em fonte, sem captura específica de cartão. Movimento reduzido foi conferido em CSS, sem emulação da preferência do sistema. Não se estende o veredito visual a formulários não capturados.
+
+### Verificações reportadas e limites
+
+A execução principal confirmou chamadas reais à OpenAI que produziram uma meta incompleta na primeira resposta, pediram o prazo e preencheram a data na seguinte. Após uma correção no contexto, o objetivo editado no formulário para R$ 8.500 foi preservado. O fluxo na interface salvou a meta e exibiu esse valor imediatamente no módulo, conforme estado de acessibilidade observado após a navegação, sem captura específica dessa página. Também foram observados alerta por valor negativo, retorno às finanças, breadcrumb como irmão imediatamente seguinte ao controle, sidebar recolhida de 80 px e transição computada de 260 ms. Não houve erros de console. As chamadas reais foram reportadas pela execução principal e não repetidas pelo revisor.
+
+Verificação final reportada: build, **51 testes unitários em oito arquivos**, `test:chat-actions` e `security:check` aprovados. `test:api` e `test:conversations` também passaram antes das últimas validações financeiras pontuais; esses fluxos não foram alterados por elas. A integração de ações cobre autenticação, isolamento, campos obrigatórios, idempotência concorrente, conflito de revisão, recibos e contexto editado em reenvios. O build manteve os avisos anteriores de chunk grande e anotação pure do Zod, sem falha. `git diff --check` foi aprovado pela execução principal.
+
+O detector reportado em `detector.json` contém 16 registros: um aviso de Montserrat intencional, preservada pela identidade existente, e quinze advisories de tamanhos/raios. Os novos papéis tipográficos do chat e os raios das tags/scrollbar foram documentados; diferenças anteriores não foram reinterpretadas como defeitos confirmados nem alteradas neste escopo. O detector não foi repetido pelo passe documental.
+
+A execução principal confirmou a remoção da conta sintética de QA pelo ID e e-mail exatos, a exclusão do arquivo local de credenciais e o fechamento da aba de teste. As capturas foram preservadas.
+
+### Passe documental
+
+Somente `DESIGN.md`, `.impeccable/design.json`, `README.md` e este registro foram atualizados nesta etapa. A identidade, as cores, os exemplos e as seções não relacionados foram preservados; PRODUCT.md permanece ausente. O README agora descreve o cadastro revisado, o contexto financeiro enviado ao provedor, a criação transacional, os limites da IA, a migração e o comando `test:chat-actions`. O sidecar mantém schemaVersion 2 e acrescenta comportamento responsivo, movimento e exemplos autocontidos de tag e rascunho. JSON, referências dos tokens, headings canônicos e whitespace do diff foram verificados; não houve novo build, execução funcional ou geração de assets neste passe.
+
+## 2026-12-01 — Cores financeiras e tags
+
+Aplicados tokens próprios de receita (verde), despesa (vermelho) e pendência (âmbar), com texto, fundo suave e borda adaptados aos temas claro e escuro. Valores, ícones, indicadores, faturas, recorrências e gráficos compartilham esses papéis. Categorias de despesas usam tons quentes; tags de categoria acompanham a direção financeira e tags de status representam concluído, pendente, atrasado ou cancelado. Sugestões do chat usam verde suave ou âmbar quando exigem atenção. Sinais, setas, rótulos e legendas continuam presentes.
+
+Conferência visual em 1440 × 1000 (claro/escuro) e 390 × 844 (claro), com dados sintéticos. Evidências em `.impeccable/review/colors/`: `dashboard-light.png`, `dashboard-dark.png`, `transactions-light.png`, `transactions-dark.png`, `chat-mobile.png`, `mobile-table.png` e `reports-light.png`. O primeiro passe encontrou um cabeçalho acessível de tabela posicionado em relação à viewport, causando overflow no celular; `.table-scroll` agora estabelece o contexto relativo. A confirmação registrou largura documental de 375 px em viewport de 390 px, mantendo a rolagem horizontal interna da tabela. Relatórios exibiu legenda textual Receitas/Despesas e consulta final ao console sem erros.
+
+Contraste calculado entre texto e fundo suave: verde/vermelho/âmbar de 5,75/5,15/5,20 no claro e 7,16/6,58/7,44 no escuro. Todos superam 4,5:1; não houve simulação de deficiência de visão de cores. `npm run build` e `git diff --check` aprovados. Permanecem os avisos anteriores de chunk grande e anotação pure do Zod. Não foram adicionados nem repetidos testes funcionais para esta alteração visual.
+
+Detector executado uma vez (`colors/detector.json`): seis registros, incluindo o aviso de Montserrat intencional e cinco advisories de tamanhos/raios. Documentação de tokens, chips e comportamento financeiro atualizada em `DESIGN.md` e `.impeccable/design.json`. Conta sintética removida pelo ID e e-mail exatos, arquivo de credenciais apagado, viewport restaurada e aba de QA fechada. Nenhuma chamada à IA nesta verificação.
+
+## 2026-12-01 — Parcelas explícitas e máscara monetária
+
+O lançamento parcelado agora exige quantidade (2–120) e valor exato de cada parcela, ambos inicialmente vazios. O valor de um lançamento simples não é reaproveitado como valor da parcela. `createInstallments` repete o valor informado em centavos, preserva vencimentos e confirma somente a primeira parcela quando solicitado. O resumo mostra quantidade, valor unitário e total; foram removidos rateio, estimativa e distribuição de centavos. Parcelas já persistidas não foram migradas.
+
+`MoneyInput` centraliza a máscara brasileira em todos os campos monetários: lançamentos, saldo inicial, limite de cartão, orçamento, metas/aportes, investimentos e rascunhos da Nala.AI. Usa `react-number-format` para digitação/cursor e helpers de strings para conversão exata entre reais e centavos. O estado e os campos de formulário enviados permanecem em centavos; saldo inicial admite negativo, limites continuam validados e vazio não é convertido automaticamente em zero. O chat conserva os centavos recebidos e editados, sem segunda conversão. No celular, a tipografia monetária é 16 px.
+
+Validação: 66 testes em nove arquivos e build aprovados. Novos casos cobrem valor exato por parcela, um centavo por parcela, quantidades/valores inválidos, datas mensais e conversão monetária, incluindo negativos e vazio. Permanecem os avisos anteriores de chunk grande e anotação pure do Zod. Não houve alteração nas APIs nem nova chamada ao provedor de IA.
+
+Conferência no navegador em 1440 × 1000 (claro e escuro) e 390 × 844 (claro). Foram verificados campos de parcelamento inicialmente vazios, digitação de `33,33`, quantidade 3, total R$ 99,99 e bloqueio de parcela zero. A leitura posterior da API confirmou três parcelas de 3333 centavos em dezembro/janeiro/fevereiro. Também confirmou saldo inicial -123456, meta criada pelo formulário do chat com objetivo 234567 e reserva 1234, seguida de aporte de 567, resultando em reserva 1801. Os demais campos monetários usam o mesmo componente e foram conferidos em fonte; não houve captura separada de cada módulo. Consulta final ao console sem erros.
+
+Evidências em `.impeccable/review/money/`: `installments-desktop.png`, `installments-mobile.png`, `installments-mobile-details.png`, `account-dark.png` e `chat-dark.png`. Detector executado uma vez: seis registros preexistentes no escopo, um aviso de Montserrat intencional e cinco advisories de cor, tamanhos e raios; nenhum aponta o novo componente. Tokens e identidade preservados. Documentação e sidecar atualizados para o comportamento financeiro. Conta sintética e credenciais removidas, aba fechada e viewport/tema restaurados. `git diff --check` aprovado.
+
+## 2026-12-01 — Navegação simplificada, fluxo integrado e análise mensal
+
+Removidos do dashboard o saldo disponível, o patrimônio investido e o orçamento. Contas, Cartões e Faturas, Orçamento e Investimentos saíram da navegação, das rotas e dos tipos de cadastro permitidos no chat; seus dados históricos foram preservados. Receitas, despesas e recorrências novas não dependem mais de conta ou cartão. A API rejeita rascunhos de módulos removidos, preservando recibos já aplicados.
+
+Fluxo de caixa usa `movementProjection`, baseado nas mesmas movimentações ativas por vencimento de `monthSummary`. O padrão é o mês selecionado, com alternativas de 3/6/12 meses; confirmado e pendente são separados, o acumulado começa em zero e não inclui saldo bancário. Transferências, cancelamentos e pagamentos de faturas históricas não duplicam resultados. Cada linha abre Movimentações e define o mês global. Relatórios e contexto do chat também usam esse cálculo.
+
+Movimentações ganhou a ação explícita Analisar mês, com estados vazio, carregando, erro e resultado. A análise usa o modelo atual, agregados completos do mês autenticado e instruções atuais. O guardrail Análise mensal de movimentações é instalado uma vez, pode ser editado/excluído/restaurado no Gerenciador de IA e não é aplicado ao chat comum. Alterações relevantes invalidam o resultado local; uma revisão alterada durante a chamada é rejeitada pela API. A rota aceita somente o mês, verifica sessão/origem e compartilha a limitação de frequência da IA. Nenhum resultado fictício substitui falhas.
+
+O passe visual cobriu 1440 × 1000 em claro e 390 × 844 em escuro/claro. Evidências em `.impeccable/review/simplified/`: dashboard.png, cashflow.png, analysis-light.png, analysis-mobile-dark.png, cashflow-mobile-dark.png, cashflow-mobile-final.png e analysis-final.png. O primeiro passe revelou o cabeçalho comprimido do fluxo no celular; título e seletor agora empilham. A confirmação mostrou o cabeçalho completo. O painel de análise usa componentes/tokens existentes, síntese até 75ch, duas colunas que passam a uma em até 700 px. Largura documental observada de 375 px para viewport de 390 px, sem overflow da página; tabelas mantêm rolagem interna.
+
+Uma conta sintética sem contas bancárias cadastrou 3 parcelas de R$ 33,33 pela interface. Dezembro mostrou receitas R$ 5.000,00, despesas R$ 1.033,33, pendências R$ 233,33 e resultado previsto R$ 3.966,67 tanto em Movimentações quanto no fluxo. Janeiro mostrou R$ 183,33 em despesas, e o link mensal manteve o período global. Duas chamadas reais à OpenAI com dados sintéticos verificaram a instrução editada para iniciar com “Neste mês”. A primeira resposta chamou resultado de saldo e inferiu prioridade dos impostos; as regras protegidas foram reforçadas em um único lote. A segunda distinguiu resultados previsto/confirmado e não atribuiu essa prioridade. Isso verifica a amostra, não garante ausência de erros futuros do modelo.
+
+Filtro da lista preservou a análise do mês completo. Trocar o mês invalidou a resposta; editar uma despesa de R$ 200 para R$ 250 também invalidou, e a API confirmou despesas R$ 1.083,33, pendências R$ 283,33 e resultado R$ 3.916,67. Mês vazio desabilitou a ação. A consulta final ao console não mostrou erros. A API confirmou a persistência do guardrail editado e das três parcelas exatas sem accountId/cardId.
+
+Verificações: 72 testes em 11 arquivos aprovados; depois do lote final, os dez testes dos três arquivos afetados de análise/contexto passaram novamente. Build, test:chat-actions, test:monthly-analysis, security:check e git diff --check aprovados. A integração cobre autenticação, origem, isolamento por usuário, mês inválido, rejeição de agregados enviados pelo cliente, persistência/exclusão da instrução e fluxo de lançamentos sem conta. Permanecem os avisos anteriores do build sobre chunk acima de 500 kB e comentários pure do Zod.
+
+Detector executado uma vez: cinco registros em detector.json, sendo um aviso de Montserrat intencional e quatro advisories anteriores de tamanhos/raios. Nenhum aponta o painel novo. README, DESIGN.md e sidecar atualizados para o escopo vigente. Ao concluir, tema claro/viewport restaurados, aba de teste fechada, usuário sintético removido pelo ID/e-mail exatos e arquivo local de credenciais apagado. Nenhuma implantação ou alteração de credenciais foi realizada.
+
+## 2026-12-01 — Análise mensal em drawer lateral
+
+O botão Analisar com IA passou para a extremidade direita da barra de abas Lançamentos do mês/Recorrências. O painel inline foi removido. O botão abre um drawer Radix pela direita, até 560 px de largura e 100dvh de altura, com cabeçalho/rodapé fixos e conteúdo rolável. Em até 700 px, o botão quebra para a linha seguinte alinhado à direita; no celular, o drawer ocupa a largura disponível. Animações de 280 ms na abertura e 180 ms no fechamento respeitam movimento reduzido. A análise, seus guardrails e a API não tiveram alterações de cálculo ou regras.
+
+Abrir inicia a análise quando há dados; fechar e reabrir conserva a resposta. Atualizar análise solicita novamente e erros oferecem Tentar novamente. Mês vazio abre uma explicação e desabilita a geração. O primeiro passe revelou que o foco automático no botão fechar abria seu tooltip e consumia o primeiro Escape. O ajuste colocou o foco inicial no título; a confirmação mostrou fechamento com um Escape e retorno ao gatilho. Também foram verificados botão fechar, clique externo, ciclo de foco entre controles, troca de abas e leitura com rolagem interna.
+
+Conferência em 1440 × 1000 claro e 390 × 844 escuro, incluindo uma chamada real à IA com dados sintéticos. Reabrir mostrou exatamente o mesmo resultado e horário. No celular, o drawer mediu 390 px, alinhado à direita da viewport, sem overflow horizontal. Evidências em `.impeccable/review/analysis-drawer/`: toolbar-desktop.png, drawer-desktop.png, drawer-mobile-dark.png, drawer-mobile-scroll.png, toolbar-mobile.png e empty-mobile-final.png. As capturas iniciais do resultado ainda mostram o tooltip anterior ao ajuste de foco; a captura final do estado vazio confirma o foco corrigido.
+
+Build aprovado após a correção, com os avisos anteriores de chunk grande e comentários pure do Zod. Scans de layout antes/depois retornaram zero achados; git diff --check aprovado. Não foram adicionados testes unitários para a mudança de apresentação. Console sem erros. README, DESIGN e sidecar descrevem a nova superfície. Tema/viewport restaurados, aba fechada, conta sintética removida pelo ID/e-mail exatos e arquivo local de credenciais excluído.

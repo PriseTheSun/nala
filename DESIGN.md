@@ -36,6 +36,40 @@ colors:
   auth-muted: "#626b65"
   auth-green: "#245842"
   auth-brand-description: "#e0e9dd"
+  income: "#146c43"
+  income-soft: "#e8f5ed"
+  income-border: "#b5dcc4"
+  expense: "#b93835"
+  expense-soft: "#fff0ee"
+  expense-border: "#efc3bd"
+  pending-soft: "#fff5da"
+  pending-border: "#e6d09a"
+  expense-category-1: "#b43c3a"
+  expense-category-2: "#d05a50"
+  expense-category-3: "#a54a64"
+  expense-category-4: "#b66c35"
+  expense-category-5: "#a7543a"
+  expense-category-6: "#bd6451"
+  expense-category-7: "#8f3a4b"
+  expense-category-8: "#bb604d"
+  expense-category-9: "#9e6560"
+  dark-income: "#79d9a4"
+  dark-income-soft: "#163c2b"
+  dark-income-border: "#31664a"
+  dark-expense: "#ff9a91"
+  dark-expense-soft: "#422825"
+  dark-expense-border: "#80514a"
+  dark-pending-soft: "#3c321c"
+  dark-pending-border: "#796136"
+  dark-expense-category-1: "#ff9a91"
+  dark-expense-category-2: "#e67d70"
+  dark-expense-category-3: "#d58ca1"
+  dark-expense-category-4: "#dfa568"
+  dark-expense-category-5: "#cc896e"
+  dark-expense-category-6: "#e6ab9a"
+  dark-expense-category-7: "#bd7888"
+  dark-expense-category-8: "#d98b75"
+  dark-expense-category-9: "#cda09a"
 typography:
   headline:
     fontFamily: "Montserrat, sans-serif"
@@ -62,6 +96,23 @@ typography:
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.6
+  chat-draft-title:
+    fontFamily: "Montserrat, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+  chat-draft-input:
+    fontFamily: "Montserrat, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+  chat-meta:
+    fontFamily: "Montserrat, sans-serif"
+    fontSize: "11px"
+    fontWeight: 400
+  chat-suggestion:
+    fontFamily: "Montserrat, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.5
   auth-display:
     fontFamily: "Montserrat, sans-serif"
     fontSize: "clamp(30px, 3vw, 42px)"
@@ -75,6 +126,8 @@ rounded:
   badge: "5px"
   modal: "14px"
   avatar: "50%"
+  suggestion: "20px"
+  scrollbar: "4px"
 spacing:
   control-gap: "8px"
   compact-gap: "12px"
@@ -119,8 +172,8 @@ components:
     rounded: "{rounded.navigation}"
     padding: "10px 12px"
   badge-success:
-    backgroundColor: "{colors.light}"
-    textColor: "{colors.primary}"
+    backgroundColor: "{colors.income-soft}"
+    textColor: "{colors.income}"
     rounded: "{rounded.badge}"
     padding: "5px 8px"
   panel:
@@ -155,13 +208,27 @@ components:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.text}"
     rounded: "{rounded.surface}"
+  chat-draft:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.surface}"
+    padding: "20px"
+  chat-suggestion:
+    backgroundColor: "{colors.income-soft}"
+    textColor: "{colors.income}"
+    rounded: "{rounded.suggestion}"
+    typography: "{typography.chat-suggestion}"
+    padding: "7px 13px"
+  chat-suggestion-hover:
+    backgroundColor: "{colors.income-soft}"
+    textColor: "{colors.income}"
 ---
 
 # Design System: Nala
 
 ## Overview
 
-Nala — Inteligência em controle financeiro é a identidade confirmada para a aplicação existente. Este documento registra o sistema implementado; não propõe uma nova direção visual nem uma metáfora de marca. A fonte normativa é a implementação atual, considerando `src/theme.css`, carregado após `src/styles.css` e os estilos de autenticação, e `src/bot-motion.css`, carregado por último para as variantes do bot. Esta atualização incorpora a nova marca e o modo escuro aprovados.
+Nala — Inteligência em controle financeiro é a identidade confirmada para a aplicação existente. Este documento registra o sistema implementado; não propõe uma nova direção visual nem uma metáfora de marca. A fonte normativa é a implementação atual, considerando `src/theme.css`, carregado após `src/styles.css` e os estilos de autenticação, e `src/bot-motion.css`, carregado por último para as variantes do bot. Rascunhos e sugestões do chat preservam a marca e os temas aprovados.
 
 Montserrat, os verdes e as superfícies tonais unem os módulos financeiros, as configurações e a Nala.AI nos temas claro e escuro. Bordas discretas e espaço entre seções organizam formulários e informações. O chat ocupa a viewport completa, com histórico próprio, sem a barra lateral ou a barra superior financeiras.
 
@@ -191,7 +258,13 @@ A paleta combina verdes com superfícies quase brancas no tema claro e superfíc
 - **Campo**: reutiliza `surface`, `border` e `text`; não possui uma paleta independente.
 - **Autenticação** (`auth-paper`, `auth-ink`, `auth-muted`): tokens locais do formulário claro com arte lateral; no tema escuro recebem canvas, texto e texto auxiliar do aplicativo. A descrição junto à marca usa `auth-brand-description` sobre verde nos dois temas.
 
-Estados funcionais: `focus` é usado no seletor de mês; os contornos globais existentes preservam `control-focus`. `danger` colore erros e ações destrutivas, enquanto o botão de exclusão mantém `danger-button`; `warning` identifica avisos. O selo positivo reutiliza `light` e `primary`. `surface-raised` diferencia menus e notificações no tema escuro.
+Estados funcionais: `focus` é usado no seletor de mês; os contornos globais existentes preservam `control-focus`. `danger` colore erros e ações destrutivas, enquanto o botão de exclusão mantém `danger-button`; `warning` identifica avisos. O selo positivo usa `income`, `income-soft` e `income-border`. `surface-raised` diferencia menus e notificações no tema escuro.
+
+### Financial meaning
+
+Entradas e receitas usam `income`; saídas, despesas e pagamentos de fatura usam `expense`, incluindo valores, ícones, indicadores e séries dos gráficos. Os sufixos `-soft` e `-border` definem fundos e bordas suaves. Resultado positivo usa verde e negativo usa vermelho; transferências e cancelamentos permanecem neutros. Sinais +/−, setas, títulos e legendas acompanham as cores. O gráfico de categorias de despesas usa nove tons quentes `expense-category-*`, com legenda textual; sem dados, usa a borda neutra do tema.
+
+Tags de categoria acompanham a direção financeira. Tags de status identificam concluído/pago em verde, previsto/pendente em âmbar (`warning`, `pending-soft`, `pending-border`) e atrasado em vermelho. A cor do status descreve a situação, enquanto a cor do valor descreve entrada ou saída. Cada tema possui valores próprios; despesas permanecem distinguíveis das ações destrutivas do token `danger`.
 
 ## Typography
 
@@ -202,17 +275,20 @@ Estados funcionais: `focus` é usado no seletor de mês; os contornos globais ex
 - **Body:** tamanho base do documento. Descrições de página e diversas linhas de interface usam 14 px; textos da biblioteca usam 13 px com entrelinha 1,8.
 - **Label:** rótulos comuns e botões. O seletor de modelo tem rótulo próprio de 13 px e peso 600.
 - **Help:** instruções curtas e metadados. Textos de ajuda devem continuar legíveis e associados ao campo.
+- **Chat:** título do rascunho, campos, metadados e tags têm papéis locais documentados na abertura YAML. Em até 600 px, os campos do rascunho usam 16 px; os tamanhos menores não substituem a tipografia base do aplicativo.
 - **Auth display:** título específico de login/cadastro, sem promover seu tamanho à aplicação inteira.
 
 ## Layout
 
-As rotas financeiras autenticadas usam uma barra lateral fixa de 246 px, barra superior de 70 px e conteúdo central com largura máxima de 1600 px. Acima de 900 px, o controle logo após o breadcrumb, na barra superior, recolhe a barra lateral para 80 px e ajusta a margem do conteúdo; a preferência persiste por navegador em `nala-sidebar-collapsed`. A assinatura vira símbolo de 36 × 36 px, os links mantêm ícones e tooltips, e perfil e saída ficam na base. O conteúdo tem padding de 22 px no topo, 34 px nas laterais e 36 px no rodapé. Em até 900 px, a navegação mantém um drawer de 250 px com botão de fechar, independente da preferência desktop; o conteúdo perde a margem lateral, a barra superior passa a 60 px e o padding do conteúdo fica em 18 px 16 px 30 px.
+As rotas financeiras autenticadas usam barra superior de 70 px e conteúdo central com largura máxima de 1600 px. Acima de 900 px, a barra lateral sticky e o conteúdo compartilham as colunas do grid: a lateral expandida mede 220 px entre 901 e 1250 px, 246 px entre 1251 e 1599 px e 260 px a partir de 1600 px. O controle imediatamente antes do breadcrumb, na barra superior, recolhe a primeira coluna para 80 px; a preferência persiste por navegador em `nala-sidebar-collapsed`. A assinatura vira símbolo de 36 × 36 px, os links mantêm ícones e tooltips, e perfil e saída ficam na base. O conteúdo tem padding de 22 px no topo, 34 px nas laterais e 36 px no rodapé. Em até 900 px, a navegação mantém um drawer de 250 px com botão de fechar, independente da preferência desktop; o conteúdo perde a margem lateral, a barra superior passa a 60 px e o padding do conteúdo fica em 18 px 16 px 30 px.
 
 O ritmo compartilhado entre painéis é `surface-gap`. Painéis têm padding de 23 px no desktop e 19 px 16 px em até 900 px. Configurações ocupa toda a largura disponível da área de conteúdo; não usar a largura máxima antiga de 900 px para essa página. Formulários com duas colunas passam a uma em até 900 px.
 
 A rota Nala.AI usa um `main` próprio com altura `100dvh`, sem menu financeiro, topbar financeira ou padding externo. As mensagens rolam internamente. O histórico próprio tem 260 px no desktop; em até 900 px, recolhe e abre sobre a conversa com largura `min(280px, 85%)`. O cabeçalho local tem mínimo de 96 px e padding de 18 px 32 px; no celular, 88 px e 14 px 16 px. Mostra breadcrumbs e o título da conversa, com acesso ao histórico e ao tema. Autores continuam identificados para leitores de tela sem nomes repetidos nas mensagens.
 
-O seletor de mês aparece apenas nas ações do dashboard, antes de “Novo lançamento”. Em até 900 px, essas ações ficam abaixo do título; em até 520 px, o seletor divide a linha com o botão e adapta sua largura. O período selecionado é compartilhado entre as rotas e persiste por conta em `nala-month:<userId>`; esse armazenamento guarda somente a preferência de período, não registros financeiros.
+O rascunho fica junto à resposta, com duas colunas de campos e intervalo de 16 px. Em até 600 px, usa uma coluna, intervalo de 14 px, padding de 16 px e ações empilhadas. Tags de próximos passos ficam antes do compositor; nesse mesmo breakpoint seguem uma linha rolável horizontalmente, com cada item limitado a 85% da largura e scrollbar discreta de 3 px. As sugestões iniciais permanecem centralizadas e podem quebrar linha.
+
+O seletor de mês aparece nas ações do dashboard e de Movimentações, antes de “Novo lançamento”. Em até 900 px, essas ações ficam abaixo do título; em até 520 px, o seletor divide a linha com o botão e adapta sua largura. O período selecionado é compartilhado entre as rotas e persiste por conta em `nala-month:<userId>`; esse armazenamento guarda somente a preferência de período, não registros financeiros.
 
 A galeria de avatares usa dez colunas de até 72 px, cinco em até 1200 px e cinco colunas flexíveis em até 700 px. As ações e editores de texto empilham no celular. A autenticação mantém duas áreas no desktop; em até 980 px, oculta a arte e usa um cabeçalho compacto sobre o formulário.
 
@@ -220,11 +296,11 @@ A galeria de avatares usa dez colunas de até 72 px, cinco em até 1200 px e cin
 
 Painéis comuns são planos, separados por borda e fundo. Não recebem sombra no bloco final de estilos. A profundidade permanece nos elementos sobrepostos existentes: modal (`0 20px 90px #0b1f1830`), informação flutuante do chat (`0 8px 35px #273d1f18`) e botão principal (`0 1px 2px #163c2010`, sombra discreta). O modal usa fundo escurecido e desfoque de 3 px. O menu de conversa usa `0 12px 32px #0002` e o toast usa `0 8px 28px #0002`, ambos sobre `surface-raised`.
 
-Botões e links transitam cor, fundo e sombra em 160 ms. A navegação móvel usa transformação em 200 ms. `prefers-reduced-motion: reduce` elimina transições e animações e desliga a rolagem suave.
+Botões e links transitam cor, fundo e sombra em 160 ms; as tags do chat usam 140 ms com `ease-out`. A navegação móvel usa transformação em 200 ms. No desktop, as colunas da lateral e do conteúdo transitam juntas em 260 ms com `cubic-bezier(0.16, 1, 0.3, 1)`; rótulos reaparecem por opacidade em 180 ms. `prefers-reduced-motion: reduce` elimina transições e animações, inclusive essa expansão, e desliga a rolagem suave.
 
 ## Shapes
 
-Os raios normativos distinguem painel (`surface`), controle (`control`), navegação (`navigation`), selo (`badge`), modal (`modal`) e avatar circular (`avatar`). Bordas dos painéis e campos têm 1 px; a seleção de avatar usa borda de 2 px. Fotos usam recorte central com `object-fit: cover` dentro do círculo.
+Os raios normativos distinguem painel (`surface`), controle (`control`), navegação (`navigation`), selo (`badge`), modal (`modal`), avatar circular (`avatar`) e tag do chat (`suggestion`). O raio `scrollbar` pertence ao indicador fino de rolagem das tags. Bordas dos painéis e campos têm 1 px; a seleção de avatar usa borda de 2 px. Fotos usam recorte central com `object-fit: cover` dentro do círculo.
 
 A máscara orgânica e a arte da autenticação são elementos locais desse fluxo. Sua forma não é um requisito para os painéis da área autenticada.
 
@@ -242,17 +318,33 @@ Painéis usam a superfície do tema, borda suave, raio de superfície e ausênci
 
 Campos comuns usam a superfície do tema, têm altura mínima de 42 px, padding de 10 px 12 px e raio de controle. Labels ficam acima, ajuda abaixo e erros são escritos em texto. Textareas da biblioteca podem ser redimensionados verticalmente, com mínimo de 180 px. Login/cadastro conserva controles de 50 px e sua regra local de foco; os inputs usam 16 px em até 980 px.
 
+Campos monetários ativos usam `MoneyInput`, compartilhado pelos lançamentos, metas/aportes e rascunhos do chat. A máscara mostra `R$ 1.234,56`, com dois centavos, separador de milhar, teclado decimal e numerais tabulares. Reutiliza a aparência de `Input`; no celular usa 16 px. Valor vazio continua vazio, sem assumir zero. Os limites produzem mensagens de validação. O valor enviado e mantido no estado é inteiro em centavos.
+
+Parcelamentos exigem número de parcelas entre 2 e 120 e valor exato da parcela, ambos sem valor inicial presumido. O valor de um lançamento simples não preenche automaticamente o parcelado. O resumo anuncia quantidade × valor e total exato; não há estimativa nem distribuição de centavos. A edição individual usa o rótulo “Valor desta parcela”.
+
 ### Navigation
 
-A navegação financeira por grupo usa ícone e rótulo; o item ativo tem fundo `light`, texto `primary` e peso 600. Os breadcrumbs usam links reais para ancestrais e `aria-current` no contexto atual. No chat, “Visão geral” retorna ao dashboard e “Nala.AI” abre uma nova conversa quando há uma conversa selecionada; o título selecionado fica no cabeçalho logo abaixo. O histórico do chat é independente do menu financeiro. O mês não aparece em nenhum menu: seu único controle é o dashboard. O perfil no rodapé da barra lateral é um link para configurações. A barra superior financeira não exibe avatar nem os rótulos “Tudo salvo”/“Salvando…”.
+A navegação financeira por grupo usa ícone e rótulo; o item ativo tem fundo `light`, texto `primary` e peso 600. Os breadcrumbs usam links reais para ancestrais e `aria-current` no contexto atual. No chat, “Visão geral” retorna ao dashboard e “Nala.AI” abre uma nova conversa quando há uma conversa selecionada; o título selecionado fica no cabeçalho logo abaixo. O histórico do chat é independente do menu financeiro. O mês não aparece em nenhum menu: seus controles ficam no dashboard e em Movimentações e compartilham a mesma preferência. O perfil no rodapé da barra lateral é um link para configurações. A barra superior financeira não exibe avatar nem os rótulos “Tudo salvo”/“Salvando…”.
+
+O rodapé do histórico do chat também mostra avatar e nome, com link para configurações. Ao lado, “Voltar às finanças” é um link para o dashboard com alvo de 40 × 40 px e ícone `LogOut` girado 180°; sua ação é retornar às finanças, sem encerrar a sessão.
 
 ### Chips
 
-Selos são compactos, com raio `badge`, padding de 5 px 8 px e texto de 12 px. O selo positivo usa os tokens `light` e `primary`; os demais tons continuam definidos no componente existente. Selos de status não substituem mensagens explicativas.
+Selos são compactos, com raio `badge`, padding de 5 px 8 px e texto de 12 px. Os tons verde, vermelho e âmbar usam texto, fundo suave e borda de seus papéis financeiros; o tom neutro usa a borda do tema. Selos de status não substituem mensagens explicativas.
+
+As sugestões do chat são tags clicáveis com fundo `income-soft`, texto `income`, borda `income-border` e altura mínima de 36 px. Sugestões de atenção usam âmbar com os tokens de pendência. Hover reforça a borda com a cor do texto; o foco segue o contorno global e o estado desabilitado tem opacidade 0,55. Até três sugestões são produzidas pela IA conforme a última troca e os dados faltantes. A tela inicial usa sugestões baseadas no estado financeiro; uma resposta sem sugestões mantém a lista vazia. Após salvar, as tags oferecem continuar organizando ou conferir o que mudou. Não há bullets nem disclosure de sugestões.
+
+### Chat drafts
+
+A resposta pode preparar um formulário parcial para lançamento de receita/despesa, meta ou recorrência mensal, sem solicitar conta ou cartão. O contêiner usa superfície, borda e raio compartilhados, com título, marcador “Rascunho” e instrução para revisar. Campos desconhecidos ficam vazios; a pessoa pode completar pelo formulário ou pela conversa. Edições atuais acompanham a próxima mensagem e seu reenvio após falha, preservando esse contexto. Só o rascunho da etapa mais recente permanece editável; etapas anteriores mostram um resumo.
+
+“Salvar registro” é a ação explícita que valida e cria o registro. Durante o envio, os campos e a ação ficam desabilitados; erros permanecem no formulário com `role="alert"`. O sucesso troca o formulário por recibo com `role="status"`, módulo de destino e “Ver registro”, e atualiza os dados financeiros exibidos. A IA não edita nem exclui registros existentes.
+
+Lançamentos futuros ficam previstos. Parcelamentos continuam no módulo Movimentações e exigem quantidade e valor exato da parcela. Rascunhos históricos de módulos removidos mantêm o resumo, mas ficam indisponíveis para novos cadastros.
 
 ### Model selector
 
-O seletor aparece em configurações e no gerenciador de IA, com largura máxima de 440 px. A rota do chat não exibe seletor, mas utiliza a preferência salva na conta. Carregamento, modelo indisponível e erro de consulta têm estados explícitos. A escolha é salva na conta e informa as próximas respostas.
+O seletor aparece em configurações e no gerenciador de IA, com largura máxima de 440 px. A rota do chat não exibe seletor, mas utiliza a preferência salva na conta. Carregamento, modelo indisponível e erro de consulta têm estados explícitos. A escolha é salva na conta e informa as próximas respostas do chat e análises mensais.
 
 ### Profile image
 
@@ -260,7 +352,19 @@ O avatar comum mede 35 px; a versão pequena, 29 px; o preview do editor, 96 px,
 
 ### Text library
 
-Prompts e guardrails compartilham abas, listagem, editor de título/texto e ações de criar, editar e excluir. A exclusão usa confirmação; o editor mostra contagem de caracteres, erro e salvamento. A interface informa que os textos salvos passam a orientar a próxima resposta, inclusive em conversas existentes. Preservar esse feedback ao acrescentar novos estados.
+Prompts e guardrails compartilham abas, listagem, editor de título/texto e ações de criar, editar e excluir. A exclusão usa confirmação; o editor mostra contagem de caracteres, erro e salvamento. A interface informa que os textos gerais salvos passam a orientar chat e análise mensal, inclusive em conversas existentes. O guardrail “Análise mensal de movimentações” tem o selo Movimentações e orienta especificamente a análise do mês. O link “Instruções da análise” abre essa aba; se a regra for excluída, o gerenciador oferece recriá-la. Preservar esse feedback ao acrescentar novos estados.
+
+### Monthly analysis and cash flow
+
+Movimentações oferece “Analisar com IA” à direita das abas Lançamentos do mês/Recorrências. A barra compartilha a linha divisória, com ações em extremidades opostas; em até 700 px, o botão ocupa uma segunda linha alinhada à direita. O antigo painel entre indicadores e abas foi removido.
+
+A análise abre em um drawer Radix pela direita, com largura de até 560 px e altura de 100dvh; no celular ocupa a largura disponível. Cabeçalho e rodapé permanecem visíveis e o conteúdo rola internamente. A entrada usa 280 ms com curva exponencial de saída, e o fechamento 180 ms; movimento reduzido elimina ambas. O foco inicial vai ao título, fica contido no drawer e retorna ao botão ao fechar; Escape, botão fechar e clique externo permitem sair. O fundo usa o overlay existente, sem desfoque.
+
+Abrir solicita a primeira análise quando há dados; fechar e reabrir preserva o resultado e uma solicitação em andamento. Erro oferece “Tentar novamente”; sucesso oferece “Atualizar análise”; mês vazio mostra instrução sem chamar a IA. O Bot anima durante a geração. Síntese, observações e próximos passos usam uma coluna, intervalo de 24 px e os tokens dos temas existentes. O rodapé explica o mês completo e permite abrir as instruções. Mudanças de mês, dados relevantes ou instruções continuam invalidando a resposta.
+
+Fluxo de caixa usa as mesmas movimentações por vencimento. Inicia no mês selecionado, com opção de 3/6/12 meses. Mostra entradas, saídas e resultado, separando confirmado e pendente. A tabela mensal abre os lançamentos do período; o acumulado parte de zero e não representa saldo bancário. Tabelas conservam rolagem horizontal interna no celular. O seletor de horizonte fica abaixo do título em até 900 px.
+
+O dashboard mostra somente receitas e despesas na faixa de indicadores, com duas colunas e uma em até 700 px. Não mostra saldo disponível, patrimônio investido nem orçamento. Contas, Cartões e Faturas, Orçamento e Investimentos não têm rotas ou itens de navegação ativos; seus dados históricos são preservados.
 
 ### Appearance
 
@@ -308,8 +412,9 @@ O componente usa Sonner real sempre no canto inferior esquerdo, com afastamento 
 - Do reutilizar os componentes de painel, botão, campo, modelo e avatar antes de criar variantes.
 - Do manter rótulos acessíveis, foco visível, feedback de salvamento e respeito à preferência de movimento reduzido.
 - Do usar a largura disponível para configurações e a viewport completa para o chat, com histórico e cabeçalho próprios.
-- Do manter o seletor de mês somente no dashboard e compartilhar o período selecionado entre as rotas.
+- Do compartilhar o mesmo período entre os controles do dashboard, Movimentações e os links mensais do fluxo de caixa.
 - Do usar as variantes SVG da marca e os tokens correspondentes ao tema.
+- Do preservar os campos editados durante a conversa e manter revisão, salvamento explícito e recibo no fluxo de rascunhos.
 
 ### Don't:
 - Don't reintroduzir Financefy como marca da interface; referências históricas em registros de QA não definem a identidade atual.
@@ -319,3 +424,4 @@ O componente usa Sonner real sempre no canto inferior esquerdo, com afastamento 
 - Don't interpretar a sugestão visual de avatar pelo nome como dado de gênero da pessoa.
 - Don't reintroduzir a navegação financeira ou o seletor de modelo no chat.
 - Don't descrever a animação de resposta recebida como streaming; a resposta chega completa.
+- Don't apresentar uma proposta da IA como registro salvo antes da confirmação pelo formulário.

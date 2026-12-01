@@ -1,0 +1,173 @@
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from "@nestjs/common";
+import { PrismaClient, Prisma } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+import {
+  chatDraftSchema,
+  chatResponseSchema,
+  createChatRecord,
+  enabledDraftKinds,
+  activeDraftModules,
+  isDraftEnabled,
+  draftModules,
+  type ChatInteraction,
+} from "../src/lib/chat-actions";
+import { parseBackup } from "../src/lib/model";
+import { expandRecurrences } from "../src/lib/finance";
+import { AIProviderError } from "./openai";
+
+const object = (properties: Record<string, unknown>) => ({
+  type: "object",
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+export const chatResponseFormat = {
+  type: "json_schema",
+  json_schema: {
+    name: "nala_conversation",
+    strict: true,
+    schema: object({
+      answer: { type: "string" },
+      suggestions: {
+        type: "array",
+        maxItems: 3,
+        items: object({
+          label: { type: "string" },
+          message: { type: "string" },
+        }),
+      },
+      draft: {
+        anyOf: [
+          { type: "null" },
+          object({
+            kind: { type: "string", enum: enabledDraftKinds },
+            fields: {
+              type: "array",
+              maxItems: 12,
+              items: object({
+                name: { type: "string" },
+                value: { type: ["string", "null"] },
+              }),
+            },
+          }),
+        ],
+      },
+    }),
+  },
+};
+
+export const activeChatRules = `
+Você participa ativamente do preenchimento dos módulos. Responda em JSON conforme o schema, com answer (texto natural em português), suggestions (até 3 próximos passos curtos em português, label para tag e message enviada ao clicar) e draft (rascunho editável ou null).
+Ajude a criar lançamentos de receita/despesa, metas e recorrências mensais. Contas, cartões/faturas, orçamentos e investimentos não estão disponíveis; não peça esses cadastros nem direcione a esses módulos. Isso registra informações no aplicativo, sem movimentar dinheiro. Não diga que salvou: SOMENTE o botão Salvar do formulário efetiva um registro. Um registro aplicado no histórico não deve ser proposto novamente, a menos que o usuário peça outro explicitamente.
+Quando houver intenção de cadastrar, produza logo um draft com os campos já conhecidos, mesmo incompleto, e pergunte só pelo próximo dado necessário. Continue preenchendo o mesmo rascunho com as respostas. Use o último rascunho do histórico como base e preserve os campos informados, inclusive se o usuário só responder um valor. O usuário também pode editar o formulário, e você recebe essa versão atual no contexto. Não invente valores, datas, saldos, instituições, categorias ou confirmação de pagamento; dados desconhecidos ficam null. Diferencie informação já registrada de algo que o usuário quer cadastrar. Se ele só pedir análise ou mudar de assunto, draft pode ser null. Não permita editar ou excluir registros por texto; direcione ao módulo.
+Todos os valores monetários em fields são strings de CENTAVOS inteiros (R$ 150,50 = "15050"); datas YYYY-MM-DD, meses YYYY-MM. Hoje e o mês de referência são fornecidos no contexto; resolva datas relativas somente com eles. Receitas, despesas e recorrências não exigem conta ou cartão; não solicite esses campos. Nunca solicite número de cartão, senha ou credencial. Recorrências são mensais; parcelamentos devem ser feitos em Movimentações, com quantidade e valor exato de cada parcela informados pelo usuário. Lançamentos com data futura devem ser planned.
+Quando todos os campos estiverem preenchidos, diga que o rascunho está pronto para revisão e instrua a clicar em "Salvar registro". Nunca pergunte "quer que eu finalize/salve/cadastre?", pois você não pode salvar por mensagem. As sugestões não podem oferecer "Salvar", "Confirmar cadastro" ou prometer executar ações: ofereça revisar, corrigir ou tirar dúvidas. Os valores do formulário atual editado pelo usuário prevalecem sobre os valores antigos do histórico; preserve-os, exceto quando a mensagem atual explicitamente solicitar outra alteração.
+As sugestões devem mudar conforme a última troca e os dados faltantes; não repita o que já foi resolvido, não presuma uma resposta do usuário nem invente valores pessoais nas sugestões. Use tags como "Informar o prazo" e mensagens que pedem ajuda com a etapa. Não use sugestões para fingir que salvou. Evite diagnósticos genéricos e longas listas. O catálogo abaixo define campos permitidos e opções; omita ou use null para dados desconhecidos.
+${JSON.stringify(activeDraftModules)}`;
+
+export function parseChatResponse(text: string) {
+  try {
+    const response = chatResponseSchema.parse(JSON.parse(text));
+    if (response.draft && !isDraftEnabled(response.draft.kind)) throw new Error("Módulo indisponível");
+    return response;
+  } catch {
+    throw new AIProviderError(
+      "Não foi possível preparar a resposta. Tente novamente; nenhum registro foi criado.",
+      502,
+    );
+  }
+}
+
+export async function applyChatDraft(
+  db: PrismaClient,
+  userId: string,
+  conversationId: string,
+  turnId: string,
+  raw: unknown,
+) {
+  return db.$transaction(async (tx) => {
+    // Same lock order as beginTurn/deleteConversation. New turns cannot race a save.
+    const owned = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM "Conversation" WHERE id = ${conversationId} AND "userId" = ${userId} FOR UPDATE`;
+    if (!owned.length) throw new NotFoundException("Conversa não encontrada.");
+    const turn = await tx.chatTurn.findFirst({
+      where: { id: turnId, conversationId, status: "complete" },
+    });
+    if (!turn) throw new NotFoundException("Rascunho não encontrado.");
+    const interaction = turn.interaction as ChatInteraction | null;
+    if (!interaction?.draft)
+      throw new BadRequestException("Esta resposta não tem um rascunho.");
+    // Retrying a lost response returns the original receipt, never another record.
+    if (interaction.applied) return turn;
+    if (!isDraftEnabled(interaction.draft.kind))
+      throw new BadRequestException("Este módulo não está mais disponível. Use Movimentações ou Metas.");
+    const latest = await tx.chatTurn.findFirst({
+      where: { conversationId },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    if (latest?.id !== turn.id)
+      throw new ConflictException(
+        "A conversa avançou. Use o formulário da resposta mais recente.",
+      );
+    const result = chatDraftSchema.safeParse(raw);
+    if (!result.success || result.data.kind !== interaction.draft.kind)
+      throw new BadRequestException(
+        "O formulário não corresponde ao rascunho desta resposta.",
+      );
+    const locked = await tx.$queryRaw<
+      { data: Prisma.JsonValue }[]
+    >`SELECT data FROM "FinanceState" WHERE "userId" = ${userId} FOR UPDATE`;
+    if (!locked.length)
+      throw new NotFoundException("Dados financeiros não encontrados.");
+    const recordId = randomUUID();
+    let next;
+    try {
+      next = parseBackup(
+        expandRecurrences(
+          createChatRecord(parseBackup(locked[0].data), result.data, recordId),
+        ),
+      );
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error
+          ? error.message
+          : "Confira os dados antes de salvar.",
+      );
+    }
+    next.audit = [];
+    const module = draftModules[result.data.kind];
+    await tx.financeState.update({
+      where: { userId },
+      data: {
+        data: next as unknown as Prisma.InputJsonValue,
+        revision: { increment: 1 },
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        userId,
+        action: `${module.title} pelo chat`,
+        detail: `Registro ${recordId} revisado e salvo pelo usuário em ${module.module}.`,
+      },
+    });
+    return tx.chatTurn.update({
+      where: { id: turnId },
+      data: {
+        interaction: {
+          ...interaction,
+          draft: result.data,
+          applied: {
+            recordId,
+            route: module.route,
+            at: new Date().toISOString(),
+          },
+        } as unknown as Prisma.InputJsonValue,
+      },
+    });
+  });
+}

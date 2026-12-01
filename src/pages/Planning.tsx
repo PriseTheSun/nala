@@ -16,6 +16,7 @@ import {
   Copy,
 } from "lucide-react";
 import { useStore } from "../lib/store";
+import { MoneyInput } from "../components/MoneyInput";
 import { type Account, type Card, categories, uid } from "../lib/model";
 import {
   accountBalance,
@@ -90,6 +91,14 @@ function QuickForm({
                     </option>
                   ))}
                 </select>
+              ) : f.type === "money" ? (
+                <MoneyInput
+                  name={f.name}
+                  defaultValue={f.value}
+                  min={f.min}
+                  max={f.max}
+                  required
+                />
               ) : (
                 <Input
                   name={f.name}
@@ -97,7 +106,7 @@ function QuickForm({
                   defaultValue={f.value}
                   min={f.min ?? (f.type === "number" ? 0 : undefined)}
                   max={f.max}
-                  step={f.type === "number" ? "0.01" : undefined}
+                  step={f.type === "number" ? 1 : undefined}
                   required
                   maxLength={200}
                 />
@@ -117,8 +126,12 @@ function QuickForm({
     </Modal>
   );
 }
-const cents = (f: FormData, name: string) =>
-  Math.round(Number(f.get(name)) * 100);
+const cents = (f: FormData, name: string) => {
+  const value = String(f.get(name) ?? "");
+  if (!/^-?\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
+    throw new Error("Informe um valor monetário válido.");
+  return Number(value);
+};
 const str = (f: FormData, name: string) => String(f.get(name) || "").trim();
 
 export function Accounts() {
@@ -221,9 +234,9 @@ export function Accounts() {
             {
               name: "balance",
               label: "Saldo inicial (R$)",
-              type: "number",
-              min: -1000000000,
-              value: (item?.openingBalance || 0) / 100,
+              type: "money",
+              min: -100_000_000_000,
+              value: item?.openingBalance ?? 0,
             },
             {
               name: "color",
@@ -338,11 +351,13 @@ export function Cards() {
             <div className="invoice-summary">
               <div>
                 <small>Total da fatura</small>
-                <strong className="sensitive">{money(bill.total)}</strong>
+                <strong className="sensitive text-red">
+                  {money(bill.total)}
+                </strong>
               </div>
               <div>
                 <small>Valor pago</small>
-                <strong>{money(bill.paid)}</strong>
+                <strong className="text-red">{money(bill.paid)}</strong>
               </div>
               <div>
                 <small>Pagamento pela conta</small>
@@ -405,13 +420,17 @@ export function Cards() {
                       <td>
                         <strong>{t.description}</strong>
                       </td>
-                      <td>{t.category}</td>
+                      <td>
+                        <Badge tone="red">{t.category}</Badge>
+                      </td>
                       <td>
                         {t.installment
                           ? `${t.installment}/${t.installments}`
                           : "À vista"}
                       </td>
-                      <td className="align-right">{money(t.amount)}</td>
+                      <td className="align-right text-red">
+                        {money(t.amount)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -459,7 +478,7 @@ export function Cards() {
           fields={[
             { name: "name", label: "Nome do cartão" },
             { name: "last4", label: "Últimos 4 dígitos" },
-            { name: "limit", label: "Limite (R$)", type: "number", min: 0.01 },
+            { name: "limit", label: "Limite (R$)", type: "money", min: 1 },
             {
               name: "closing",
               label: "Dia de fechamento",
@@ -573,12 +592,20 @@ export function Budget() {
         />
         <Metric
           label="Despesas comprometidas"
+          tone="metric-expense"
           value={money(spent)}
           detail="Pagas e previstas, todas as categorias"
           icon={<CircleDollarSign size={18} />}
         />
         <Metric
           label="Margem do planejamento"
+          tone={
+            limit - spent < 0
+              ? "metric-expense"
+              : limit - spent > 0
+                ? "metric-income"
+                : ""
+          }
           value={money(limit - spent)}
           detail="Orçamento menos despesas cadastradas"
           icon={<Target size={18} />}
@@ -642,7 +669,7 @@ export function Budget() {
                 </Button>
               </div>
               <div className="flex-between">
-                <span>
+                <span className="text-red">
                   {money(spent)}{" "}
                   <span className="muted">de {money(b.limit)}</span>
                 </span>
@@ -696,10 +723,10 @@ export function Budget() {
             {
               name: "limit",
               label: "Limite mensal (R$)",
-              type: "number",
-              min: 0.01,
+              type: "money",
+              min: 1,
               value:
-                (budget.find((b) => b.category === editing)?.limit || 0) / 100,
+                budget.find((b) => b.category === editing)?.limit ?? "",
             },
           ]}
           onSubmit={(f) =>
@@ -829,13 +856,13 @@ export function Goals() {
             {
               name: "target",
               label: "Valor desejado (R$)",
-              type: "number",
-              min: 0.01,
+              type: "money",
+              min: 1,
             },
             {
               name: "saved",
               label: "Já reservado (R$)",
-              type: "number",
+              type: "money",
               value: 0,
             },
             {
@@ -874,8 +901,8 @@ export function Goals() {
             {
               name: "amount",
               label: "Valor reservado (R$)",
-              type: "number",
-              min: 0.01,
+              type: "money",
+              min: 1,
             },
             { name: "date", label: "Data", type: "date", value: today() },
           ]}
@@ -943,6 +970,13 @@ export function Investments() {
         />
         <Metric
           label="Variação acumulada"
+          tone={
+            total - cost < 0
+              ? "metric-expense"
+              : total - cost > 0
+                ? "metric-income"
+                : ""
+          }
           value={money(total - cost)}
           detail={
             cost
@@ -1035,18 +1069,16 @@ export function Investments() {
             {
               name: "invested",
               label: "Capital registrado (R$)",
-              type: "number",
+              type: "money",
               value:
-                (state.investments.find((i) => i.id === editing)?.invested ||
-                  0) / 100,
+                state.investments.find((i) => i.id === editing)?.invested ?? "",
             },
             {
               name: "current",
               label: "Valor atual (R$)",
-              type: "number",
+              type: "money",
               value:
-                (state.investments.find((i) => i.id === editing)?.current ||
-                  0) / 100,
+                state.investments.find((i) => i.id === editing)?.current ?? "",
             },
           ]}
           onSubmit={(f) =>

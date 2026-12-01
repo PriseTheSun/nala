@@ -10,7 +10,8 @@ describe("Preferências da Nala", () => {
     state.prompts[0].active = false; // Legacy activation is no longer a hidden exclusion.
     const first = personalInstructions(state);
     expect(first.promptLibrary).toHaveLength(state.prompts.length);
-    expect(first.guardrails).toHaveLength(state.guardrails.length);
+    expect(first.guardrails).toHaveLength(state.guardrails.length - 1);
+    expect(personalInstructions(state, "monthly-analysis").guardrails).toHaveLength(state.guardrails.length);
     state.prompts[0].versions.push({ version: 2, content: "Responda de forma direta.", createdAt: new Date().toISOString() });
     state.guardrails[0].content = "Não invente números.";
     const current = personalInstructions(state);

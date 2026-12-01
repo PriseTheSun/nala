@@ -8,7 +8,7 @@ import {
   History,
   RefreshCw,
   ShieldCheck,
-  ArrowLeft,
+  LogOut,
   X,
   Star,
   ChevronRight,
@@ -27,6 +27,9 @@ import { ConversationActions } from "./ConversationActions";
 import { Tooltip } from "./Tooltip";
 import { monthLabel } from "../lib/finance";
 import { toast } from "sonner";
+import { Avatar } from "./Avatar";
+import { ChatDraftForm } from "./ChatDraftForm";
+import type { ChatDraft, ChatInteraction } from "../lib/chat-actions";
 
 type Conversation = {
   id: string;
@@ -42,6 +45,7 @@ type Turn = {
   month: string;
   status: "pending" | "complete" | "failed";
   error: string | null;
+  interaction?: ChatInteraction | null;
 };
 type Detail = Conversation & { turns: Turn[] };
 export type AIStatus = {
@@ -56,7 +60,7 @@ const errorText = (error: unknown) =>
     ? error.message
     : "Não foi possível conversar com a Nala. Tente novamente.";
 
-function SuggestionBullets({
+function SuggestionTags({
   items,
   disabled,
   onSelect,
@@ -67,26 +71,21 @@ function SuggestionBullets({
 }) {
   return (
     <ul
-      className="financial-bullets"
-      aria-label="Sugestões para sua situação financeira"
+      className="conversation-suggestion-tags"
+      aria-label="Sugestões para continuar a conversa"
     >
       {items.map((item) => (
         <li key={item.id}>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => onSelect(item.message)}
-          >
-            <span
-              className={`financial-bullet-dot ${item.tone}`}
-              aria-hidden="true"
-            />
-            <span className="financial-bullet-text">
-              <strong>{item.title}</strong>
-              <small>{item.detail}</small>
-            </span>
-            <ArrowUp size={15} aria-hidden="true" />
-          </button>
+          <Tooltip content={item.detail || item.message}>
+            <button
+              type="button"
+              data-tone={item.tone}
+              disabled={disabled}
+              onClick={() => onSelect(item.message)}
+            >
+              {item.title}
+            </button>
+          </Tooltip>
         </li>
       ))}
     </ul>
@@ -95,7 +94,6 @@ function SuggestionBullets({
 
 export function AIChat() {
   const { state, month, saving } = useStore();
-  const suggestions = financialSuggestions(state, month);
   const [params, setParams] = useSearchParams();
   const selected = params.get("conversa") || "";
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -114,6 +112,10 @@ export function AIChat() {
   const [mutating, setMutating] = useState(false);
   const [entering, setEntering] = useState(true);
   const [responding, setResponding] = useState(false);
+  const [editingDraft, setEditingDraft] = useState<{
+    turnId: string;
+    draft: ChatDraft;
+  } | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const inFlight = useRef(false);
@@ -172,6 +174,30 @@ export function AIChat() {
       : savedTurns;
   const pending = turns.some((t) => t.status === "pending");
   const busy = sending || pending || saving || mutating;
+  const latest = turns.at(-1);
+  const nextSuggestions = latest?.interaction?.applied
+    ? [
+        {
+          label: "Continuar organizando",
+          message:
+            "Salvei o registro. Qual é o próximo passo para organizar minhas finanças?",
+        },
+        {
+          label: "Conferir o que mudou",
+          message:
+            "Acabei de salvar o registro pelo formulário. Confira os dados atuais e me explique o que mudou.",
+        },
+      ]
+    : latest?.interaction?.suggestions;
+  const suggestions: FinancialSuggestion[] = nextSuggestions
+    ? nextSuggestions.map((s, i) => ({
+        id: `${latest?.id}-${i}`,
+        title: s.label,
+        message: s.message,
+        detail: "",
+        tone: "neutral",
+      }))
+    : financialSuggestions(state, month);
   const botState: BotState =
     sending || pending
       ? "thinking"
@@ -217,6 +243,7 @@ export function AIChat() {
     setDraft("");
     setShowHistory(false);
     setResponding(false);
+    setEditingDraft(null);
     composer.current?.focus();
   }
 
@@ -339,12 +366,16 @@ export function AIChat() {
           month: turn.month,
           conversationId: id,
           requestId,
+          ...(editingDraft && editingDraft.turnId === latest?.id
+            ? { editingDraft }
+            : {}),
         }),
       });
       const saved = await api<Detail>(`/ai/conversations/${id}`);
       setConversation(saved);
       setOutbox(null);
       setResponding(true);
+      setEditingDraft(null);
     } catch (e) {
       const message =
         e instanceof DOMException && e.name === "TimeoutError"
@@ -456,10 +487,30 @@ export function AIChat() {
             ))}
           </nav>
         </div>
-        <Link to="/dashboard" className="chat-back-link">
-          <ArrowLeft size={16} />
-          Voltar às finanças
-        </Link>
+        <div className="chat-sidebar-profile">
+          <Tooltip content="Seu perfil" side="right">
+            <Link
+              to="/configuracoes"
+              className="sidebar-profile-link"
+              aria-label="Configurações do perfil"
+            >
+              <Avatar profile={state.profile} />
+              <span className="sidebar-profile-copy">
+                <strong>{state.profile.name}</strong>
+                <small>Conta pessoal</small>
+              </span>
+            </Link>
+          </Tooltip>
+          <Tooltip content="Voltar às finanças" side="right">
+            <Link
+              to="/dashboard"
+              className="chat-return-finances"
+              aria-label="Voltar às finanças"
+            >
+              <LogOut size={19} aria-hidden="true" />
+            </Link>
+          </Tooltip>
+        </div>
       </aside>
       <div className="conversation-main">
         <header className="conversation-header">
@@ -562,12 +613,12 @@ export function AIChat() {
                 <BotStatus state={botState} size={40} />
               </span>
               <h2>Como posso ajudar, {state.profile.name.split(" ")[0]}?</h2>
-              <p>Uma conversa de cada vez, no seu ritmo.</p>
+              <p>
+                Vamos organizar suas finanças juntos. Me conte o que você quer
+                registrar ou entender.
+              </p>
               <div className="welcome-suggestions">
-                <span className="suggestions-label">
-                  ALGUNS PONTOS PARA CONVERSAR
-                </span>
-                <SuggestionBullets
+                <SuggestionTags
                   items={suggestions}
                   disabled={busy || !status?.configured}
                   onSelect={(text) => void send(text)}
@@ -626,6 +677,34 @@ export function AIChat() {
                       Pensando na sua mensagem…
                     </p>
                   )}
+                  {turn.status === "complete" && turn.interaction?.draft && (
+                    <ChatDraftForm
+                      key={turn.id}
+                      conversationId={selected}
+                      turnId={turn.id}
+                      interaction={{
+                        ...turn.interaction,
+                        draft: turn.interaction.draft,
+                      }}
+                      active={index === turns.length - 1}
+                      disabled={busy}
+                      onChange={(value) =>
+                        setEditingDraft({ turnId: turn.id, draft: value })
+                      }
+                      onSaved={(interaction) => {
+                        setConversation(
+                          (value) =>
+                            value && {
+                              ...value,
+                              turns: value.turns.map((t) =>
+                                t.id === turn.id ? { ...t, interaction } : t,
+                              ),
+                            },
+                        );
+                        setEditingDraft(null);
+                      }}
+                    />
+                  )}
                   {turn.status === "failed" && (
                     <div className="message-failed">
                       <p>{turn.error || "A resposta não foi concluída."}</p>
@@ -647,15 +726,14 @@ export function AIChat() {
           ))}
         </div>
         <div className="conversation-bottom">
-          {turns.length > 0 && (
-            <details className="followup-suggestions">
-              <summary>Sugestões para o seu momento</summary>
-              <SuggestionBullets
+          {turns.length > 0 && !loading && !pending && (
+            <div className="conversation-next-steps">
+              <SuggestionTags
                 items={suggestions}
                 disabled={busy || loading || !status?.configured}
                 onSelect={(text) => void send(text)}
               />
-            </details>
+            </div>
           )}
           {error &&
             !turns.some((t) => t.status === "failed" && t.error === error) && (

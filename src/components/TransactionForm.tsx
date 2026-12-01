@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { Repeat2, Layers, CircleHelp } from "lucide-react";
 import { Button, Field, Input, Modal } from "./ui";
+import { MoneyInput } from "./MoneyInput";
 import { categories, uid, type Transaction } from "../lib/model";
 import { useStore } from "../lib/store";
 import {
   today,
   money,
-  splitInstallments,
+  createInstallments,
   expandRecurrences,
-  invoice,
+  transactionStatusLabel,
 } from "../lib/finance";
+import { useToday } from "../lib/use-today";
 export function TransactionForm({
   onClose,
   editing,
@@ -17,71 +19,69 @@ export function TransactionForm({
   onClose: () => void;
   editing?: Transaction;
 }) {
-  const { state, update, saving } = useStore();
+  const { update, saving, setMonth } = useStore();
+  const referenceDate = useToday();
+  const [date, setDate] = useState(editing?.date || referenceDate);
+  const [status, setStatus] = useState<"planned" | "paid">(
+    editing?.status === "paid" ? "paid" : "planned",
+  );
+  const [paidDate, setPaidDate] = useState(
+    editing?.paidDate ||
+      (editing?.status === "paid" && editing.date <= referenceDate
+        ? editing.date
+        : referenceDate),
+  );
   const [kind, setKind] = useState<Transaction["kind"]>(
     editing?.kind ?? "expense",
   );
-  const [payment, setPayment] = useState(
-    editing?.cardId
-      ? `card:${editing.cardId}`
-      : `account:${editing?.accountId || state.accounts[0]?.id || ""}`,
-  );
   const [frequency, setFrequency] = useState("once");
   const [amount, setAmount] = useState(
-    editing ? String(editing.amount / 100) : "",
+    editing ? String(editing.amount) : "",
   );
-  const [count, setCount] = useState(2);
+  const [installmentAmount, setInstallmentAmount] = useState("");
+  const [count, setCount] = useState("");
   const [error, setError] = useState("");
-  const card = payment.startsWith("card:");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     const f = new FormData(e.currentTarget),
-      value = Math.round(Number(amount) * 100);
-    const selectedCard = card
-      ? state.cards.find((c) => c.id === payment.slice(5))
-      : undefined;
-    const date = String(f.get("date")),
-      accountId = selectedCard?.accountId ?? payment.slice(8);
+      value = Number(frequency === "installments" ? installmentAmount : amount);
+    const date = String(f.get("date"));
     if (!Number.isSafeInteger(value) || value <= 0 || value > 100_000_000_000)
       return setError("Informe um valor válido.");
-    if (!state.accounts.some((a) => a.id === accountId))
-      return setError("Cadastre uma conta antes de lançar.");
-    if (kind === "transfer" && f.get("target") === accountId)
-      return setError("Escolha duas contas diferentes.");
     if (
-      editing?.cardId &&
-      invoice(state, editing.cardId, editing.date.slice(0, 7)).paid > 0
+      frequency === "installments" &&
+      (!Number.isInteger(Number(count)) || Number(count) < 2 || Number(count) > 120)
     )
+      return setError("Informe o número de parcelas, entre 2 e 120.");
+    if (status === "paid" && (!paidDate || paidDate > today()))
       return setError(
-        "Desfaça o pagamento desta fatura na tela de cartões antes de editar.",
+        "Informe a data em que o pagamento ou recebimento ocorreu, até hoje.",
       );
     const base: Omit<Transaction, "id"> = {
       description: String(f.get("description")).trim(),
       kind,
       amount: value,
       date,
-      accountId,
+      accountId: editing?.accountId,
       category:
         kind === "transfer" ? "Transferência" : String(f.get("category")),
-      status:
-        !card && f.get("status") === "paid" && date <= today()
-          ? "paid"
-          : "planned",
-      ...(card ? { cardId: selectedCard!.id } : {}),
+      status,
+      paidDate: status === "paid" ? paidDate : undefined,
+      ...(editing?.cardId ? { cardId: editing.cardId } : {}),
       ...(kind === "transfer"
-        ? { targetAccountId: String(f.get("target")) }
+        ? { targetAccountId: editing?.targetAccountId }
         : {}),
     };
     let transactions: Transaction[];
     try {
-      transactions = splitInstallments(
+      transactions = createInstallments(
         base,
-        frequency === "installments" ? count : 1,
+        frequency === "installments" ? Number(count) : 1,
       );
     } catch {
       return setError(
-        "O valor precisa ser de pelo menos um centavo por parcela (máximo 120 parcelas).",
+        "Informe o valor exato de cada parcela e uma quantidade entre 2 e 120.",
       );
     }
     const ok = await update(
@@ -113,7 +113,7 @@ export function TransactionForm({
             kind,
             amount: value,
             category: base.category,
-            accountId,
+            accountId: base.accountId,
             cardId: base.cardId,
             firstDate: date,
           };
@@ -129,7 +129,10 @@ export function TransactionForm({
         return { ...s, transactions: [...s.transactions, ...transactions] };
       },
     );
-    if (ok) onClose();
+    if (ok) {
+      setMonth(date.slice(0, 7));
+      onClose();
+    }
   }
   return (
     <Modal
@@ -143,16 +146,16 @@ export function TransactionForm({
           {[
             ["expense", "Saída"],
             ["income", "Entrada"],
-            ["transfer", "Transferência"],
+            ...(editing?.kind === "transfer" ? [["transfer", "Transferência"]] : []),
           ].map(([value, label]) => (
             <button
               type="button"
               key={value}
+              data-kind={value}
               className={kind === value ? "active" : ""}
               disabled={!!editing}
               onClick={() => {
                 setKind(value as Transaction["kind"]);
-                setPayment(`account:${state.accounts[0]?.id || ""}`);
                 setFrequency("once");
               }}
             >
@@ -174,27 +177,27 @@ export function TransactionForm({
           <Field
             label={
               frequency === "installments"
-                ? "Valor total contratado (R$)"
-                : "Valor (R$)"
+                ? "Valor da parcela (R$)"
+                : editing?.installment
+                  ? "Valor desta parcela (R$)"
+                  : "Valor (R$)"
             }
           >
-            <Input
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0.01"
-              max="1000000000"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0,00"
+            <MoneyInput
+              min={1}
+              value={frequency === "installments" ? installmentAmount : amount}
+              onValueChange={
+                frequency === "installments" ? setInstallmentAmount : setAmount
+              }
               required
             />
           </Field>
-          <Field label={card ? "Primeiro vencimento" : "Data"}>
+          <Field label="Vencimento">
             <Input
               name="date"
               type="date"
-              defaultValue={editing?.date || today()}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
               required
             />
           </Field>
@@ -211,41 +214,6 @@ export function TransactionForm({
               >
                 {categories.map((c) => (
                   <option key={c}>{c}</option>
-                ))}
-              </select>
-            </Field>
-          )}
-          <Field
-            label={kind === "transfer" ? "Conta de origem" : "Conta ou cartão"}
-          >
-            <select
-              value={payment}
-              onChange={(e) => setPayment(e.target.value)}
-              required
-            >
-              {state.accounts.map((a) => (
-                <option value={`account:${a.id}`} key={a.id}>
-                  {a.institution} · {a.name}
-                </option>
-              ))}
-              {kind === "expense" &&
-                state.cards.map((c) => (
-                  <option value={`card:${c.id}`} key={c.id}>
-                    Cartão {c.name} · {c.last4}
-                  </option>
-                ))}
-            </select>
-          </Field>
-          {kind === "transfer" && (
-            <Field label="Conta de destino">
-              <select
-                name="target"
-                defaultValue={editing?.targetAccountId || state.accounts[1]?.id}
-              >
-                {state.accounts.map((a) => (
-                  <option value={a.id} key={a.id}>
-                    {a.name}
-                  </option>
                 ))}
               </select>
             </Field>
@@ -283,22 +251,26 @@ export function TransactionForm({
                     type="number"
                     min={2}
                     max={120}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="Ex.: 12"
                     value={count}
-                    onChange={(e) => setCount(Number(e.target.value))}
+                    onChange={(e) => setCount(e.target.value)}
                     required
                   />
                 </Field>
-                <p>
-                  {count} parcelas de aproximadamente{" "}
-                  <b>
-                    {money(
-                      Math.round(
-                        (Number(amount || 0) * 100) / Math.max(count, 1),
-                      ),
-                    )}
-                  </b>
-                  . Diferenças de centavos são distribuídas nas primeiras
-                  parcelas.
+                <p role="status">
+                  {Number.isInteger(Number(count)) &&
+                  Number(count) >= 2 && Number(count) <= 120 &&
+                  Number(installmentAmount) > 0 &&
+                  Number(installmentAmount) <= 100_000_000_000 ? (
+                    <>
+                      {count} parcelas de <b>{money(Number(installmentAmount))}</b>.
+                      <br />Total: <b>{money(Number(installmentAmount) * Number(count))}</b>.
+                    </>
+                  ) : (
+                    "Informe a quantidade e o valor de cada parcela para conferir o total."
+                  )}
                 </p>
               </div>
             )}
@@ -309,20 +281,52 @@ export function TransactionForm({
             )}
           </>
         )}
-        {card ? (
-          <div className="notice">
-            A compra entra na fatura do mês de vencimento escolhido. O saldo da
-            conta muda quando você paga a fatura.
-          </div>
-        ) : (
-          <Field label="Situação">
-            <select name="status" defaultValue={editing?.status || "paid"}>
-              <option value="paid">Confirmado (recebido ou pago)</option>
-              <option value="planned">Previsto</option>
-            </select>
-            <small>Lançamentos futuros ficam como previstos.</small>
-          </Field>
-        )}
+        <>
+            <Field label="Status">
+              <select
+                name="status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as "planned" | "paid")}
+              >
+                <option value="planned">
+                  {transactionStatusLabel(
+                    { kind, status: "planned", date },
+                    referenceDate,
+                  )}
+                </option>
+                <option value="paid">
+                  {transactionStatusLabel(
+                    { kind, status: "paid", date },
+                    referenceDate,
+                  )}
+                </option>
+              </select>
+              <small>
+                Atrasado é aplicado automaticamente após o vencimento, enquanto
+                o lançamento não estiver pago ou recebido.
+              </small>
+            </Field>
+            {status === "paid" && (
+              <Field
+                label={
+                  kind === "income"
+                    ? "Data de recebimento"
+                    : kind === "transfer"
+                      ? "Data da transferência"
+                      : "Data de pagamento"
+                }
+              >
+                <Input
+                  name="paidDate"
+                  type="date"
+                  value={paidDate}
+                  onChange={(e) => setPaidDate(e.target.value)}
+                  max={referenceDate}
+                  required
+                />
+              </Field>
+            )}
+        </>
         {editing?.installment && (
           <p className="muted">
             A edição afeta somente a parcela {editing.installment}/
@@ -338,15 +342,10 @@ export function TransactionForm({
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={saving || !state.accounts.length}>
+          <Button disabled={saving}>
             {saving ? "Salvando…" : "Salvar lançamento"}
           </Button>
         </div>
-        {!state.accounts.length && (
-          <p className="form-error">
-            Cadastre sua primeira conta na página Contas.
-          </p>
-        )}
       </form>
     </Modal>
   );

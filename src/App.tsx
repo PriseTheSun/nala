@@ -12,8 +12,6 @@ import {
   LayoutDashboard,
   ArrowLeftRight,
   Wallet,
-  CreditCard,
-  ChartNoAxesCombined,
   Target,
   TrendingUp,
   Bot,
@@ -46,7 +44,7 @@ import { BotMotionProvider } from "./lib/bot-motion";
 import { AuthPage } from "./pages/Auth";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
-import { Accounts, Cards, Budget, Goals, Investments } from "./pages/Planning";
+import { Goals } from "./pages/Planning";
 import { Guidance, Reports, CashFlow } from "./pages/Intelligence";
 import {
   AIManager,
@@ -60,16 +58,12 @@ const groups = [
     items: [
       ["/dashboard", "Visão geral", LayoutDashboard],
       ["/movimentacoes", "Movimentações", ArrowLeftRight],
-      ["/contas", "Contas", Wallet],
-      ["/cartoes", "Cartões e faturas", CreditCard],
     ],
   },
   {
     title: "SEUS PRÓXIMOS PASSOS",
     items: [
-      ["/orcamento", "Orçamento", ChartNoAxesCombined],
       ["/metas", "Metas financeiras", Target],
-      ["/investimentos", "Investimentos", TrendingUp],
     ],
   },
   {
@@ -228,6 +222,22 @@ function Shell() {
             >
               {mobile ? <X size={20} /> : <Menu size={20} />}
             </Button>
+            <Button
+              variant="ghost"
+              className="icon-button sidebar-collapse"
+              aria-label={
+                collapsed ? "Expandir menu lateral" : "Recolher menu lateral"
+              }
+              aria-expanded={!collapsed}
+              aria-controls="main-navigation"
+              onClick={toggleSidebar}
+            >
+              {collapsed ? (
+                <PanelLeftOpen size={19} />
+              ) : (
+                <PanelLeftClose size={19} />
+              )}
+            </Button>
             <nav aria-label="Breadcrumb">
               <ol className="breadcrumb-list">
                 <li>
@@ -249,22 +259,6 @@ function Shell() {
                 )}
               </ol>
             </nav>
-            <Button
-              variant="ghost"
-              className="icon-button sidebar-collapse"
-              aria-label={
-                collapsed ? "Expandir menu lateral" : "Recolher menu lateral"
-              }
-              aria-expanded={!collapsed}
-              aria-controls="main-navigation"
-              onClick={toggleSidebar}
-            >
-              {collapsed ? (
-                <PanelLeftOpen size={19} />
-              ) : (
-                <PanelLeftClose size={19} />
-              )}
-            </Button>
           </div>
           <div className="topbar-right">
             <ThemeToggle />
@@ -306,11 +300,7 @@ function Shell() {
               path="/movimentacoes"
               element={<Transactions onNew={() => setCreate(true)} />}
             />
-            <Route path="/contas" element={<Accounts />} />
-            <Route path="/cartoes" element={<Cards />} />
-            <Route path="/orcamento" element={<Budget />} />
             <Route path="/metas" element={<Goals />} />
-            <Route path="/investimentos" element={<Investments />} />
             <Route path="/orientacao-financeira" element={<Guidance />} />
             <Route path="/relatorios" element={<Reports />} />
             <Route path="/fluxo-de-caixa" element={<CashFlow />} />

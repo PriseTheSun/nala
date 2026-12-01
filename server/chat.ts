@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { PrismaClient, type ChatTurn } from "@prisma/client";
 import { type Message, redactSecrets } from "./openai";
+import type { ChatDraft } from "../src/lib/chat-actions";
 
 export const contextTurnLimit = 20;
 const pendingTimeout = 90_000;
@@ -57,14 +58,20 @@ export async function deleteConversation(
 }
 
 export function conversationMessages(
-  history: Pick<ChatTurn, "question" | "answer" | "month">[],
+  history: (Pick<ChatTurn, "question" | "answer" | "month"> &
+    Partial<Pick<ChatTurn, "interaction">>)[],
 ): Message[] {
   return history.flatMap((turn) => [
     {
       role: "user" as const,
       content: `[Período financeiro: ${turn.month}]\n${turn.question}`,
     },
-    { role: "assistant" as const, content: turn.answer! },
+    {
+      role: "assistant" as const,
+      content: turn.interaction
+        ? JSON.stringify({ answer: turn.answer, interaction: turn.interaction })
+        : turn.answer!,
+    },
   ]);
 }
 
@@ -101,6 +108,7 @@ export async function beginTurn(
     requestId: string;
     message: string;
     month: string;
+    editingDraft?: { turnId: string; draft: ChatDraft };
   },
   apiKey: string,
 ) {
@@ -167,6 +175,16 @@ export async function beginTurn(
             requestId: input.requestId,
             question,
             month: input.month,
+            ...(input.editingDraft
+              ? {
+                  interaction: JSON.parse(
+                    redactSecrets(
+                      JSON.stringify({ editingDraft: input.editingDraft }),
+                      apiKey,
+                    ),
+                  ),
+                }
+              : {}),
           },
         });
     await tx.conversation.update({

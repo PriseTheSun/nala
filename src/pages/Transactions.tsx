@@ -5,7 +5,6 @@ import {
   Download,
   Pencil,
   Trash2,
-  Check,
   Repeat2,
   ArrowDownLeft,
   ArrowUpRight,
@@ -14,14 +13,18 @@ import {
 import { useStore } from "../lib/store";
 import type { Transaction } from "../lib/model";
 import {
+  active,
   money,
+  monthLabel,
   monthSummary,
   formatDate,
   today,
   exportFile,
   transactionsCsv,
-  invoice,
+  transactionStatus,
+  transactionStatusLabel,
 } from "../lib/finance";
+import { useToday } from "../lib/use-today";
 import {
   Amount,
   Badge,
@@ -36,8 +39,11 @@ import {
   TransactionIcon,
 } from "../components/ui";
 import { TransactionForm } from "../components/TransactionForm";
+import { MonthPicker } from "../components/MonthPicker";
+import { MonthlyAnalysis } from "../components/MonthlyAnalysis";
 export function Transactions({ onNew }: { onNew: () => void }) {
-  const { state, month, update, saving, toast } = useStore();
+  const { state, month, setMonth, update, saving } = useStore();
+  const referenceDate = useToday();
   const [query, setQuery] = useState(""),
     [kind, setKind] = useState("all"),
     [status, setStatus] = useState("all");
@@ -46,17 +52,23 @@ export function Transactions({ onNew }: { onNew: () => void }) {
     [scope, setScope] = useState("one");
   const [tab, setTab] = useState("transactions");
   const summary = monthSummary(state, month);
-  const tx = state.transactions
-    .filter(
-      (t) =>
-        t.date.startsWith(month) &&
-        (kind === "all" || t.kind === kind) &&
-        (status === "all" || t.status === status) &&
-        `${t.description} ${t.category}`
-          .toLocaleLowerCase("pt-BR")
-          .includes(query.toLocaleLowerCase("pt-BR")),
-    )
+  const filtered = state.transactions.filter(
+    (t) =>
+      active(t) &&
+      (kind === "all" || t.kind === kind) &&
+      (status === "all" || transactionStatus(t, referenceDate) === status) &&
+      `${t.description} ${t.category}`
+        .toLocaleLowerCase("pt-BR")
+        .includes(query.toLocaleLowerCase("pt-BR")),
+  );
+  const tx = filtered
+    .filter((t) => t.date.startsWith(month))
     .sort((a, b) => b.date.localeCompare(a.date));
+  const availableMonths = [...new Set(filtered.map((t) => t.date.slice(0, 7)))]
+    .sort();
+  const nextAvailableMonth =
+    availableMonths.find((value) => value > month) ?? availableMonths.at(-1);
+  const hasFilters = query !== "" || kind !== "all" || status !== "all";
   async function remove() {
     if (!deleting) return;
     const affected = state.transactions.filter(
@@ -67,20 +79,12 @@ export function Transactions({ onNew }: { onNew: () => void }) {
           t.groupId === deleting.groupId),
     );
     if (
-      affected.some(
-        (t) =>
-          t.cardId && invoice(state, t.cardId, t.date.slice(0, 7)).paid > 0,
-      )
-    ) {
-      toast("Desfaça o pagamento da fatura antes de excluir suas compras.");
-      return;
-    }
-    if (
       await update(
         "Lançamento excluído",
         `${deleting.description} · ${affected.length} registro(s)`,
         (s) => ({
           ...s,
+          // Preserve canceled occurrences so recurrences cannot recreate them.
           transactions: s.transactions.map((t) =>
             affected.some((a) => a.id === t.id)
               ? { ...t, status: "canceled" }
@@ -97,45 +101,54 @@ export function Transactions({ onNew }: { onNew: () => void }) {
         title="Movimentações"
         description="Tudo o que entra e sai, em um só lugar."
         action={
-          <Button onClick={onNew}>
-            <Plus size={17} />
-            Novo lançamento
-          </Button>
+          <div className="dashboard-actions">
+            <MonthPicker />
+            <Button onClick={onNew}>
+              <Plus size={17} />
+              Novo lançamento
+            </Button>
+          </div>
         }
       />
       <div className="metrics-grid three">
         <Metric
           label="Receitas previstas"
+          tone="metric-income"
           value={money(summary.income)}
           detail="Recebidas e a receber"
           icon={<ArrowDownLeft size={18} />}
         />
         <Metric
           label="Despesas previstas"
+          tone="metric-expense"
           value={money(summary.expense)}
           detail="Pagas e a pagar"
           icon={<ArrowUpRight size={18} />}
         />
         <Metric
           label="Resultado do mês"
+          tone={summary.result < 0 ? "metric-expense" : summary.result > 0 ? "metric-income" : ""}
           value={money(summary.result)}
           detail="Receitas menos despesas"
           icon={<Wallet size={18} />}
         />
       </div>
-      <div className="tabs">
-        <button
-          className={tab === "transactions" ? "active" : ""}
-          onClick={() => setTab("transactions")}
-        >
-          Todos os lançamentos
-        </button>
-        <button
-          className={tab === "recurring" ? "active" : ""}
-          onClick={() => setTab("recurring")}
-        >
-          Recorrências <span>{state.recurrences.length}</span>
-        </button>
+      <div className="transactions-tab-bar">
+        <div className="tabs">
+          <button
+            className={tab === "transactions" ? "active" : ""}
+            onClick={() => setTab("transactions")}
+          >
+            Lançamentos do mês
+          </button>
+          <button
+            className={tab === "recurring" ? "active" : ""}
+            onClick={() => setTab("recurring")}
+          >
+            Recorrências <span>{state.recurrences.length}</span>
+          </button>
+        </div>
+        <MonthlyAnalysis />
       </div>
       {tab === "transactions" ? (
         <Panel>
@@ -161,14 +174,14 @@ export function Transactions({ onNew }: { onNew: () => void }) {
               <option value="invoice_payment">Pagamentos de fatura</option>
             </select>
             <select
-              aria-label="Filtrar situação"
+              aria-label="Filtrar status"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
-              <option value="all">Todas as situações</option>
-              <option value="paid">Confirmados</option>
-              <option value="planned">Previstos</option>
-              <option value="canceled">Cancelados</option>
+              <option value="all">Todos os status</option>
+              <option value="planned">A pagar / A receber</option>
+              <option value="paid">Pago / Recebido</option>
+              <option value="overdue">Atrasado</option>
             </select>
             <Button
               variant="outline"
@@ -190,8 +203,8 @@ export function Transactions({ onNew }: { onNew: () => void }) {
                 <tr>
                   <th>Descrição</th>
                   <th>Categoria</th>
-                  <th>Data</th>
-                  <th>Situação</th>
+                  <th>Vencimento</th>
+                  <th>Status</th>
                   <th className="align-right">Valor</th>
                   <th>
                     <span className="sr-only">Ações</span>
@@ -207,39 +220,34 @@ export function Transactions({ onNew }: { onNew: () => void }) {
                         <div>
                           <strong>{t.description}</strong>
                           <small>
-                            {t.cardId
-                              ? `Cartão ${state.cards.find((c) => c.id === t.cardId)?.name}`
-                              : state.accounts.find((a) => a.id === t.accountId)
-                                  ?.name}
                             {t.installment
-                              ? ` · Parcela ${t.installment}/${t.installments}`
+                              ? `Parcela ${t.installment}/${t.installments}`
                               : ""}
-                            {t.recurrenceId ? " · Recorrente" : ""}
+                            {t.recurrenceId ? t.installment ? " · Recorrente" : "Recorrente" : ""}
                           </small>
                         </div>
                       </div>
                     </td>
-                    <td>{t.category}</td>
-                    <td>{formatDate(t.date)}</td>
+                    <td><Badge tone={t.status === "canceled" || t.kind === "transfer" ? "neutral" : t.kind === "income" ? "green" : "red"}>{t.category}</Badge></td>
                     <td>
+                      {formatDate(t.date)}
+                      {t.status === "paid" && t.paidDate && (
+                        <small className="transaction-payment-date">
+                          {transactionStatusLabel(t)} em {formatDate(t.paidDate)}
+                        </small>
+                      )}
+                    </td>
+                    <td className="transaction-status">
                       <Badge
                         tone={
-                          t.status === "paid"
+                          t.status === "canceled" ? "neutral" : t.status === "paid"
                             ? "green"
-                            : t.status === "canceled"
-                              ? "neutral"
-                              : t.date < today()
-                                ? "red"
-                                : "amber"
+                            : transactionStatus(t, referenceDate) === "overdue"
+                              ? "red"
+                              : "amber"
                         }
                       >
-                        {t.status === "paid"
-                          ? "Confirmado"
-                          : t.status === "canceled"
-                            ? "Cancelado"
-                            : t.date < today()
-                              ? "Vencido"
-                              : "Previsto"}
+                        {transactionStatusLabel(t, referenceDate)}
                       </Badge>
                     </td>
                     <td className="align-right">
@@ -247,60 +255,29 @@ export function Transactions({ onNew }: { onNew: () => void }) {
                     </td>
                     <td>
                       <div className="row-actions">
-                        {t.status === "planned" && !t.cardId && (
-                          <Button
-                            variant="ghost"
-                            className="icon-button"
-                            title="Confirmar lançamento"
-                            aria-label={`Confirmar ${t.description}`}
-                            disabled={saving}
-                            onClick={() =>
-                              update(
-                                "Lançamento confirmado",
-                                t.description,
-                                (s) => ({
-                                  ...s,
-                                  transactions: s.transactions.map((a) =>
-                                    a.id === t.id
-                                      ? {
-                                          ...a,
-                                          status: "paid",
-                                          date:
-                                            a.date > today() ? today() : a.date,
-                                        }
-                                      : a,
-                                  ),
-                                }),
-                              )
-                            }
-                          >
-                            <Check size={16} />
-                          </Button>
+                        {t.kind !== "invoice_payment" && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              className="icon-button"
+                              aria-label={`Editar ${t.description}`}
+                              onClick={() => setEditing(t)}
+                            >
+                              <Pencil size={15} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              className="icon-button"
+                              aria-label={`Excluir ${t.description}`}
+                              onClick={() => {
+                                setDeleting(t);
+                                setScope("one");
+                              }}
+                            >
+                              <Trash2 size={15} />
+                            </Button>
+                          </>
                         )}
-                        {t.kind !== "invoice_payment" &&
-                          t.status !== "canceled" && (
-                            <>
-                              <Button
-                                variant="ghost"
-                                className="icon-button"
-                                aria-label={`Editar ${t.description}`}
-                                onClick={() => setEditing(t)}
-                              >
-                                <Pencil size={15} />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                className="icon-button"
-                                aria-label={`Excluir ${t.description}`}
-                                onClick={() => {
-                                  setDeleting(t);
-                                  setScope("one");
-                                }}
-                              >
-                                <Trash2 size={15} />
-                              </Button>
-                            </>
-                          )}
                       </div>
                     </td>
                   </tr>
@@ -310,15 +287,42 @@ export function Transactions({ onNew }: { onNew: () => void }) {
             {!tx.length && (
               <Empty
                 title="Nenhum lançamento encontrado"
-                description="Tente outro período ou adicione um novo lançamento."
+                description={
+                  nextAvailableMonth
+                    ? `Nenhum lançamento neste filtro em ${monthLabel(month)}. Há registros em outros meses.`
+                    : hasFilters
+                      ? `Nenhum lançamento corresponde aos filtros em ${monthLabel(month)}.`
+                      : `Você ainda não tem lançamentos. Adicione o primeiro para começar.`
+                }
+                action={
+                  nextAvailableMonth ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => setMonth(nextAvailableMonth)}
+                    >
+                      Ver {monthLabel(nextAvailableMonth)}
+                    </Button>
+                  ) : hasFilters ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setQuery("");
+                        setKind("all");
+                        setStatus("all");
+                      }}
+                    >
+                      Limpar filtros
+                    </Button>
+                  ) : (
+                    <Button onClick={onNew}>Novo lançamento</Button>
+                  )
+                }
               />
             )}
           </div>
           <div className="table-footer">
-            {tx.length} lançamentos neste filtro
-            <span>
-              Transferências e faturas não duplicam receitas ou despesas.
-            </span>
+            {tx.length} lançamentos em {monthLabel(month)} neste filtro
+            <span>Valores organizados pelo mês de vencimento.</span>
           </div>
         </Panel>
       ) : (
@@ -328,13 +332,13 @@ export function Transactions({ onNew }: { onNew: () => void }) {
         >
           {state.recurrences.map((r) => (
             <div className="settings-row" key={r.id}>
-              <span className="transaction-icon">
+              <span className={`transaction-icon ${r.kind === "income" ? "income" : "expense"}`}>
                 <Repeat2 size={19} />
               </span>
               <div>
                 <strong>{r.description}</strong>
                 <p>
-                  {r.category} · Todo mês · {money(r.amount)}
+                  {r.category} · Todo mês · <span className={r.kind === "income" ? "text-green" : "text-red"}>{r.kind === "income" ? "+ " : "− "}{money(r.amount)}</span>
                 </p>
               </div>
               <Button
@@ -386,7 +390,7 @@ export function Transactions({ onNew }: { onNew: () => void }) {
           open
           onClose={() => setDeleting(undefined)}
           title="Excluir lançamento?"
-          description="O registro será cancelado e sairá dos cálculos financeiros."
+          description="O lançamento será removido da tabela e sairá dos cálculos financeiros."
         >
           <p>
             {deleting.description} · {money(deleting.amount)}

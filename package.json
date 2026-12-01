@@ -19,7 +19,9 @@
     "ai:configure": "node scripts/configure-ai.mjs",
     "security:check": "node scripts/check-secrets.mjs",
     "test:personalization": "node scripts/test-personalization.mjs",
-    "test:conversations": "tsx --tsconfig server/tsconfig.json scripts/test-conversations.ts"
+    "test:conversations": "tsx --tsconfig server/tsconfig.json scripts/test-conversations.ts",
+    "test:chat-actions": "tsx --tsconfig server/tsconfig.json scripts/test-chat-actions.ts",
+    "test:monthly-analysis": "node scripts/test-monthly-analysis.mjs"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.8",
@@ -42,6 +44,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-markdown": "^10.1.0",
+    "react-number-format": "^5.4.5",
     "react-router-dom": "^7.10.0",
     "recharts": "^3.5.1",
     "reflect-metadata": "^0.2.2",

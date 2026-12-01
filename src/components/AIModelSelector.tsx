@@ -28,7 +28,7 @@ export function AIModelSelector({ compact = false, disabled = false }: { compact
       <div className="model-selector-control">
         <select id={id} value={state.ai.model} disabled={saving || loading || disabled} onChange={(event) => {
           const model = event.target.value as AIModel;
-          void update("Modelo de IA atualizado", model, (s) => ({ ...s, ai: { model } }));
+          void update("Modelo de IA atualizado", model, (s) => ({ ...s, ai: { ...s.ai, model } }));
         }}>
           {unavailable && <option value={state.ai.model} disabled>{state.ai.model} · indisponível</option>}
           {models.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}

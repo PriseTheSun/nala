@@ -7,7 +7,6 @@ import {
   monthTransactions,
   sum,
   today,
-  totalBalance,
 } from "./finance";
 
 export type FinancialSuggestion = {
@@ -30,14 +29,8 @@ export function financialSuggestions(
   const summary = monthSummary(state, month);
   const categories = categoryTotals(state, month);
   const suggestions: FinancialSuggestion[] = [];
-  const anyRecords =
-    state.accounts.length ||
-    state.cards.length ||
-    state.transactions.some((t) => t.status !== "canceled") ||
-    state.recurrences.length ||
-    state.budgets.length ||
-    state.goals.length ||
-    state.investments.length;
+  const anyRecords = state.transactions.some((t) => t.status !== "canceled") ||
+    state.recurrences.length || state.goals.length;
 
   if (!anyRecords)
     return [
@@ -84,39 +77,12 @@ export function financialSuggestions(
       tone: "attention",
     });
   }
-  const balance = totalBalance(state);
-  if (balance < 0)
-    suggestions.push({
-      id: "negative-balance",
-      title: "Revisar meu saldo atual",
-      detail: `Saldo consolidado registrado de ${money(balance)}.`,
-      message: `Meu saldo atual consolidado registrado é ${money(balance)}. Como posso conferir esse saldo e organizar meus próximos compromissos?`,
-      tone: "attention",
-    });
   if (summary.result < 0)
     suggestions.push({
       id: "deficit",
       title: "Equilibrar meu mês",
       detail: `Despesas previstas superam as receitas em ${money(-summary.result)}.`,
       message: `Em ${period}, as despesas previstas superam as receitas registradas em ${money(-summary.result)}. Ajude-me a entender esse resultado e pensar em próximos passos, preservando despesas essenciais.`,
-      tone: "attention",
-    });
-
-  const exceeded = state.budgets
-    .filter((b) => b.month === month)
-    .map((b) => ({
-      ...b,
-      excess:
-        (categories.find((c) => c.name === b.category)?.value || 0) - b.limit,
-    }))
-    .filter((b) => b.excess > 0)
-    .sort((a, b) => b.excess - a.excess)[0];
-  if (exceeded)
-    suggestions.push({
-      id: "budget",
-      title: `Rever o orçamento de ${exceeded.category}`,
-      detail: `${money(exceeded.excess)} acima do limite em ${period}.`,
-      message: `Meu orçamento de ${exceeded.category} foi ultrapassado em ${money(exceeded.excess)} em ${period}. Como posso revisar esse limite e meus gastos?`,
       tone: "attention",
     });
 

@@ -1716,6 +1716,18 @@ td strong {
   font-size: 12px;
   margin-top: 5px;
 }
+.transaction-status .badge-red {
+  color: var(--danger);
+}
+.transaction-status .badge-amber {
+  color: var(--warning);
+}
+.transaction-payment-date {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
 .row-actions {
   display: flex;
   gap: 1px;

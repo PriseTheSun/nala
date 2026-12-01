@@ -29,7 +29,7 @@ const suggestions = (state: State, month = "2026-11") =>
   financialSuggestions(state, month, "2026-11-15");
 
 describe("Sugestões financeiras no chat", () => {
-  it("mostra o saldo atual negativo mesmo sem lançamentos no mês", () => {
+  it("não usa saldos de contas dos módulos removidos para sugerir ações", () => {
     const state = blank();
     state.accounts = [
       {
@@ -42,9 +42,8 @@ describe("Sugestões financeiras no chat", () => {
       },
     ];
     const result = suggestions(state);
-    expect(result[0].id).toBe("negative-balance");
-    expect(result[0].detail).toContain(money(-25000));
-    expect(result.some((s) => s.id === "missing-month")).toBe(true);
+    expect(result[0].id).toBe("start");
+    expect(result.some((s) => s.id === "negative-balance")).toBe(false);
   });
   it("trata uma base vazia como falta de dados, sem inventar uma situação positiva", () => {
     const result = suggestions(blank());
@@ -78,7 +77,7 @@ describe("Sugestões financeiras no chat", () => {
     ];
     expect(suggestions(state).some((s) => s.id === "overdue")).toBe(false);
   });
-  it("calcula excesso de orçamento sem duplicar fatura ou contar transferências", () => {
+  it("ignora orçamentos removidos e não duplica faturas ou transferências", () => {
     const state = blank();
     state.budgets = [
       { month: "2026-11", category: "Mercado", limit: 10000 },
@@ -100,9 +99,7 @@ describe("Sugestões financeiras no chat", () => {
       }),
       tx({ id: "income", kind: "income", amount: 20000, status: "paid" }),
     ];
-    expect(suggestions(state).find((s) => s.id === "budget")?.detail).toContain(
-      money(5000),
-    );
+    expect(suggestions(state).some((s) => s.id === "budget")).toBe(false);
     expect(
       suggestions(state).find((s) => s.id === "surplus")?.detail,
     ).toContain(money(5000));
