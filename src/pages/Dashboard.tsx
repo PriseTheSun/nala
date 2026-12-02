@@ -175,8 +175,8 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
         title="No seu radar"
         description="Próximos compromissos cadastrados."
         action={
-          <Link className="text-link" to="/fluxo-de-caixa">
-            Ver projeção
+          <Link className="text-link" to="/movimentacoes?view=year">
+            Ver visão anual
           </Link>
         }
       >

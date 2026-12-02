@@ -1825,21 +1825,10 @@ td strong {
   background: var(--light);
   color: var(--green);
 }
-.installment-info {
-  background: var(--light);
-  padding: 15px;
-  border-radius: 7px;
+.installment-summary {
   margin-bottom: 18px;
-  display: flex;
-  gap: 18px;
-}
-.installment-info .field {
-  max-width: 120px;
-  margin: 0;
-}
-.installment-info p {
   font-size: 12px;
-  align-self: center;
+  line-height: 1.6;
   color: var(--muted);
 }
 .modal-overlay {

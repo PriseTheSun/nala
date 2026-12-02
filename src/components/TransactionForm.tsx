@@ -39,8 +39,10 @@ export function TransactionForm({
     editing ? String(editing.amount) : "",
   );
   const [installmentAmount, setInstallmentAmount] = useState("");
+  const [currentInstallment, setCurrentInstallment] = useState(String(editing?.installment ?? ""));
   const [count, setCount] = useState("");
   const [error, setError] = useState("");
+  const editingInstallment = Boolean(editing?.installment && editing.installments);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -54,6 +56,9 @@ export function TransactionForm({
       (!Number.isInteger(Number(count)) || Number(count) < 2 || Number(count) > 120)
     )
       return setError("Informe o número de parcelas, entre 2 e 120.");
+    if (editing?.installment && editing.installments &&
+      (!Number.isInteger(Number(currentInstallment)) || Number(currentInstallment) < 1 || Number(currentInstallment) > editing.installments))
+      return setError(`Informe a parcela atual entre 1 e ${editing.installments}.`);
     if (status === "paid" && (!paidDate || paidDate > today()))
       return setError(
         "Informe a data em que o pagamento ou recebimento ocorreu, até hoje.",
@@ -96,6 +101,7 @@ export function TransactionForm({
                 ? {
                     ...editing,
                     ...base,
+                    ...(editing.installment && editing.installments ? { installment: Number(currentInstallment) } : {}),
                     cardId: base.cardId,
                     targetAccountId: base.targetAccountId,
                   }
@@ -202,8 +208,8 @@ export function TransactionForm({
             />
           </Field>
         </div>
-        <div className="form-grid">
-          {kind !== "transfer" && (
+        {kind !== "transfer" && (
+          <div className="form-grid transaction-category-installments">
             <Field label="Categoria">
               <select
                 name="category"
@@ -217,8 +223,26 @@ export function TransactionForm({
                 ))}
               </select>
             </Field>
-          )}
-        </div>
+            <Field
+              label={editingInstallment ? "Parcela atual" : "Número de parcelas"}
+              hint={editingInstallment ? `De um total de ${editing!.installments} parcelas.` : undefined}
+            >
+              <Input
+                name={editingInstallment ? "currentInstallment" : "installmentCount"}
+                type="number"
+                min={editingInstallment ? 1 : 2}
+                max={editingInstallment ? editing!.installments : 120}
+                step={1}
+                inputMode="numeric"
+                placeholder="Ex.: 12"
+                disabled={!editingInstallment && (!!editing || frequency !== "installments")}
+                required={editingInstallment || frequency === "installments"}
+                value={editingInstallment ? currentInstallment : count}
+                onChange={(event) => (editingInstallment ? setCurrentInstallment : setCount)(event.target.value)}
+              />
+            </Field>
+          </div>
+        )}
         {!editing && kind !== "transfer" && (
           <>
             <div className="form-separator" />
@@ -235,6 +259,7 @@ export function TransactionForm({
                       type="button"
                       key={String(value)}
                       className={frequency === value ? "active" : ""}
+                      aria-pressed={frequency === value}
                       onClick={() => setFrequency(String(value))}
                     >
                       <I size={18} />
@@ -245,34 +270,19 @@ export function TransactionForm({
               </div>
             </Field>
             {frequency === "installments" && (
-              <div className="installment-info">
-                <Field label="Número de parcelas">
-                  <Input
-                    type="number"
-                    min={2}
-                    max={120}
-                    step={1}
-                    inputMode="numeric"
-                    placeholder="Ex.: 12"
-                    value={count}
-                    onChange={(e) => setCount(e.target.value)}
-                    required
-                  />
-                </Field>
-                <p role="status">
-                  {Number.isInteger(Number(count)) &&
-                  Number(count) >= 2 && Number(count) <= 120 &&
-                  Number(installmentAmount) > 0 &&
-                  Number(installmentAmount) <= 100_000_000_000 ? (
-                    <>
-                      {count} parcelas de <b>{money(Number(installmentAmount))}</b>.
-                      <br />Total: <b>{money(Number(installmentAmount) * Number(count))}</b>.
-                    </>
-                  ) : (
-                    "Informe a quantidade e o valor de cada parcela para conferir o total."
-                  )}
-                </p>
-              </div>
+              <p className="installment-summary" role="status">
+                {Number.isInteger(Number(count)) &&
+                Number(count) >= 2 && Number(count) <= 120 &&
+                Number(installmentAmount) > 0 &&
+                Number(installmentAmount) <= 100_000_000_000 ? (
+                  <>
+                    {count} parcelas de <b>{money(Number(installmentAmount))}</b>.
+                    {" "}Total: <b>{money(Number(installmentAmount) * Number(count))}</b>.
+                  </>
+                ) : (
+                  "Informe a quantidade e o valor de cada parcela para conferir o total."
+                )}
+              </p>
             )}
             {frequency === "recurring" && (
               <div className="notice">
@@ -329,8 +339,7 @@ export function TransactionForm({
         </>
         {editing?.installment && (
           <p className="muted">
-            A edição afeta somente a parcela {editing.installment}/
-            {editing.installments}.
+            A edição afeta somente este lançamento. As demais parcelas mantêm seus números, valores e vencimentos.
           </p>
         )}
         {error && (

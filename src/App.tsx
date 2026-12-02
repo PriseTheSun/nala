@@ -13,7 +13,6 @@ import {
   ArrowLeftRight,
   Wallet,
   Target,
-  TrendingUp,
   Bot,
   ChartColumnIncreasing,
   Settings2,
@@ -45,7 +44,7 @@ import { AuthPage } from "./pages/Auth";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Goals } from "./pages/Planning";
-import { Guidance, Reports, CashFlow } from "./pages/Intelligence";
+import { Guidance, Reports } from "./pages/Intelligence";
 import {
   AIManager,
   Audit,
@@ -71,7 +70,6 @@ const groups = [
     items: [
       ["/orientacao-financeira", "Nala.AI", Bot],
       ["/relatorios", "Relatórios", ChartColumnIncreasing],
-      ["/fluxo-de-caixa", "Fluxo de caixa", TrendingUp],
     ],
   },
   {
@@ -303,7 +301,7 @@ function Shell() {
             <Route path="/metas" element={<Goals />} />
             <Route path="/orientacao-financeira" element={<Guidance />} />
             <Route path="/relatorios" element={<Reports />} />
-            <Route path="/fluxo-de-caixa" element={<CashFlow />} />
+            <Route path="/fluxo-de-caixa" element={<Navigate to="/movimentacoes?view=year" replace />} />
             <Route path="/gerenciador-ia" element={<AIManager />} />
             <Route path="/auditoria" element={<Audit />} />
             <Route path="/configuracoes" element={<SettingsPage />} />

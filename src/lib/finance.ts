@@ -103,7 +103,9 @@ export function accountBalance(
 export const totalBalance = (state: State) =>
   sum(state.accounts, (a) => accountBalance(state, a.id));
 export function monthSummary(state: State, month: string) {
-  const tx = monthTransactions(state, month);
+  return transactionTotals(monthTransactions(state, month));
+}
+export function transactionTotals(tx: Transaction[]) {
   const income = sum(
     tx.filter((t) => t.kind === "income"),
     (t) => t.amount,
@@ -127,8 +129,11 @@ export function monthSummary(state: State, month: string) {
   };
 }
 export function categoryTotals(state: State, month: string) {
+  return transactionCategories(monthTransactions(state, month));
+}
+export function transactionCategories(transactions: Transaction[]) {
   const result: Record<string, number> = {};
-  monthTransactions(state, month)
+  transactions
     .filter((t) => t.kind === "expense")
     .forEach((t) => {
       result[t.category] = (result[t.category] ?? 0) + t.amount;

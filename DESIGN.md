@@ -238,7 +238,7 @@ Montserrat, os verdes e as superfícies tonais unem os módulos financeiros, as 
 - Painéis com raio de superfície e ritmo entre seções compartilhados.
 - Chat em tela cheia com navegação própria; módulos financeiros conectados por breadcrumbs.
 
-Extração de `src/theme.css`, `src/styles.css`, `src/pages/Auth.css`, `src/App.tsx`, `src/pages/Dashboard.tsx`, `src/pages/Settings.tsx`, `src/pages/Auth.tsx`, componentes compartilhados e `src/lib/theme.tsx`/`store.tsx`. A marca vetorial deriva da imagem fornecida “Apresentação da identidade visual nala.png”. PRODUCT.md permanece ausente; não foi criada uma nova tese de produto.
+Extração de `src/theme.css`, `src/styles.css`, `src/pages/Auth.css`, `src/App.tsx`, `src/pages/Dashboard.tsx`, `src/pages/Transactions.tsx`, `src/components/TransactionActions.tsx`, `src/components/AnnualMovements.tsx`, `src/lib/monthly-movements.ts`, `src/lib/monthly-analysis.ts`, `src/lib/annual-movements.ts`, `src/lib/finance.ts`, `src/pages/Settings.tsx`, `src/pages/Auth.tsx`, componentes compartilhados e `src/lib/theme.tsx`/`store.tsx`. A marca vetorial deriva da imagem fornecida “Apresentação da identidade visual nala.png”. PRODUCT.md permanece ausente; não foi criada uma nova tese de produto.
 
 ## Colors
 
@@ -288,7 +288,9 @@ A rota Nala.AI usa um `main` próprio com altura `100dvh`, sem menu financeiro, 
 
 O rascunho fica junto à resposta, com duas colunas de campos e intervalo de 16 px. Em até 600 px, usa uma coluna, intervalo de 14 px, padding de 16 px e ações empilhadas. Tags de próximos passos ficam antes do compositor; nesse mesmo breakpoint seguem uma linha rolável horizontalmente, com cada item limitado a 85% da largura e scrollbar discreta de 3 px. As sugestões iniciais permanecem centralizadas e podem quebrar linha.
 
-O seletor de mês aparece nas ações do dashboard e de Movimentações, antes de “Novo lançamento”. Em até 900 px, essas ações ficam abaixo do título; em até 520 px, o seletor divide a linha com o botão e adapta sua largura. O período selecionado é compartilhado entre as rotas e persiste por conta em `nala-month:<userId>`; esse armazenamento guarda somente a preferência de período, não registros financeiros.
+O seletor de mês aparece nas ações do dashboard e de Movimentações, antes de “Novo lançamento”. Na aba Visão anual, dá lugar ao seletor de ano, que altera somente o ano do período global e preserva o mês. Em até 900 px, essas ações ficam abaixo do título; em até 520 px, o seletor divide a linha com o botão e adapta sua largura. O período selecionado é compartilhado entre as rotas e persiste por conta em `nala-month:<userId>`; esse armazenamento guarda somente a preferência de período, não registros financeiros.
+
+O gráfico anual ocupa 320 px de altura e preserva largura mínima de 600 px para mostrar janeiro a dezembro. Em até 700 px, passa a 280 px de altura, mostra instrução de rolagem horizontal e empilha os destaques de maior receita e despesa. Gráfico e tabela rolam em suas próprias regiões, sem ampliar a página.
 
 A galeria de avatares usa dez colunas de até 72 px, cinco em até 1200 px e cinco colunas flexíveis em até 700 px. As ações e editores de texto empilham no celular. A autenticação mantém duas áreas no desktop; em até 980 px, oculta a arte e usa um cabeçalho compacto sobre o formulário.
 
@@ -320,11 +322,15 @@ Campos comuns usam a superfície do tema, têm altura mínima de 42 px, padding 
 
 Campos monetários ativos usam `MoneyInput`, compartilhado pelos lançamentos, metas/aportes e rascunhos do chat. A máscara mostra `R$ 1.234,56`, com dois centavos, separador de milhar, teclado decimal e numerais tabulares. Reutiliza a aparência de `Input`; no celular usa 16 px. Valor vazio continua vazio, sem assumir zero. Os limites produzem mensagens de validação. O valor enviado e mantido no estado é inteiro em centavos.
 
-Parcelamentos exigem número de parcelas entre 2 e 120 e valor exato da parcela, ambos sem valor inicial presumido. O valor de um lançamento simples não preenche automaticamente o parcelado. O resumo anuncia quantidade × valor e total exato; não há estimativa nem distribuição de centavos. A edição individual usa o rótulo “Valor desta parcela”.
+Parcelamentos exigem número de parcelas entre 2 e 120 e valor exato da parcela, ambos sem valor inicial presumido. O valor de um lançamento simples não preenche automaticamente o parcelado. O resumo anuncia quantidade × valor e total exato; não há estimativa nem distribuição de centavos. A edição individual usa o rótulo “Valor desta parcela” e permite alterar “Parcela atual”, um inteiro obrigatório entre 1 e o total existente, informado na dica do campo. Alterar esse número não renumera as demais parcelas nem muda seus valores ou vencimentos.
+
+Categoria e Número de parcelas compartilham duas colunas, inclusive no celular. O campo de quantidade permanece visível e desabilitado em Uma vez/Todo mês; selecionar Parcelado o habilita e o torna obrigatório. Na edição de uma parcela, o mesmo espaço contém Parcela atual habilitado; registros simples mantêm a quantidade desabilitada. O antigo painel destacado foi removido: quantidade, valor e total aparecem em um resumo textual discreto, com 12 px e entrelinha 1,6, abaixo das opções de frequência. Os botões de frequência expõem a seleção com `aria-pressed`.
 
 ### Navigation
 
 A navegação financeira por grupo usa ícone e rótulo; o item ativo tem fundo `light`, texto `primary` e peso 600. Os breadcrumbs usam links reais para ancestrais e `aria-current` no contexto atual. No chat, “Visão geral” retorna ao dashboard e “Nala.AI” abre uma nova conversa quando há uma conversa selecionada; o título selecionado fica no cabeçalho logo abaixo. O histórico do chat é independente do menu financeiro. O mês não aparece em nenhum menu: seus controles ficam no dashboard e em Movimentações e compartilham a mesma preferência. O perfil no rodapé da barra lateral é um link para configurações. A barra superior financeira não exibe avatar nem os rótulos “Tudo salvo”/“Salvando…”.
+
+Movimentações reúne as abas Lançamentos do mês, Visão anual e Recorrências, nessa ordem. A consulta `?view=year` abre a visão anual e mantém a seleção após recarregar. Fluxo de caixa não tem item próprio no menu; sua rota anterior redireciona para `/movimentacoes?view=year`. O link “Ver visão anual”, no painel “No seu radar” do dashboard, leva ao mesmo destino.
 
 O rodapé do histórico do chat também mostra avatar e nome, com link para configurações. Ao lado, “Voltar às finanças” é um link para o dashboard com alvo de 40 × 40 px e ícone `LogOut` girado 180°; sua ação é retornar às finanças, sem encerrar a sessão.
 
@@ -354,9 +360,25 @@ O avatar comum mede 35 px; a versão pequena, 29 px; o preview do editor, 96 px,
 
 Prompts e guardrails compartilham abas, listagem, editor de título/texto e ações de criar, editar e excluir. A exclusão usa confirmação; o editor mostra contagem de caracteres, erro e salvamento. A interface informa que os textos gerais salvos passam a orientar chat e análise mensal, inclusive em conversas existentes. O guardrail “Análise mensal de movimentações” tem o selo Movimentações e orienta especificamente a análise do mês. O link “Instruções da análise” abre essa aba; se a regra for excluída, o gerenciador oferece recriá-la. Preservar esse feedback ao acrescentar novos estados.
 
-### Monthly analysis and cash flow
+### Monthly transaction list
 
-Movimentações oferece “Analisar com IA” à direita das abas Lançamentos do mês/Recorrências. A barra compartilha a linha divisória, com ações em extremidades opostas; em até 700 px, o botão ocupa uma segunda linha alinhada à direita. O antigo painel entre indicadores e abas foi removido.
+A coluna Parcelas apresenta “N de total” com numerais tabulares e sem quebra de linha; lançamentos simples mostram travessão com o rótulo acessível “Não parcelado”. A tabela mantém rolagem horizontal interna no celular. O vencimento original permanece visível; quando o lançamento vem de um mês anterior, uma linha auxiliar de 12 px em âmbar informa “De [mês e ano]”. Após a baixa, outra linha mostra “Pago em” ou “Recebido em” e a data de confirmação. Valores de receita continuam verdes e de despesa vermelhos; o status confirmado usa verde independentemente da direção financeira.
+
+A tabela usa 16 px de padding horizontal nas células, mantendo os valores alinhados à direita. Descrição recebe 32% da largura, mínimo de 240 px e quebra de texto longo. A coluna Ações fica na extremidade direita, com título visível, largura mínima de 72 px e padding horizontal de 8 px. Cabeçalho e menu alinham à direita, separados de Valor pelo espaçamento, sem linha vertical. A rolagem horizontal permanece interna no celular.
+
+A lista exibe até doze lançamentos por página, depois da busca e dos filtros. O rodapé apresenta intervalo/total, mês e controles Anterior/Próxima com Página N de total, tooltips e extremos desabilitados. Mudanças de mês, busca, filtros ou visualização retornam à primeira página; remoções e mudanças de status mantêm uma página válida. Os controles ficam à direita no desktop e ocupam uma segunda linha no celular. A nota de vencimentos anteriores permanece abaixo. Exportação usa todos os resultados filtrados; indicadores e análise usam o mês completo, independentemente da página.
+
+O menu de reticências reutiliza o botão ghost de 40 px, tooltip com o nome do lançamento e menu Radix em portal com a superfície elevada compartilhada. Aberto, o gatilho recebe fundo suave e texto verde. Receitas e despesas sem cartão oferecem “Marcar como recebido” ou “Marcar como pago”; após a confirmação, a opção vira “Marcar como pendente”. A confirmação usa a data atual e altera somente o lançamento escolhido; desfazer remove a data de baixa. Vencimento, valor, grupo de parcelas e vínculo de recorrência são preservados. “Editar lançamento” abre o editor existente e “Excluir lançamento” abre a confirmação, sem excluir ao abrir o menu. Pagamentos de fatura históricos não exibem esse menu; lançamentos vinculados a cartão não oferecem a baixa individual. Ações ficam desabilitadas durante o salvamento.
+
+No mês atual real, a lista e os indicadores incluem receitas e despesas ativas pendentes com vencimento anterior ao mês. Essa inclusão não transporta o resultado líquido nem o saldo do mês passado e não replica registros. Uma baixa de vencimento antigo permanece na lista do mês em que foi confirmada; não continua sendo carregada nos meses seguintes. Meses passados ou futuros não recebem pendências antigas ainda abertas. A data e o registro originais continuam preservados.
+
+Quando há vencimentos anteriores incluídos, os indicadores discriminam o valor próprio do mês e o valor anterior já somado. Um aviso informativo aparece antes dos filtros, com título de 14 px, explicação de 13 px limitada a 75ch e separador discreto. Ele explica a composição e que a visão anual conta cada lançamento somente no seu vencimento original. Dashboard e Relatórios continuam usando a base por vencimento; os totais mensais com essa inclusão não devem ser somados para reconstruir o anual.
+
+### Monthly analysis and annual movements
+
+Movimentações oferece “Analisar com IA” à direita da barra de abas em Lançamentos do mês e Recorrências. O botão fica oculto na Visão anual, pois a análise continua sendo mensal. A barra compartilha a linha divisória, com ações em extremidades opostas; em até 700 px, o botão ocupa uma segunda linha alinhada à direita. O antigo painel entre indicadores e abas foi removido.
+
+A análise mensal usa a mesma coleção completa da lista e dos indicadores: vencimentos do mês, pendências anteriores somente no mês atual e baixas de vencimentos antigos feitas no mês selecionado. Busca e filtros não alteram essa base. O agregado de vencimentos anteriores é informado separadamente, mas já está incluído nos totais e não pode ser somado outra vez. A assinatura versão 4 identifica essa base; análises antigas mantêm conteúdo e valores salvos, com aviso de desatualização quando necessário. O texto padrão do guardrail acompanha a regra, sem reescrever instruções personalizadas já existentes.
 
 A análise abre em um drawer Radix pela direita, com largura de até 560 px e altura de 100dvh; no celular ocupa a largura disponível. Cabeçalho e rodapé permanecem visíveis e o conteúdo rola internamente. A entrada usa 280 ms com curva exponencial de saída, e o fechamento 180 ms; movimento reduzido elimina ambas. O foco inicial vai ao título, fica contido no drawer e retorna ao botão ao fechar; Escape, botão fechar e clique externo permitem sair. O fundo usa o overlay existente, sem desfoque.
 
@@ -372,7 +394,9 @@ Uma nota distingue simulação de saldo disponível ou aporte executado; múltip
 
 Consulta e geração têm estados de carregamento separados, com o Bot animado. Falha de consulta oferece “Tentar carregar novamente”; falha de geração oferece “Tentar novamente”. A geração fica desabilitada no mês vazio, mas o histórico continua acessível. Alterações nos dados relevantes, modelo ou instruções mostram aviso em âmbar com ícone e texto, sem apagar a resposta, inclusive quando ocorrem durante a geração. O mês selecionado determina o histórico consultado. Síntese, observações e próximos passos usam uma coluna, intervalo de 24 px e os tokens dos temas existentes. Os metadados informam salvamento automático, data, modelo e quantidade de registros. O rodapé explica o mês completo e permite abrir as instruções.
 
-Fluxo de caixa usa as mesmas movimentações por vencimento. Inicia no mês selecionado, com opção de 3/6/12 meses. Mostra entradas, saídas e resultado, separando confirmado e pendente. A tabela mensal abre os lançamentos do período; o acumulado parte de zero e não representa saldo bancário. Tabelas conservam rolagem horizontal interna no celular. O seletor de horizonte fica abaixo do título em até 900 px.
+A Visão anual compara os doze meses do ano selecionado pelas receitas e despesas ativas registradas, agrupadas pelo vencimento original, sem aplicar os filtros da lista. Cada lançamento entra uma única vez; a inclusão de pendências e baixas antigas na lista mensal não duplica o anual nem transfere valores para o mês da baixa. “Previstos” inclui recebidos, pagos e pendentes; “Confirmados” considera somente receitas recebidas e despesas pagas. A escolha atualiza indicadores anuais, curvas, destaques e tabela. Os indicadores também discriminam recebido/pago e pendente; o resultado é receitas menos despesas, sem representar saldo disponível.
+
+Receitas usam curva verde contínua e despesas curva vermelha tracejada, com pontos, legenda textual e unidade R$ explícita. O tooltip mostra mês e valores; a camada acessível permite inspeção por teclado e a tabela oferece os valores completos. Meses sem lançamentos aparecem como lacunas nas curvas e travessões na tabela; ausência de registros não indica equilíbrio. O ano vazio mostra uma explicação e “Novo lançamento”. Os destaques preservam todos os meses empatados no maior valor positivo; seus valores de 18 px e numerais tabulares reutilizam a tipografia já existente, sem criar um token global. Abrir um mês pela tabela atualiza o período global, limpa busca/tipo/status e volta a Lançamentos do mês. Consultar a visão anual não grava dados financeiros nem chama a IA.
 
 O dashboard mostra somente receitas e despesas na faixa de indicadores, com duas colunas e uma em até 700 px. Não mostra saldo disponível, patrimônio investido nem orçamento. Contas, Cartões e Faturas, Orçamento e Investimentos não têm rotas ou itens de navegação ativos; seus dados históricos são preservados.
 
@@ -422,7 +446,7 @@ O componente usa Sonner real sempre no canto inferior esquerdo, com afastamento 
 - Do reutilizar os componentes de painel, botão, campo, modelo e avatar antes de criar variantes.
 - Do manter rótulos acessíveis, foco visível, feedback de salvamento e respeito à preferência de movimento reduzido.
 - Do usar a largura disponível para configurações e a viewport completa para o chat, com histórico e cabeçalho próprios.
-- Do compartilhar o mesmo período entre os controles do dashboard, Movimentações e os links mensais do fluxo de caixa.
+- Do compartilhar o mesmo período entre os controles do dashboard e de Movimentações, preservando o mês ao trocar o ano e abrindo o período correspondente pela tabela anual.
 - Do usar as variantes SVG da marca e os tokens correspondentes ao tema.
 - Do preservar os campos editados durante a conversa e manter revisão, salvamento explícito e recibo no fluxo de rascunhos.
 

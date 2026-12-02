@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { State } from "./model";
-import { categoryTotals, monthSummary, monthTransactions, sum, today } from "./finance";
+import { transactionCategories, sum, today } from "./finance";
+import { monthlyMovements } from "./monthly-movements";
 
 export const monthlyAnalysisTextSchema = z.object({
   summary: z.string().trim().min(1).max(2000),
@@ -48,10 +49,11 @@ export function monthlyGoalScenario(plan: MonthlyGoalPlan, goal: MonthlyGoalPlan
 }
 
 export function monthlyAnalysisSnapshot(state: State, month: string, asOf = today()) {
-  const transactions = monthTransactions(state, month).filter(
+  const collection = monthlyMovements(state, month, asOf);
+  const transactions = collection.transactions.filter(
     (t) => t.kind === "income" || t.kind === "expense",
   );
-  const totals = monthSummary(state, month);
+  const totals = collection.totals;
   const overdue = transactions.filter((t) => t.kind === "expense" && t.status === "planned" && t.date < asOf);
   const recordedContributions = sum(state.goals.flatMap((goal) => goal.contributions)
     .filter((contribution) => contribution.date.startsWith(month) && contribution.date <= asOf), (contribution) => contribution.amount);
@@ -66,7 +68,9 @@ export function monthlyAnalysisSnapshot(state: State, month: string, asOf = toda
     sharePercent: 10,
   };
   return {
-    month, today: asOf, currency: "BRL", unit: "centavos", basis: "mês de vencimento",
+    month, today: asOf, currency: "BRL", unit: "centavos", basis: "vencimentos do mês, pendências anteriores no mês atual e baixas de vencimentos anteriores neste mês",
+    carried: { count: collection.carried.length, ...collection.carriedTotals,
+      dueMonths: [...new Set(collection.carried.map((t) => t.date.slice(0, 7)))].sort() },
     transactionCount: transactions.length,
     totals: {
       ...totals,
@@ -75,7 +79,7 @@ export function monthlyAnalysisSnapshot(state: State, month: string, asOf = toda
       confirmedResult: totals.paidIncome - totals.paidExpense,
       overdueExpense: sum(overdue, (t) => t.amount), overdueCount: overdue.length,
     },
-    categories: categoryTotals(state, month),
+    categories: transactionCategories(transactions),
     goalContext: {
       referenceAmount, recordedContributions, planning,
       goals: state.goals.map(({ id, name, target, saved, deadline }) => {
@@ -92,7 +96,7 @@ export function monthlyAnalysisSnapshot(state: State, month: string, asOf = toda
 export function monthlyAnalysisSignature(state: State, month: string, asOf = today()) {
   const { today: _today, ...snapshot } = monthlyAnalysisSnapshot(state, month, asOf);
   return JSON.stringify({
-    version: 3,
+    version: 4,
     ...snapshot,
     categories: [...snapshot.categories].sort((a, b) => a.name.localeCompare(b.name)),
     model: state.ai.model,

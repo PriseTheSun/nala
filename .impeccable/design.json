@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T12:33:21.055501+00:00",
+  "generatedAt": "2026-12-02T01:39:18.326860+00:00",
   "title": "Design System: Nala",
   "extensions": {
     "colorMeta": {
@@ -859,8 +859,10 @@
         "Contas",
         "Cartões e faturas",
         "Orçamento",
-        "Investimentos"
-      ]
+        "Investimentos",
+        "Fluxo de caixa"
+      ],
+      "annualMovementsLink": "No separate cash-flow navigation item; /fluxo-de-caixa redirects to /movimentacoes?view=year. Dashboard No seu radar links to the same annual view."
     },
     "notificationBehavior": {
       "implementation": "Sonner",
@@ -971,16 +973,18 @@
     },
     "installmentBehavior": {
       "count": "Explicit integer from 2 through 120; starts empty.",
+      "placement": "Category and installment count share two equal columns, including mobile. Count stays visible but disabled for once/recurring entries; selecting Parcelado enables it and makes it required. Existing installment editing shows enabled Parcela atual in the same position; simple-entry editing keeps count disabled. Frequency buttons expose aria-pressed.",
       "amount": "Exact amount of each installment in integer cents; starts empty.",
-      "summary": "count × amount; no split or rounding.",
-      "editing": "Changes only the selected installment."
+      "summary": "count × amount; no split or rounding. Compact text below frequency options, 12px with 1.6 line height and muted color; no highlighted panel.",
+      "editing": "Changes only the selected installment. Parcela atual is a required integer from 1 through the existing total, shown in the field hint. Changing this number leaves the total, other installment numbers, amounts and due dates unchanged.",
+      "list": "Monthly Parcelas column shows N de total with tabular numerals and no wrapping, or an em dash with accessible Não parcelado label."
     },
     "monthlyAnalysisBehavior": {
       "route": "/movimentacoes",
       "action": "Analisar com IA opens drawer; Atualizar análise / Tentar novamente inside.",
-      "basis": "All active income and expense by global due month; list filters do not change the scope.",
+      "basis": "Same complete monthlyMovements collection as the monthly list and metrics: due-month active income and expense, older pending entries only in the actual current month, and older entries settled in the selected month. List filters do not change the scope.",
       "model": "Current account preference, selected in Settings or AI Manager.",
-      "guardrail": "monthly-movements-analysis; editable in Gerenciador de IA → Guardrails; feature-specific scope.",
+      "guardrail": "monthly-movements-analysis; editable in Gerenciador de IA → Guardrails; feature-specific scope. Default text describes older amounts already included in the monthly totals, without rewriting existing custom instructions.",
       "states": [
         "empty",
         "loading saved history",
@@ -995,26 +999,51 @@
       "mobile": "Full available drawer width; 20px horizontal padding; at most 700px trigger wraps below tabs and aligns right.",
       "persistence": "Each result and audit record are saved transactionally in PostgreSQL before success. Owner/month history survives reload and login; refresh adds an immutable version. Completed request retries reuse the saved result.",
       "history": "Full-width native select above the result, date/time/model labels and latest marker. Keyset pagination in groups of 20 with load-older action. Reading saved history does not call AI.",
-      "placement": "Right end of the transactions/recurrences tab bar.",
+      "placement": "Right end of the Movimentações tab bar on Lançamentos do mês and Recorrências; hidden on Visão anual because analysis remains monthly.",
       "footerActions": "Instructions left; update/retry right. Shared text-link style, 12px/600 semantic green, 15px icons, transparent background, 40px minimum hit height. Labels wrap without horizontal overflow; busy action disabled.",
       "goalCharts": "Up to three authenticated goals. Explicit local BRL scale compares current versus simulated amount; overall goal percentage is separate with up to 2 decimals. Zero pairs show explanatory text. 16px tracks with 4px radius, 16px values/guidance, 14px secondary text, 16px row gaps, 32px figure spacing, wrapping labels.",
       "goalScenario": "Distinguishes received-income reference and forecast remainder, both net of all monthly expenses and recorded monthly goal contributions, floored at zero. Pending receipts permit conditional planning. Initial 10% is an adjustable example, not an ideal rate. Slider 0–100 changes only the local simulation, capped at remaining goal, and shows amount to save plus unallocated remainder. Saved bases and initial share persist; legacy numbers are preserved. No bank balance, yield or automatic contribution.",
       "motion": "Enter 280ms cubic-bezier(0.16, 1, 0.3, 1), exit 180ms ease-in; none with reduced motion.",
       "focus": "Initial title focus, modal focus trap, Escape/outside/close dismiss, return to trigger.",
-      "reopen": "Loads saved history first, or retains the in-flight generation. Automatically generates only if the successful history read is empty and the month has transactions."
+      "reopen": "Loads saved history first, or retains the in-flight generation. Automatically generates only if the successful history read is empty and the month has transactions.",
+      "carried": "Separate count, totals and original due months identify older included entries; these amounts are already part of overall totals and must not be added again. No previous net result or balance is carried.",
+      "signature": "Version 4 includes the current collection basis. Saved old versions retain their text and numbers and show an outdated notice when necessary; reading history does not regenerate it."
     },
-    "cashFlowBehavior": {
-      "basis": "Same monthly income and expense as Movimentações; canceled, transfers and historical invoice payments excluded.",
-      "horizon": [
-        1,
-        3,
-        6,
-        12
+    "annualMovementsBehavior": {
+      "route": "/movimentacoes?view=year",
+      "tabs": [
+        "Lançamentos do mês",
+        "Visão anual",
+        "Recorrências"
       ],
-      "defaultHorizon": 1,
-      "accumulated": "Starts at zero for selected period, not bank balance.",
-      "drilldown": "Monthly row updates global month and opens Movimentações.",
-      "mobile": "Header and horizon stacked at most 900px; table scrolls internally."
+      "selection": "Query selects annual view and survives reload. Year comes from the global selected month; changing year preserves its month. Period preference persists per account in nala-month:<userId>.",
+      "basis": "January through December by original due month, using all active income and expense without list filters. Canceled records, transfers and historical invoice payments are excluded. Each record is counted once; older entries included in the monthly collection do not duplicate annual totals or move to the settlement month.",
+      "values": "Previstos includes received, paid and pending values; Confirmados includes only received income and paid expenses. Switching updates annual metrics, chart, peaks and monthly table. Metrics also state received/paid and pending totals.",
+      "series": "Income uses semantic green solid curve; expenses use semantic red dashed curve. Both have points, text legend and explicit R$ units. No chart animation.",
+      "inspection": "Tooltip shows month and BRL values; chart accessibility layer supports keyboard inspection. Focusable chart and table regions provide the complete monthly values.",
+      "missingRecords": "All 12 months remain present. Months with no active income or expense records have null chart values and em dashes in the table; gaps do not imply financial balance.",
+      "empty": "An empty year replaces the chart with an explanation and Novo lançamento action; the monthly table remains available.",
+      "peaks": "Largest positive income and expense retain all tied months. Values use existing local 18px typography and tabular numerals; no new global token.",
+      "drilldown": "Monthly table action sets global month, clears search/kind/status filters and opens Lançamentos do mês.",
+      "result": "Income minus expense, not available balance.",
+      "desktop": "320px chart height, 600px minimum chart width; two-column peak highlights.",
+      "mobile": "At most 700px: 280px chart height, visible horizontal-scroll hint and stacked peak highlights. Chart and table scroll internally without page overflow.",
+      "writes": "Read-only calculation; viewing and switching basis make no financial writes or AI calls."
+    },
+    "monthlyTransactionBehavior": {
+      "route": "/movimentacoes",
+      "pagination": "12 filtered entries per page. Footer shows visible range, total, month, Anterior/Próxima controls and Página N de total. Boundary buttons disabled, accessible navigation label and polite announcements. Month, search, filter or view changes reset to page one; shrinking results clamp the current page. Controls wrap to a second row on mobile. Export includes all filtered entries; metrics and AI analysis remain monthly.",
+      "basis": "Due-month active entries plus older pending income and expense only in the actual current month. Earlier net result or balance is never carried; records are not duplicated or rewritten.",
+      "settlement": "Older paid entries remain visible in their settlement month by paidDate, without being carried into later months. Historical and future months do not receive still-pending older entries.",
+      "preservation": "Confirming or undoing changes only the selected record status and paidDate. Confirmation uses today; undo clears paidDate. Original due date, amount, installment group and recurrence link remain unchanged.",
+      "installments": "N de total or accessible em dash in a dedicated column. Internal table scrolling remains available on mobile.",
+      "origin": "Original due date remains primary; older included entries show De [month and year] beneath it in existing warning color, 12px, with 4px top margin. Paid or received date is shown separately after confirmation.",
+      "summary": "Income and expense metrics show own-month amount plus included older amount when present. Older amounts are already included in the displayed total.",
+      "notice": "Informational notice before filters: 14px title, 13px muted explanation at 1.7 line height and 75ch maximum width, 20px bottom padding, 24px bottom margin and shared border. Explains composition, original due date and annual single counting.",
+      "menu": "Shared 40px ghost ellipsis trigger, transaction-specific accessible label and Tooltip; Radix portal uses conversation-menu surface, end alignment, 6px offset and 12px collision padding. Open trigger uses light background and green text. Table cells use 16px inline padding. Description uses 32% width with a 240px minimum and wraps long text. Dedicated rightmost Ações column has a visible heading, 72px minimum width, right alignment and 8px inline padding, separated from Valor by spacing without a vertical border. Mobile table scrolling stays internal.",
+      "actions": "Non-card income and expense offer Marcar como recebido or Marcar como pago, then Marcar como pendente. Edit opens the existing editor; delete opens confirmation. Historical invoice payments have no menu and card entries have no individual settlement action. Saving disables the trigger.",
+      "colors": "Income remains semantic green and expense semantic red. Completed status is green regardless of financial direction; original-month hint is amber.",
+      "annualBoundary": "Annual view counts each active income or expense once in its original due month, including the Confirmados basis. Do not reconstruct annual totals by summing monthly collections with older included entries. Dashboard and Reports retain their due-month basis."
     }
   },
   "components": [
@@ -1140,7 +1169,7 @@
       "Do reutilizar os componentes de painel, botão, campo, modelo e avatar antes de criar variantes.",
       "Do manter rótulos acessíveis, foco visível, feedback de salvamento e respeito à preferência de movimento reduzido.",
       "Do usar a largura disponível para configurações e a viewport completa para o chat, com histórico e cabeçalho próprios.",
-      "Do compartilhar o mesmo período entre os controles do dashboard, Movimentações e os links mensais do fluxo de caixa.",
+      "Do compartilhar o mesmo período entre os controles do dashboard e de Movimentações, preservando o mês ao trocar o ano e abrindo o período correspondente pela tabela anual.",
       "Do usar as variantes SVG da marca e os tokens correspondentes ao tema.",
       "Do preservar os campos editados durante a conversa e manter revisão, salvamento explícito e recibo no fluxo de rascunhos."
     ],

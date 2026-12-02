@@ -156,7 +156,7 @@ export function MonthlyAnalysis() {
           {analysis && !loading && !reading && <p className="monthly-analysis-version-note muted"><small>Atualizar salva uma nova versão, mantendo as anteriores.</small></p>}
         </div>
         <footer className="monthly-analysis-footer">
-          <span>Considera o mês completo, independentemente dos filtros da lista.</span>
+          <span>Considera os totais de Movimentações, incluindo vencimentos anteriores trazidos para este mês, sem os filtros da lista.</span>
           <div className="monthly-analysis-footer-actions">
             <Link className="text-link" to="/gerenciador-ia?tab=guardrails"><Settings2 size={15} /><span>Instruções da análise</span></Link>
             <Tooltip content={error?.kind === "history" ? "Tentar carregar novamente" : analysis ? "Atualizar análise" : "Analisar mês"}>

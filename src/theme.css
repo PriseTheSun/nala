@@ -153,6 +153,39 @@ textarea {
 .money-input {
   font-variant-numeric: tabular-nums;
 }
+.transaction-installment { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.transaction-actions-trigger { flex-shrink: 0; }
+.transaction-actions-trigger[data-state="open"] { background: var(--light); color: var(--green); }
+.transactions-table :is(th, td) { padding-inline: 16px; }
+.transactions-table :is(th, td):first-child {
+  width: 32%;
+  min-width: 240px;
+  white-space: normal;
+}
+.transactions-table .table-description > div { min-width: 0; overflow-wrap: anywhere; }
+.transactions-table .transaction-actions-cell {
+  width: 72px;
+  min-width: 72px;
+  padding-inline: 8px;
+  text-align: right;
+}
+.transaction-pagination { align-items: center; flex-wrap: wrap; gap: 16px 24px; }
+.transaction-page-summary { display: grid; gap: 4px; }
+.transaction-page-summary > span:first-child { color: var(--text); font-weight: 500; }
+.transaction-page-controls { display: flex; align-items: center; gap: 12px; }
+.transaction-page-controls > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.transaction-page-controls .button { font-size: 12px; }
+.transaction-pagination-note { margin-top: 16px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.transaction-category-installments { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.transaction-category-installments :is(select, input) { min-width: 0; }
+@media (max-width: 600px) {
+  .transaction-page-controls { width: 100%; justify-content: space-between; gap: 8px; }
+  .transaction-page-controls .button { padding-inline: 8px; gap: 4px; }
+}
+.transaction-carry-note { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.transaction-carry-note strong { font-size: 14px; }
+.transaction-carry-note p { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.7; max-width: 75ch; }
+.transaction-carry-origin { display: block; margin-top: 4px; color: var(--warning); font-size: 12px; }
 .metrics-grid.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -519,6 +552,63 @@ textarea {
 .chart-series-legend {
   justify-content: flex-end;
   margin: 4px 0 8px;
+}
+.annual-year-picker select {
+  min-height: 40px;
+  border: 0;
+  background-color: transparent;
+  font-weight: 600;
+}
+.annual-movements .panel-heading {
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.annual-basis {
+  flex-shrink: 0;
+}
+.annual-basis-note,
+.annual-footnote {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.annual-basis-note { margin-bottom: 24px; }
+.annual-footnote { margin-top: 20px; }
+.annual-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.annual-legend > span { display: flex; align-items: center; gap: 8px; }
+.annual-legend i { width: 24px; border-top: 3px solid var(--income); }
+.annual-legend .annual-expense-line { border-color: var(--expense); border-top-style: dashed; }
+.annual-axis-unit { margin-left: auto; color: var(--muted); }
+.annual-chart-scroll { overflow-x: auto; }
+.annual-chart { height: 320px; min-width: 600px; }
+.annual-scroll-hint { display: none; }
+.annual-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 24px;
+  font-size: 13px;
+}
+.annual-highlights dt { color: var(--muted); margin-bottom: 8px; }
+.annual-highlights dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+.annual-highlights strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.annual-highlights dd span { text-transform: capitalize; }
+.annual-months tbody th { font-weight: 500; background: none; }
+.annual-months td { font-variant-numeric: tabular-nums; }
+.annual-month-link { color: var(--green); white-space: nowrap; }
+@media (max-width: 700px) {
+  .annual-scroll-hint { display: block; color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  .annual-highlights { grid-template-columns: 1fr; gap: 20px; }
+  .annual-chart { height: 280px; }
 }
 .donut-center .text-red,
 .invoice-summary .text-red {
@@ -899,13 +989,9 @@ textarea {
   .dashboard-actions {
     gap: 10px;
   }
-  .page-heading:has(.dashboard-actions),
-  .page-heading:has(.cashflow-period) {
+  .page-heading:has(.dashboard-actions) {
     flex-direction: column;
     align-items: stretch;
-  }
-  .cashflow-period {
-    align-self: flex-start;
   }
   .dashboard-actions {
     justify-content: space-between;
