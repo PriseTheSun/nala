@@ -231,8 +231,37 @@ textarea {
   overflow-wrap: anywhere;
   padding: 24px;
 }
-.analysis-drawer-actions {
+.monthly-analysis-version-note {
   margin-top: 24px;
+}
+.monthly-analysis-history {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.monthly-analysis-history select {
+  width: 100%;
+  min-width: 0;
+}
+.monthly-analysis-history .button {
+  justify-self: start;
+}
+.monthly-analysis-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+  border: 1px solid var(--pending-border);
+  border-radius: var(--control-radius);
+  background: var(--pending-soft);
+  color: var(--warning);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.monthly-analysis-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 .monthly-analysis-state {
   display: flex;
@@ -266,6 +295,150 @@ textarea {
 .monthly-analysis-sections li + li {
   margin-top: 8px;
 }
+.monthly-goal-charts {
+  margin: 32px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.monthly-goal-charts > h3 {
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+.monthly-goal-charts figure {
+  margin: 32px 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.monthly-goal-charts figcaption {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.monthly-goal-charts figcaption strong {
+  font-size: 16px;
+}
+.monthly-goal-charts figcaption > span {
+  color: var(--muted);
+}
+.monthly-saving-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0 12px;
+}
+.monthly-saving-summary dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.monthly-saving-summary dd {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.monthly-saving-calculation,
+.monthly-goal-chart-scale {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.monthly-saving-condition {
+  margin: 16px 0;
+  color: var(--warning);
+}
+.monthly-saving-control {
+  margin-top: 24px;
+}
+.monthly-saving-control label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-weight: 600;
+}
+.monthly-saving-control output {
+  color: var(--income);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.monthly-saving-control input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  accent-color: var(--income);
+  cursor: pointer;
+}
+.monthly-saving-control input:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.monthly-saving-control > p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.monthly-saving-suggestion {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-size: 16px;
+}
+.monthly-saving-suggestion strong {
+  color: var(--income);
+}
+.monthly-goal-chart-series {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.monthly-goal-chart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: baseline;
+  font-size: 14px;
+}
+.monthly-goal-chart-row dd {
+  text-align: right;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.monthly-goal-chart-track {
+  grid-column: 1 / -1;
+  height: 16px;
+  overflow: hidden;
+  background: var(--light);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.monthly-goal-chart-track > span {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+}
+.monthly-goal-chart-scenario .monthly-goal-chart-track > span {
+  background: var(--income);
+}
+.monthly-goal-chart-progress {
+  display: grid;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.monthly-goal-chart-progress > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.monthly-goal-chart-empty {
+  margin: 16px 0;
+  color: var(--muted);
+}
+.monthly-goal-chart-note {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
 .monthly-analysis-footer {
   display: flex;
   flex-direction: column;
@@ -276,10 +449,35 @@ textarea {
   font-size: 12px;
   color: var(--muted);
 }
-.monthly-analysis-footer a {
+.monthly-analysis-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+.monthly-analysis-footer-actions .text-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 40px;
+  min-width: 0;
+  max-width: calc(50% - 8px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  white-space: normal;
+}
+.monthly-analysis-footer-actions button {
+  text-align: right;
+}
+.monthly-analysis-footer-actions svg {
+  flex-shrink: 0;
+}
+.monthly-analysis-footer-actions button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  text-decoration: none;
 }
 @media (max-width: 700px) {
   .metrics-grid.two {

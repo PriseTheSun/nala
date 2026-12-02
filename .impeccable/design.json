@@ -983,18 +983,25 @@
       "guardrail": "monthly-movements-analysis; editable in Gerenciador de IA → Guardrails; feature-specific scope.",
       "states": [
         "empty",
-        "loading",
-        "error with retry",
-        "generated"
+        "loading saved history",
+        "generating and saving",
+        "history error with read retry",
+        "generation error with request retry",
+        "saved version",
+        "saved version with outdated notice"
       ],
-      "invalidation": "Month, relevant financial data, model or instructions changed; stale server revision rejected.",
+      "invalidation": "Relevant financial data, goals, model or instructions changed: show amber notice with explicit update action and preserve the saved version, including changes during generation. Month changes load that month's history.",
       "desktop": "Right-side Radix dialog, maximum 560px, 100dvh; fixed header/footer, scrollable body; single-column analysis.",
       "mobile": "Full available drawer width; 20px horizontal padding; at most 700px trigger wraps below tabs and aligns right.",
-      "persistence": "Analysis stays in component memory, not local storage; guardrail persists per account.",
+      "persistence": "Each result and audit record are saved transactionally in PostgreSQL before success. Owner/month history survives reload and login; refresh adds an immutable version. Completed request retries reuse the saved result.",
+      "history": "Full-width native select above the result, date/time/model labels and latest marker. Keyset pagination in groups of 20 with load-older action. Reading saved history does not call AI.",
       "placement": "Right end of the transactions/recurrences tab bar.",
+      "footerActions": "Instructions left; update/retry right. Shared text-link style, 12px/600 semantic green, 15px icons, transparent background, 40px minimum hit height. Labels wrap without horizontal overflow; busy action disabled.",
+      "goalCharts": "Up to three authenticated goals. Explicit local BRL scale compares current versus simulated amount; overall goal percentage is separate with up to 2 decimals. Zero pairs show explanatory text. 16px tracks with 4px radius, 16px values/guidance, 14px secondary text, 16px row gaps, 32px figure spacing, wrapping labels.",
+      "goalScenario": "Distinguishes received-income reference and forecast remainder, both net of all monthly expenses and recorded monthly goal contributions, floored at zero. Pending receipts permit conditional planning. Initial 10% is an adjustable example, not an ideal rate. Slider 0–100 changes only the local simulation, capped at remaining goal, and shows amount to save plus unallocated remainder. Saved bases and initial share persist; legacy numbers are preserved. No bank balance, yield or automatic contribution.",
       "motion": "Enter 280ms cubic-bezier(0.16, 1, 0.3, 1), exit 180ms ease-in; none with reduced motion.",
       "focus": "Initial title focus, modal focus trap, Escape/outside/close dismiss, return to trigger.",
-      "reopen": "Retains current analysis or in-flight request; does not generate another response."
+      "reopen": "Loads saved history first, or retains the in-flight generation. Automatically generates only if the successful history read is empty and the month has transactions."
     },
     "cashFlowBehavior": {
       "basis": "Same monthly income and expense as Movimentações; canceled, transfers and historical invoice payments excluded.",

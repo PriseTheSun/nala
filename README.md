@@ -18,7 +18,7 @@ npm run dev
 
 Neste ambiente, o `.env` já foi criado com uma senha aleatória, as migrações foram aplicadas e o banco está ativo. Não substitua esse arquivo pelo exemplo se pretende manter o banco existente.
 
-Ao atualizar uma instalação existente, execute `npm run db:generate` e `npm run db:migrate`. A migração `20261201120000_chat_interactions` adiciona ao histórico os rascunhos, sugestões e recibos do chat.
+Ao atualizar uma instalação existente, execute `npm run db:generate` e `npm run db:migrate`. A migração `20261201120000_chat_interactions` adiciona ao histórico os rascunhos, sugestões e recibos do chat. A migração aditiva `20261201190000_monthly_analysis_history` cria o histórico de análises mensais por conta, sem alterar os lançamentos existentes.
 
 - Aplicação: http://127.0.0.1:5180
 - API: http://127.0.0.1:3010/api/health
@@ -37,7 +37,7 @@ Os processos HTTP escutam somente em loopback. O banco usa um volume Docker pers
 - Busca, filtros, edição individual, cancelamento individual ou de um parcelamento completo e exportação CSV.
 - Metas financeiras com registro manual de aportes.
 - Relatórios e fluxo de caixa integrado às movimentações, para o mês selecionado ou 3, 6 e 12 meses.
-- Análise mensal pela Nala em Movimentações, com síntese, observações e próximos passos baseados nos registros do mês.
+- Análise mensal pela Nala em Movimentações, salva automaticamente por conta e mês, com histórico de versões, síntese, observações e próximos passos.
 - Chat em tela inteira com a OpenAI, histórico por usuário no PostgreSQL, favoritos, renomeação, exclusão, respostas com contexto, reenvio após falha, prompts editáveis e regras protegidas no servidor.
 - Rascunhos editáveis no chat para lançamentos, metas e recorrências mensais, com criação somente após revisar e clicar em **Salvar registro**.
 - Temas claro, escuro e do sistema, navegação por breadcrumb e notificações Sonner no canto inferior esquerdo.
@@ -87,7 +87,7 @@ Em outros sistemas, o comando mantém a chave no `.env` ignorado pelo Git e com 
 OPENAI_API_KEY=sua-chave
 ```
 
-Em desenvolvimento, a API relê a configuração de IA do `.env` na próxima solicitação, sem reinício. O caminho do arquivo é resolvido a partir do projeto, independentemente do diretório de execução. Com `NODE_ENV=production`, o servidor não carrega o `.env` nem o Chaves: todas as variáveis necessárias, incluindo `DATABASE_URL`, devem ser injetadas pelo ambiente. Reinicie o processo após alterá-las. A chave não vai para o frontend nem para os backups financeiros. O provedor recebe a pergunta, o histórico recente com rascunhos e recibos, o formulário atualmente editado, a data atual, o mês selecionado e o contexto financeiro: resumo por categoria, fluxo registrado, metas, recorrências e até 60 lançamentos do mês. O aplicativo não acrescenta e-mail nem senha. Não envie informações sensíveis nas mensagens. A integração é validada com dados fictícios. O backup financeiro JSON não inclui as conversas; o backup operacional do PostgreSQL deve incluí-las.
+Em desenvolvimento, a API relê a configuração de IA do `.env` na próxima solicitação, sem reinício. O caminho do arquivo é resolvido a partir do projeto, independentemente do diretório de execução. Com `NODE_ENV=production`, o servidor não carrega o `.env` nem o Chaves: todas as variáveis necessárias, incluindo `DATABASE_URL`, devem ser injetadas pelo ambiente. Reinicie o processo após alterá-las. A chave não vai para o frontend nem para os backups financeiros. O provedor recebe a pergunta, o histórico recente com rascunhos e recibos, o formulário atualmente editado, a data atual, o mês selecionado e o contexto financeiro: resumo por categoria, fluxo registrado, metas, recorrências e até 60 lançamentos do mês. O aplicativo não acrescenta e-mail nem senha. Não envie informações sensíveis nas mensagens. A integração é validada com dados fictícios. O backup financeiro JSON não inclui conversas nem análises mensais; o backup operacional do PostgreSQL deve incluí-las.
 
 O cliente do provedor usa HTTPS com destino fixo, bloqueia redirecionamentos e envia `store: false`. A chave vai somente no cabeçalho de autenticação. Credenciais presentes por engano no texto são removidas antes do envio; mensagens brutas de erro do provedor não são expostas nem registradas pelo cliente. Isso não altera as políticas de retenção operacional da OpenAI.
 
@@ -103,11 +103,21 @@ Prompts e guardrails são listas pessoais de título e texto, com criação, lei
 
 ### Análise mensal em Movimentações
 
-O botão **Analisar com IA**, à direita das abas de Movimentações, abre um drawer pelo lado direito e solicita uma análise real usando o modelo escolhido na conta. O drawer tem rolagem interna, fechamento por Escape, botão ou clique externo e adapta-se ao celular. Fechar e reabrir preserva a análise; **Atualizar análise** solicita uma nova resposta. A API lê o estado autenticado e calcula os agregados de todas as receitas e despesas ativas do mês; os filtros da lista não limitam essa análise. São enviados totais em centavos, valores confirmados/pendentes, categorias, quantidade de registros e data de referência, sem descrições individuais nem dados de contas ou cartões. A chave continua exclusivamente no servidor.
+O botão **Analisar com IA**, à direita das abas de Movimentações, abre um drawer pelo lado direito e carrega primeiro as análises salvas do mês. Se ainda não houver uma análise e existirem lançamentos, solicita a primeira resposta usando o modelo escolhido na conta. O drawer tem rolagem interna, fechamento por Escape, botão ou clique externo e adapta-se ao celular. A API lê o estado autenticado e calcula os agregados de todas as receitas e despesas ativas do mês; os filtros da lista não limitam essa análise. São enviados totais em centavos, valores confirmados/pendentes, categorias, quantidade de registros e data de referência, sem descrições individuais nem dados de contas ou cartões. A chave continua exclusivamente no servidor.
 
-O resultado apresenta síntese, até três observações e até três próximos passos. **Instruções da análise** abre diretamente **Gerenciador de IA → Guardrails**. O guardrail específico é instalado uma única vez nas contas existentes; pode ser editado, excluído e restaurado pelo gerenciador. Edições são preservadas. Em meses vazios, o drawer explica como começar e não chama a IA. Falhas mostram erro com **Tentar novamente**, sem resposta fictícia. A análise não cria lançamentos.
+A análise também recebe as metas atuais da conta (identificador, nome, objetivo, valor reservado e prazo), os aportes já registrados no mês e cenários calculados pelo sistema. Quando as instruções pedem gráficos de progresso ou poupar para uma meta, a IA pode selecionar até três metas fornecidas. O servidor valida os identificadores e monta os dados dos gráficos; o modelo não fornece valores nem código para desenhá-los. Metas inexistentes ou repetidas são rejeitadas. Sem metas, a instrução protegida pede explicar essa ausência, sem inventar objetivos.
 
-A análise é temporária na página: trocar o mês ou alterar dados relevantes, modelo ou instruções a invalida. Se os registros mudarem durante a chamada, a API rejeita a resposta com conflito de revisão. A rota `/api/ai/monthly-analysis` aceita somente o mês e exige sessão, origem permitida e limite de frequência. As regras protegidas distinguem resultado de saldo disponível, exigem cautela com dados incompletos e impedem orientação a módulos removidos.
+O planejamento distingue a referência com receitas já recebidas do restante previsto, que também inclui receitas a receber. Em ambos os cálculos são descontadas todas as despesas ativas do mês e os aportes em metas registrados no mês até a data da análise, com piso zero. Receitas pendentes permitem um cenário condicionado à sua confirmação, sem serem apresentadas como dinheiro recebido. A simulação começa com **10% como exemplo ajustável**, não uma taxa ideal ou preferência presumida. O controle de 0 a 100% altera apenas a simulação exibida, sem registrar aportes nem modificar o relatório salvo. O valor é calculado em centavos inteiros e limitado ao que falta para a meta; a orientação mostra quanto separar e quanto restaria do resultado previsto fora dessa meta.
+
+Cada gráfico compara **Já reservado** com **Após o aporte simulado**, com valores maiores e escala em reais explicitamente indicada. A escala acompanha os valores comparados para manter pequenos aportes legíveis; o avanço em relação ao objetivo completo aparece separadamente em percentual, com até duas casas e indicação para valores menores que 0,01%. Se ambos os valores forem zero, uma explicação substitui as barras vazias. A referência não é saldo disponível, pode não refletir obrigações não registradas ou valores já reservados de outras formas, e não realiza nenhum aporte. Cenários de metas diferentes são alternativas para o mesmo valor, não aportes simultâneos. Não há juros, repetição mensal ou previsão de data de conclusão.
+
+As metas representam o cadastro na data da análise, mesmo quando o mês consultado é histórico. As bases dos gráficos e o percentual inicial são salvos junto ao texto e preservam os valores daquela geração; reabrir restaura a simulação inicial. Versões antigas, somente textuais ou com gráficos baseados apenas em receitas recebidas, continuam acessíveis sem mudar seus números. Após mudar um guardrail ou uma meta, clique em **Atualizar análise** no rodapé para gerar outra versão com os dados atuais. Uma instrução em texto não cria componentes arbitrários: os gráficos suportados nesta análise são as comparações de metas descritas acima.
+
+O resultado apresenta síntese, até três observações e até três próximos passos. **Instruções da análise** abre diretamente **Gerenciador de IA → Guardrails**. O guardrail específico é instalado uma única vez nas contas existentes; pode ser editado, excluído e restaurado pelo gerenciador. Edições são preservadas. Em meses vazios, o drawer permite consultar análises anteriores ou explica como começar; não chama a IA. Falhas na consulta oferecem **Tentar carregar novamente**, e falhas na geração oferecem **Tentar novamente**, sem resposta fictícia. A análise não cria lançamentos.
+
+Cada resposta é salva automaticamente no PostgreSQL antes de ser entregue ao navegador, com proprietário, mês, data, modelo e quantidade de lançamentos analisados. Fica disponível após recarregar ou entrar novamente na conta. **Análises salvas** permite escolher versões anteriores; **Atualizar análise** cria uma nova versão sem substituir as anteriores. A consulta é paginada em grupos de vinte e não chama o provedor de IA. O servidor continua a geração e o salvamento se o navegador fechar durante a solicitação, desde que o processo da API continue ativo.
+
+Mudanças relevantes nos registros, modelo ou instruções exibem um aviso de desatualização, preservando a análise para consulta. Isso também se aplica a mudanças durante a geração. Trocar o mês consulta seu próprio histórico. `GET /api/ai/monthly-analysis/:month` exige sessão e restringe os registros à conta e mês; `POST /api/ai/monthly-analysis` aceita mês e identificador opcional de solicitação, exige origem permitida e limita a frequência. Repetir uma solicitação já concluída retorna o registro salvo, sem nova chamada à IA. As regras protegidas distinguem resultado de saldo disponível, exigem cautela com dados incompletos e impedem orientação a módulos removidos.
 
 ### Imagem de perfil
 
@@ -127,7 +137,7 @@ A logo vetorial está em `public/brand/`, com versões clara, escura, monocromá
 
 ## Persistência e segurança
 
-O PostgreSQL guarda usuários, sessões, auditoria, conversas e o estado financeiro de cada usuário. Conversas e mensagens têm índices por proprietário/conversa e data, exclusão em cascata junto ao usuário e reserva transacional curta para impedir respostas simultâneas na mesma conversa. A chamada à OpenAI ocorre fora da transação. O estado financeiro usa um documento JSONB validado por Zod, com revisão otimista para evitar sobrescritas entre abas. Os cálculos são compartilhados pelo cliente e pelo servidor; o endpoint `/api/finance/summary` executa os cálculos no backend. Nenhum dado financeiro é persistido em `localStorage`.
+O PostgreSQL guarda usuários, sessões, auditoria, conversas, análises mensais e o estado financeiro de cada usuário. As análises têm índice por conta/mês/data, versões preservadas e exclusão em cascata junto à conta; são independentes da gravação do estado financeiro. Conversas e mensagens têm índices por proprietário/conversa e data, exclusão em cascata junto ao usuário e reserva transacional curta para impedir respostas simultâneas na mesma conversa. A chamada à OpenAI ocorre fora da transação. O estado financeiro usa um documento JSONB validado por Zod, com revisão otimista para evitar sobrescritas entre abas. Os cálculos são compartilhados pelo cliente e pelo servidor; o endpoint `/api/finance/summary` executa os cálculos no backend. Nenhum dado financeiro é persistido em `localStorage`.
 
 O endpoint de salvar um rascunho exige autenticação e confere o proprietário da conversa, a etapa atual, o tipo e os campos permitidos, os módulos disponíveis e as regras financeiras. A resposta do modelo nunca é aplicada como uma alteração arbitrária de estado. Criação do registro, incremento da revisão, auditoria do servidor e recibo são gravados na mesma transação, com bloqueio da conversa e do estado financeiro. Repetir o salvamento da mesma etapa, inclusive de forma concorrente, devolve o recibo original sem duplicar o registro. As proteções de revisão continuam impedindo que uma gravação antiga de outra aba sobrescreva esse resultado.
 
@@ -143,7 +153,7 @@ npm run test:api  # Requer API e banco em execução. Usa e remove contas tempor
 npm run test:personalization # Perfil, avatar, modelo e CRUD; sem chamadas pagas.
 npm run test:conversations # Favoritos, renomeação, exclusão e isolamento; sem chamadas pagas.
 npm run test:chat-actions # Rascunhos, validação, isolamento, idempotência e recibos; sem chamadas pagas.
-npm run test:monthly-analysis # Guardrail, isolamento e fluxo integrado; sem chamadas pagas.
+npm run test:monthly-analysis # Guardrail, persistência, versões, paginação e isolamento; sem chamadas pagas.
 npm run test:ai-config # Verifica ausência de chave em uma API isolada, sem alterar o .env.
 npm run build
 npm run security:check
@@ -165,7 +175,7 @@ Os testes financeiros cobrem valores exatos de parcelas, fim de mês, transferê
 - `src/lib/chat-actions.ts`: catálogo, contratos e validação dos cadastros pelo chat.
 - `server/main.ts`: API NestJS, autenticação, persistência e integração de IA.
 - `server/chat-actions.ts`: resposta estruturada, aplicação transacional e recibos dos rascunhos.
-- `src/lib/monthly-analysis.ts` e `server/monthly-analysis.ts`: agregados mensais e análise estruturada da IA.
+- `src/lib/monthly-analysis.ts`, `server/monthly-analysis.ts` e `server/monthly-analysis-history.ts`: agregados mensais, análise estruturada e histórico persistente.
 - `prisma`: schema e migrações do PostgreSQL.
 - `scripts/test-api.mjs`: testes de integração HTTP.
 

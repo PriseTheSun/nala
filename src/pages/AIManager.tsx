@@ -52,6 +52,7 @@ export function AIManager() {
     <div role="tabpanel" id="instructions-panel" aria-labelledby={`${kind}-tab`}>
       <Panel title={kind === "prompts" ? "Sua biblioteca de prompts" : "Seus guardrails"} description={kind === "prompts" ? "Textos que orientam o contexto, o tom e as prioridades das respostas." : "Regras em texto para orientar limites e cuidados nas respostas."} action={<Button disabled={saving || !!draft || entries.length >= 100} onClick={() => { setDraft({ id: "", name: "", content: "" }); setError(""); }}><Plus size={16} />{kind === "prompts" ? "Novo prompt" : "Novo guardrail"}</Button>}>
         <p className="library-notice">Os textos gerais orientam o chat e a análise mensal. O guardrail “Análise mensal de movimentações” orienta especificamente essa análise. Alterações passam a valer na próxima geração.</p>
+        {kind === "guardrails" && <p className="library-notice">Na análise mensal, você pode pedir gráficos de progresso das metas cadastradas. Após editar a instrução, use Atualizar análise em Movimentações; as versões já salvas preservam o conteúdo anterior.</p>}
         {kind === "guardrails" && !state.guardrails.some((g) => g.id === monthlyAnalysisGuardrail.id) && !draft && <Button variant="outline" disabled={saving || entries.length >= 100} onClick={() => setDraft({ ...monthlyAnalysisGuardrail })}>Criar instrução da análise mensal</Button>}
         {draft && <form className="instruction-editor" onSubmit={save}>
           <h3>{draft.id ? "Editar" : "Criar"} {noun}</h3>

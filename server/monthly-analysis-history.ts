@@ -51,7 +51,8 @@ export async function generateAndSaveAnalysis(
       const row = await tx.monthlyAnalysis.create({ data: {
         userId, requestId, month, sourceHash, model: result.model,
         generatedAt: new Date(result.generatedAt), transactionCount: result.transactionCount,
-        content: { summary: result.summary, observations: result.observations, nextSteps: result.nextSteps },
+        content: { summary: result.summary, observations: result.observations, nextSteps: result.nextSteps,
+          ...(result.goalPlan ? { goalPlan: result.goalPlan } : {}) },
       } });
       await tx.auditLog.create({ data: { userId, action: "Análise mensal salva", detail: `${month} · ${result.model}` } });
       return row;

@@ -21,7 +21,7 @@
     "test:personalization": "node scripts/test-personalization.mjs",
     "test:conversations": "tsx --tsconfig server/tsconfig.json scripts/test-conversations.ts",
     "test:chat-actions": "tsx --tsconfig server/tsconfig.json scripts/test-chat-actions.ts",
-    "test:monthly-analysis": "node scripts/test-monthly-analysis.mjs"
+    "test:monthly-analysis": "tsx --tsconfig server/tsconfig.json scripts/test-monthly-analysis.mjs"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.2.8",
