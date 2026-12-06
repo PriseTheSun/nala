@@ -3174,3 +3174,6 @@ main { width: 100%; }
   .chat-header-actions .chat-connection { display: none; }
   .model-selector.compact select { max-width: 150px; }
 }
+
+.chat-sharing-choice { display: flex; align-items: center; gap: .45rem; padding: .25rem; font-size: .8rem; }
+.chat-sharing-choice input { width: auto; flex: none; }

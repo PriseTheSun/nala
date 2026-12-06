@@ -97,6 +97,7 @@ export function AuthPage() {
           method: "POST",
           body: JSON.stringify({
             name: form.get("name"),
+            ...(register ? { invite: String(form.get("invite")).trim() } : {}),
             email: form.get("email"),
             password: form.get("password"),
           }),
@@ -179,6 +180,11 @@ export function AuthPage() {
                     minLength={2}
                     maxLength={80}
                   />
+                </Field>
+              )}
+              {register && (
+                <Field label="Convite de cadastro" hint="Use o convite que o administrador gerou para seu e-mail.">
+                  <Input name="invite" required autoComplete="off" spellCheck={false} maxLength={64} />
                 </Field>
               )}
               <Field label="E-mail">

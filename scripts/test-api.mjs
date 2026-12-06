@@ -1,3 +1,4 @@
+import { testFetch, testInvite } from "./test-client.mjs";
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -9,7 +10,7 @@ const request = (
   path,
   { method = "GET", body, cookie, origin = "http://localhost:5180" } = {},
 ) =>
-  fetch(base + path, {
+  testFetch(base + path, {
     method,
     headers: {
       "Content-Type": "application/json",
@@ -39,6 +40,33 @@ try {
   const a = await signup("primeiro"),
     b = await signup("segundo");
   let record = await (await request("/state", { cookie: a.cookie })).json();
+  // Contract regressions: the owner in a tab is a precondition, distinct from the shared cookie.
+  for (const method of ["GET", "PUT"]) {
+    const stale = await testFetch(base + "/state", { method,
+      headers: { Cookie: b.cookie, "X-Nala-User": a.id, Origin: "http://localhost:5180", "Content-Type": "application/json" },
+      ...(method === "PUT" ? { body: JSON.stringify({ ...record, action: "Revisão de teste", detail: "" }) } : {}),
+    });
+    assert.equal(stale.status, 412);
+  }
+  for (const email of [a.email, "unused@nala.invalid"]) {
+    const response = await request("/auth/register", { method: "POST", body: {
+      name: "QA Convite", email, password: "temporary-invite-test", invite: "0".repeat(64),
+    }});
+    assert.equal(response.status, 400);
+    assert.equal(response.headers.get("set-cookie"), null);
+    assert.equal((await response.json()).message, "Convite inválido ou expirado.");
+  }
+  const invitedEmail = `qa-invite-${randomUUID()}@nala.invalid`;
+  const invite = await testInvite(invitedEmail);
+  const redeem = email => request("/auth/register", {
+    method: "POST",
+    body: { name: "QA Convite", email, invite, password: "temporary-invite-test" },
+  });
+  assert.equal((await redeem("another@nala.invalid")).status, 400);
+  const accepted = await redeem(invitedEmail);
+  assert.equal(accepted.status, 201);
+  ids.push((await accepted.json()).id);
+  assert.equal((await redeem(invitedEmail)).status, 400);
   for (const field of [
     "accounts",
     "cards",
@@ -299,19 +327,22 @@ try {
   });
   assert.equal(login.status, 200);
   const cookie = login.headers.get("set-cookie").split(";")[0];
-  assert.equal(
-    (
-      await request("/auth/password", {
-        method: "POST",
-        cookie,
-        body: {
-          current: "Financefy-QA-Temporary-2026",
-          password: "Financefy-QA-Updated-2026",
-        },
-      })
-    ).status,
-    200,
-  );
+  const rotate = () => request("/auth/password", { method: "POST", cookie,
+    body: { current: "Financefy-QA-Temporary-2026", password: "Financefy-QA-Rotated-2026" } });
+  const [firstRotation, secondRotation, simultaneousLogin] = await Promise.all([
+    rotate(), rotate(), request("/auth/login", {
+      method: "POST", body: { email: a.email, password: "Financefy-QA-Temporary-2026" },
+    }),
+  ]);
+  const rotations = [firstRotation, secondRotation];
+  assert.deepEqual(rotations.map(r => r.status).sort(), [200, 401]);
+  assert([200, 401].includes(simultaneousLogin.status));
+  if (simultaneousLogin.ok) {
+    const oldLoginCookie = simultaneousLogin.headers.get("set-cookie").split(";")[0];
+    assert.equal((await request("/state", { cookie: oldLoginCookie })).status, 401);
+  }
+  const currentCookie = rotations.find(r => r.ok).headers.get("set-cookie").split(";")[0];
+  assert.equal((await request("/state", { cookie: currentCookie })).status, 200);
   assert.equal((await request("/state", { cookie })).status, 401);
   console.log(
     "API: autenticação, sessão, isolamento entre usuários, persistência, conflito de versão, validação, auditoria, origem, resumo financeiro e troca de senha verificados.",

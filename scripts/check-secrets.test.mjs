@@ -27,6 +27,12 @@ describe("Verificação de segredos", () => {
     spawnSync("git", ["add", "--force", ".env"], { cwd: root });
     expect(checkSecrets(root)).toContainEqual(expect.stringContaining("rastreado"));
   });
+  it("detecta metadados de desenvolvimento com o caminho local no pacote web", () => {
+    mkdirSync(path.join(root, "dist"));
+    const source = path.resolve(root).split(path.sep).join("/") + "/src/App.tsx";
+    writeFileSync(path.join(root, "dist", "app.js"), JSON.stringify({ fileName: source }));
+    expect(checkSecrets(root)).toContainEqual(expect.stringContaining("Caminho local"));
+  });
   it("detecta cópia em texto junto à configuração do Chaves", () => {
     writeFileSync(path.join(root, ".env"), `OPENAI_API_KEY_SOURCE=keychain\nOPENAI_API_KEY=${secret}\n`);
     expect(checkSecrets(root)).toContainEqual(expect.stringContaining("cópia"));

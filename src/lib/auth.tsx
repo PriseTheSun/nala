@@ -2,10 +2,11 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { api } from "./api";
+import { api, bindDocumentUser, invalidateDocument } from "./api";
 export type User = { id: string; name: string; email: string };
 type AuthContext = {
   user: User | null;
@@ -20,18 +21,56 @@ if (import.meta.hot) import.meta.hot.data.authContext = Context;
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const signalKey = "nala-session-change";
+  const channel = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
-    api<User>("/auth/me")
-      .then(setUser)
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
+    let mounted = true;
+    api<User>("/auth/me").then((authenticated) => {
+      if (mounted) {
+        bindDocumentUser(authenticated.id);
+        setUser(authenticated);
+      }
+    }).catch(() => {}).finally(() => { if (mounted) setLoading(false); });
+    const changed = (event: StorageEvent) => { if (event.key === signalKey) invalidateDocument(); };
+    window.addEventListener("storage", changed);
+    try {
+      channel.current = new BroadcastChannel(signalKey);
+      channel.current.onmessage = invalidateDocument;
+    } catch { /* The storage and session checks also cover this browser. */ }
+    return () => {
+      mounted = false;
+      window.removeEventListener("storage", changed);
+      channel.current?.close();
+      channel.current = null;
+    };
   }, []);
+  useEffect(() => {
+    if (!user) return;
+    const verify = () => {
+      if (!document.hidden) void api<User>("/auth/me").then((current) => {
+        if (current.id !== user.id) invalidateDocument();
+      }).catch(() => {});
+    };
+    window.addEventListener("pageshow", verify);
+    window.addEventListener("focus", verify);
+    document.addEventListener("visibilitychange", verify);
+    return () => {
+      window.removeEventListener("pageshow", verify);
+      window.removeEventListener("focus", verify);
+      document.removeEventListener("visibilitychange", verify);
+    };
+  }, [user]);
+  function changeSession() {
+    channel.current?.postMessage("change");
+    try { localStorage.setItem(signalKey, crypto.randomUUID()); } catch { /* Server binding remains active. */ }
+    invalidateDocument();
+  }
   const logout = async () => {
     await api("/auth/logout", { method: "POST" });
-    setUser(null);
+    changeSession();
   };
   return (
-    <Context.Provider value={{ user, setUser, logout }}>
+    <Context.Provider value={{ user, setUser: changeSession, logout }}>
       {loading ? (
         <div className="loading-screen">
           <img src="/nala.svg" width="48" alt="Nala" />

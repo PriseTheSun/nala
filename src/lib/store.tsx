@@ -6,9 +6,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { type State } from "./model";
-import { currentMonth } from "./finance";
-import { api } from "./api";
+import { parseBackup, type State } from "./model";
+import { currentMonth, exportFile } from "./finance";
+import { api, ApiError } from "./api";
 import { toast as notify } from "sonner";
 import { useAuth } from "./auth";
 import type { ChatDraft, ChatInteraction } from "./chat-actions";
@@ -40,6 +40,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const monthKey = `nala-month:${user!.id}`;
   const [record, setRecord] = useState<Record | null>(null);
   const [error, setError] = useState("");
+  const [canRecover, setCanRecover] = useState(false);
+  const [backupRevision, setBackupRevision] = useState<number | null>(null);
   const [month, changeMonth] = useState(() => {
     try {
       const value = localStorage.getItem(monthKey);
@@ -63,7 +65,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     api<Record>("/state")
       .then(setRecord)
-      .catch((e) => setError(e.message));
+      .catch((e) => { setError(e.message); setCanRecover(e instanceof ApiError && (e.code === "RECURRENCE_LIMIT" || e.code === "STATE_RECOVERY")); });
   }, []);
   const toast = (text: string) => {
     notify(text);
@@ -76,7 +78,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const next = await api<Record>("/state", {
         method: "PUT",
         body: JSON.stringify({
-          data: mutate(structuredClone(record.data)),
+          data: { ...mutate(structuredClone(record.data)), audit: [] },
           revision: record.revision,
           action,
           detail,
@@ -103,6 +105,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       <div className="loading-screen">
         <h2>Não foi possível carregar o Nala</h2>
         <p>{error}</p>
+        {canRecover && <>
+          <button onClick={async () => {
+            try {
+              const backup = await api<Record>("/state/backup");
+              exportFile("nala-base-original.json", JSON.stringify(backup.data));
+              setBackupRevision(backup.revision);
+            } catch (e) { notify.error(e instanceof Error ? e.message : "Falha ao exportar."); }
+          }}>Baixar base original</button>
+          {backupRevision !== null && <label>Restaurar uma cópia com as recorrências ajustadas
+            <input type="file" accept=".json,application/json" onChange={async (event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              try {
+                if (file.size > 8 * 1024 * 1024) throw new Error("O arquivo ultrapassa 8 MB.");
+                const data = parseBackup(JSON.parse(await file.text()));
+                if (!confirm("Substituir a base pela cópia ajustada?")) return;
+                await api("/state", { method: "PUT", body: JSON.stringify({ data: { ...data, audit: [] }, revision: backupRevision,
+                  action: "Dados importados", detail: "Recorrências ajustadas em cópia de recuperação." }) });
+                location.reload();
+              } catch (e) { notify.error(e instanceof Error ? e.message : "Falha ao restaurar."); }
+            }} />
+          </label>}
+        </>}
         <button onClick={() => location.reload()}>Tentar novamente</button>
       </div>
     );

@@ -8,17 +8,15 @@ Requisitos: Node.js 22 ou 24, npm e Docker em execução.
 
 ```sh
 npm install
-cp .env.example .env
-# Defina a mesma senha em POSTGRES_PASSWORD e DATABASE_URL.
 npm run db:up
 npm run db:generate
 npm run db:migrate
 npm run dev
 ```
 
-Neste ambiente, o `.env` já foi criado com uma senha aleatória, as migrações foram aplicadas e o banco está ativo. Não substitua esse arquivo pelo exemplo se pretende manter o banco existente.
+O provisionamento local cria uma credencial aleatória de execução e atualiza `DATABASE_URL` no `.env` com permissão 600. Preserva as demais configurações. A API usa `nala_app`, com acesso aos dados. O papel proprietário das migrações, `nala_migrator`, não aceita login direto. O instalador usa uma credencial temporária para executar o Prisma e remove esse papel ao terminar. A administração local requer acesso ao Docker. A porta do banco escuta somente em loopback.
 
-Ao atualizar uma instalação existente, execute `npm run db:generate` e `npm run db:migrate`. A migração `20261201120000_chat_interactions` adiciona ao histórico os rascunhos, sugestões e recibos do chat. A migração aditiva `20261201190000_monthly_analysis_history` cria o histórico de análises mensais por conta, sem alterar os lançamentos existentes.
+Ao atualizar uma instalação existente, pare a API antiga, mantenha o volume e execute `npm run db:up`, `npm run db:generate` e `npm run db:migrate` antes de reiniciar a API. A atualização preserva os registros, encerra as sessões anteriores e desativa a senha do antigo papel administrativo do Compose. Para implantações próprias, aplique `prisma migrate deploy` com a credencial de migração do operador e forneça à API apenas a credencial de execução. A API rejeita papéis administrativos na inicialização.
 
 - Aplicação: http://127.0.0.1:5180
 - API: http://127.0.0.1:3010/api/health
@@ -26,7 +24,7 @@ Ao atualizar uma instalação existente, execute `npm run db:generate` e `npm ru
 
 A marca do aplicativo é Nala, com o módulo de conversa Nala.AI. Banco, volume Docker e cookie de sessão são preservados. O identificador técnico `com.financefy.local.openai-api-key` no Chaves do macOS permanece compatível com a credencial já configurada.
 
-Use **Comece por aqui** na tela inicial para cadastrar sua conta. Toda nova conta inicia sem lançamentos, recorrências ou metas, sem dados fictícios. Não existe usuário ou senha padrão. Os prompts padrão são configurações do assistente e não acrescentam movimentações ou saldos.
+O operador gera um convite com `npm run auth:invite -- pessoa@exemplo.com` e entrega o código ao titular por um canal privado. Use **Comece por aqui** e informe o código e o e-mail correspondente. O convite vale por 24 horas e é consumido no cadastro. Emitir um novo convite para o mesmo endereço invalida o anterior. Toda nova conta inicia sem lançamentos, recorrências ou metas, sem dados fictícios. Não existe usuário ou senha padrão. Os prompts padrão são configurações do assistente e não acrescentam movimentações ou saldos.
 
 Os processos HTTP escutam somente em loopback. O banco usa um volume Docker persistente e não compartilha o serviço do Vizta. `docker compose stop` interrompe o banco sem apagar os dados. Evite `docker compose down -v` se quiser preservá-los.
 
@@ -63,7 +61,7 @@ A aba **Visão anual** em Movimentações (`/movimentacoes?view=year`), os relat
 
 O seletor de ano mantém o mês de referência global e troca apenas seu ano. Abrir uma linha mensal seleciona esse mês, limpa os filtros da lista e mostra seus lançamentos. Gráfico e tabela têm rolagem interna no celular. Transferências e pagamentos de faturas históricas não contam novamente como receita ou despesa; cancelados não entram nos totais. O resultado não representa saldo bancário. O módulo separado de Fluxo de caixa foi removido; seu endereço antigo redireciona para a Visão anual, e o atalho do dashboard foi atualizado. A análise com IA continua mensal, disponível nas visualizações de lançamentos e recorrências.
 
-Recorrências são expandidas em uma janela futura de 12 meses, preservando ocorrências já existentes ou canceladas. Despesas futuras não cadastradas não são inferidas. Meses sem registros mostram zero. Metas são acompanhamentos manuais; registrar aportes não movimenta dinheiro. Não há integração bancária, corretora ou pagamento real.
+Recorrências são expandidas até os próximos 12 meses, preservando ocorrências já existentes ou canceladas. A leitura e a gravação limitam o trabalho agregado, a lista final a 50.000 lançamentos e o tamanho do documento expandido ao orçamento de uma gravação. Se uma base antiga exceder o limite, a tela permite baixar o original e restaurar uma cópia ajustada. Despesas futuras não cadastradas não são inferidas. Meses sem registros mostram zero. Metas são acompanhamentos manuais; registrar aportes não movimenta dinheiro. Não há integração bancária, corretora ou pagamento real.
 
 ## IA
 
@@ -97,7 +95,7 @@ Em outros sistemas, o comando mantém a chave no `.env` ignorado pelo Git e com 
 OPENAI_API_KEY=sua-chave
 ```
 
-Em desenvolvimento, a API relê a configuração de IA do `.env` na próxima solicitação, sem reinício. O caminho do arquivo é resolvido a partir do projeto, independentemente do diretório de execução. Com `NODE_ENV=production`, o servidor não carrega o `.env` nem o Chaves: todas as variáveis necessárias, incluindo `DATABASE_URL`, devem ser injetadas pelo ambiente. Reinicie o processo após alterá-las. A chave não vai para o frontend nem para os backups financeiros. O provedor recebe a pergunta, o histórico recente com rascunhos e recibos, o formulário atualmente editado, a data atual, o mês selecionado e o contexto financeiro: resumo por categoria, fluxo registrado, metas, recorrências e até 60 lançamentos do mês. O aplicativo não acrescenta e-mail nem senha. Não envie informações sensíveis nas mensagens. A integração é validada com dados fictícios. O backup financeiro JSON não inclui conversas nem análises mensais; o backup operacional do PostgreSQL deve incluí-las.
+Em desenvolvimento, a API relê a configuração de IA do `.env` na próxima solicitação, sem reinício. O caminho do arquivo é resolvido a partir do projeto, independentemente do diretório de execução. Com `NODE_ENV=production`, o servidor não carrega o `.env` nem o Chaves: todas as variáveis necessárias, incluindo `DATABASE_URL`, devem ser injetadas pelo ambiente. Reinicie o processo após alterá-las. A chave não vai para o frontend nem para os backups financeiros. O chat envia a pergunta, até 20 trocas recentes com rascunhos e recibos, as instruções pessoais, a data, o período e os totais financeiros. A opção de detalhes, desmarcada por padrão e válida para uma mensagem, inclui categorias, metas, recorrências e até 60 lançamentos do mês com descrição, data e valor. O histórico de aportes e os identificadores internos do documento financeiro ficam fora dessa seleção. O aplicativo não acrescenta e-mail nem senha. Não envie informações sensíveis nas mensagens. A integração é validada com dados fictícios. O backup financeiro JSON não inclui conversas nem análises mensais; o backup operacional do PostgreSQL deve incluí-las.
 
 O cliente do provedor usa HTTPS com destino fixo, bloqueia redirecionamentos e envia `store: false`. A chave vai somente no cabeçalho de autenticação. Credenciais presentes por engano no texto são removidas antes do envio; mensagens brutas de erro do provedor não são expostas nem registradas pelo cliente. Isso não altera as políticas de retenção operacional da OpenAI.
 
@@ -113,7 +111,7 @@ Prompts e guardrails são listas pessoais de título e texto, com criação, lei
 
 ### Análise mensal em Movimentações
 
-O botão **Analisar com IA**, à direita das abas de Movimentações, abre um drawer pelo lado direito e carrega primeiro as análises salvas do mês. Se ainda não houver uma análise e existirem lançamentos, solicita a primeira resposta usando o modelo escolhido na conta. O drawer tem rolagem interna, fechamento por Escape, botão ou clique externo e adapta-se ao celular. A API lê o estado autenticado e calcula os mesmos agregados da lista: vencimentos do mês, pendências anteriores no mês atual e baixas anteriores realizadas no mês consultado; os filtros da lista não limitam essa análise. O campo `carried` discrimina os vencimentos anteriores já incluídos nos totais, sem somá-los novamente. São enviados totais em centavos, valores confirmados/pendentes, categorias, quantidade de registros e data de referência, sem descrições individuais nem dados de contas ou cartões. Confirmações e reversões invalidam a análise anterior, preservando-a no histórico até atualizar. A chave continua exclusivamente no servidor.
+O botão **Analisar com IA**, à direita das abas de Movimentações, abre um drawer pelo lado direito e carrega primeiro as análises salvas do mês. O titular escolhe **Analisar mês** ou **Atualizar análise** para enviar os dados indicados na tela e gerar uma resposta usando o modelo da conta. O drawer tem rolagem interna, fechamento por Escape, botão ou clique externo e adapta-se ao celular. A API lê o estado autenticado e calcula os mesmos agregados da lista: vencimentos do mês, pendências anteriores no mês atual e baixas anteriores realizadas no mês consultado; os filtros da lista não limitam essa análise. O campo `carried` discrimina os vencimentos anteriores já incluídos nos totais, sem somá-los novamente. São enviados totais em centavos, valores confirmados/pendentes, categorias, quantidade de registros e data de referência, sem descrições individuais nem dados de contas ou cartões. Confirmações e reversões invalidam a análise anterior, preservando-a no histórico até atualizar. A chave continua exclusivamente no servidor.
 
 A análise também recebe as metas atuais da conta (identificador, nome, objetivo, valor reservado e prazo), os aportes já registrados no mês e cenários calculados pelo sistema. Quando as instruções pedem gráficos de progresso ou poupar para uma meta, a IA pode selecionar até três metas fornecidas. O servidor valida os identificadores e monta os dados dos gráficos; o modelo não fornece valores nem código para desenhá-los. Metas inexistentes ou repetidas são rejeitadas. Sem metas, a instrução protegida pede explicar essa ausência, sem inventar objetivos.
 
@@ -151,7 +149,7 @@ O PostgreSQL guarda usuários, sessões, auditoria, conversas, análises mensais
 
 O endpoint de salvar um rascunho exige autenticação e confere o proprietário da conversa, a etapa atual, o tipo e os campos permitidos, os módulos disponíveis e as regras financeiras. A resposta do modelo nunca é aplicada como uma alteração arbitrária de estado. Criação do registro, incremento da revisão, auditoria do servidor e recibo são gravados na mesma transação, com bloqueio da conversa e do estado financeiro. Repetir o salvamento da mesma etapa, inclusive de forma concorrente, devolve o recibo original sem duplicar o registro. As proteções de revisão continuam impedindo que uma gravação antiga de outra aba sobrescreva esse resultado.
 
-Senhas usam scrypt com salt; tokens de sessão aleatórios são armazenados por hash e entregues em cookies HttpOnly/SameSite. As sessões expiram após 7 dias. A troca de senha invalida as sessões anteriores. Escritas exigem origem autorizada, os endpoints de autenticação/IA têm limitação de frequência e a auditoria é gerada no servidor, sem ser substituída por importações.
+Senhas usam scrypt com salt; tokens de sessão aleatórios são armazenados por hash e entregues em cookies HttpOnly/SameSite. As sessões expiram após 7 dias. A troca de senha invalida as sessões anteriores. Cada sessão fica vinculada à versão da senha verificada. Operações autenticadas exigem o cabeçalho `X-Nala-User` com o ID obtido em `GET /api/auth/me`. A API verifica a coincidência com a sessão antes de acessar dados. Escritas exigem origem autorizada, os endpoints de autenticação/IA têm limitação de frequência e a auditoria é gerada no servidor, sem ser substituída por importações.
 
 Esta é uma primeira versão full stack para execução local, não uma implantação pública de produção. Ainda não há recuperação de senha por e-mail, verificação de endereço, MFA, liquidação parcial, integração bancária, cotações automáticas, multiusuários por workspace ou execução autônoma de planos pela IA. Para publicar, prepare HTTPS, domínio/origem, infraestrutura de segredos, backups operacionais e serviço de recuperação de conta.
 

@@ -1,3 +1,4 @@
+import { testFetch } from "./test-client.mjs";
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -12,7 +13,7 @@ async function request(
   cookie = "",
   body?: unknown,
 ) {
-  return fetch(base + path, {
+  return testFetch(base + path, {
     method,
     headers: {
       "Content-Type": "application/json",

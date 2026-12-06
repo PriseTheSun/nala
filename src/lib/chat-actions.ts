@@ -152,12 +152,16 @@ export const draftModules: Record<
   },
 };
 export const enabledDraftKinds = ["transaction", "goal", "recurrence"] as const;
-export const isDraftEnabled = (kind: DraftKind) =>
+export const isDraftEnabled = (kind: DraftKind): kind is (typeof enabledDraftKinds)[number] =>
   (enabledDraftKinds as readonly string[]).includes(kind);
 export const activeDraftModules = Object.fromEntries(enabledDraftKinds.map((kind) => [kind, {
   ...draftModules[kind],
   fields: draftModules[kind].fields.filter((field) => !["account", "card"].includes(field.type || "")),
 }])) as Record<(typeof enabledDraftKinds)[number], typeof draftModules.transaction>;
+
+export function reviewModule(kind: DraftKind) {
+  return isDraftEnabled(kind) ? activeDraftModules[kind] : draftModules[kind];
+}
 
 export const chatDraftSchema = z
   .object({
@@ -175,7 +179,7 @@ export const chatDraftSchema = z
   })
   .strict()
   .superRefine((draft, ctx) => {
-    const names = draftModules[draft.kind].fields.map((f) => f.name);
+    const names = reviewModule(draft.kind).fields.map((f) => f.name);
     const seen = new Set<string>();
     for (const field of draft.fields) {
       if (!names.includes(field.name) || seen.has(field.name))
@@ -221,7 +225,7 @@ export function createChatRecord(
     draft.fields.map((f) => [f.name, f.value?.trim() ?? ""]),
   );
   const record: Record<string, unknown> = { id, color: "#205D48" };
-  for (const field of draftModules[draft.kind].fields) {
+  for (const field of reviewModule(draft.kind).fields) {
     const value = fields[field.name];
     if (!value) {
       if (field.optional) continue;

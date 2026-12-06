@@ -51,7 +51,7 @@ export function MonthlyAnalysis() {
     };
   }, [month]);
   useEffect(() => {
-    if (open) void loadHistory(true);
+    if (open) void loadHistory();
   }, [open, month]);
 
   async function generate(retry = false) {
@@ -78,12 +78,11 @@ export function MonthlyAnalysis() {
     }
   }
 
-  async function loadHistory(autoGenerate = false, append = false) {
+  async function loadHistory(append = false) {
     if (historyRequest.current || request.current) return;
     const controller = new AbortController();
     historyRequest.current = controller;
     const atRequest = { month, signature };
-    let shouldGenerate = false;
     setReading(true); setError(null);
     try {
       const page = await api<MonthlyAnalysisHistory>(`/ai/monthly-analysis/${month}${append && nextCursor ? `?cursor=${nextCursor}` : ""}`, { signal: controller.signal });
@@ -92,7 +91,6 @@ export function MonthlyAnalysis() {
         setHistory((previous) => append ? [...previous, ...items.filter((entry) => !previous.some((old) => old.id === entry.id))] : items);
         if (!append) setSelectedId(items[0]?.id ?? "");
         setNextCursor(page.nextCursor);
-        shouldGenerate = !append && !items.length && autoGenerate && !!snapshot.transactionCount && !saving && current.current.signature === atRequest.signature;
       }
     } catch (error) {
       if (!controller.signal.aborted && current.current.month === atRequest.month)
@@ -100,7 +98,6 @@ export function MonthlyAnalysis() {
     } finally {
       if (historyRequest.current === controller) { historyRequest.current = null; setReading(false); }
     }
-    if (shouldGenerate) void generate();
   }
 
   return <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -125,13 +122,14 @@ export function MonthlyAnalysis() {
           </Dialog.Close>
         </header>
         <div className="analysis-drawer-body">
+          <p className="muted">Ao gerar uma análise, a OpenAI recebe totais e categorias do período, dados de metas e suas instruções pessoais. Consultar o histórico usa apenas os dados salvos.</p>
           {entries.length > 0 && <div className="monthly-analysis-history">
             <Field label="Análises salvas">
               <select value={analysis?.id ?? ""} onChange={(event) => setSelectedId(event.target.value)} disabled={loading || reading}>
                 {entries.map((entry, index) => <option key={entry.id} value={entry.id}>{analysisDate(entry.generatedAt)} · {entry.model}{index === 0 ? " · Mais recente" : ""}</option>)}
               </select>
             </Field>
-            {nextCursor && <Button variant="ghost" disabled={reading || loading} onClick={() => void loadHistory(false, true)}>Carregar análises anteriores</Button>}
+            {nextCursor && <Button variant="ghost" disabled={reading || loading} onClick={() => void loadHistory(true)}>Carregar análises anteriores</Button>}
           </div>}
           {(loading || reading) && <div className="monthly-analysis-state" role="status">
             <BotStatus state="thinking" size={28} />

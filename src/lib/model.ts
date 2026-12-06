@@ -12,6 +12,7 @@ const date = z
     const d = new Date(value + "T12:00:00");
     return !Number.isNaN(+d) && d.toISOString().slice(0, 10) === value;
   }, "Data inválida");
+export const maxTransactions = 50_000;
 export const transactionSchema = z.object({
   id,
   description: text,
@@ -79,7 +80,7 @@ export const stateSchema = z.object({
       }),
     )
     .max(100),
-  transactions: z.array(transactionSchema).max(50000),
+  transactions: z.array(transactionSchema).max(maxTransactions),
   recurrences: z
     .array(
       z.object({

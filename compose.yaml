@@ -7,8 +7,15 @@ services:
       - "127.0.0.1:5440:5432"
     environment:
       POSTGRES_USER: nala
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no .env}
       POSTGRES_DB: nala
+    # The operator administers this dedicated cluster through its local Docker socket.
+    # A fresh installation gets a random bootstrap password, never the sample value.
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        POSTGRES_PASSWORD="$$(head -c 48 /dev/urandom | base64)"
+        export POSTGRES_PASSWORD
+        exec docker-entrypoint.sh postgres
     volumes:
       - nala_postgres:/var/lib/postgresql/data
     healthcheck:

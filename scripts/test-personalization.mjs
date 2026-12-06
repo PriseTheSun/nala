@@ -1,3 +1,4 @@
+import { testFetch } from "./test-client.mjs";
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -7,7 +8,7 @@ const base = 'http://127.0.0.1:3010/api';
 let userId;
 let cookie;
 async function request(path, method = 'GET', body) {
-  return fetch(base + path, { method, headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5180', ...(cookie ? { Cookie: cookie } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  return testFetch(base + path, { method, headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5180', ...(cookie ? { Cookie: cookie } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
 }
 try {
   assert.equal((await request('/ai/models')).status, 401);

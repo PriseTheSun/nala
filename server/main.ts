@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import "./config";
+import { assertRuntimeRole } from "./database-role.mjs";
 import { NestFactory } from "@nestjs/core";
 import {
   BadRequestException,
@@ -38,7 +39,7 @@ import { parseBackup, type State } from "../src/lib/model";
 import { createSeed } from "../src/lib/seed";
 import { AIProviderError, completeWithOpenAI, redactSecrets } from "./openai";
 import { aiConfiguration } from "./config";
-import { personalInstructions } from "./ai-context";
+import { chatFinancialContext, personalInstructions } from "./ai-context";
 import { analysisSourceHash, generateAndSaveAnalysis, presentAnalysis, readAnalysisHistory } from "./monthly-analysis-history";
 import { monthlyAnalysisSnapshot } from "../src/lib/monthly-analysis";
 import { availableModels } from "./models";
@@ -61,12 +62,10 @@ import {
 import {
   currentMonth,
   monthSummary,
-  monthTransactions,
   movementProjection,
   totalBalance,
   categoryTotals,
-  expandRecurrences,
-  today,
+  expandRecurrences, RecurrenceLimitError,
 } from "../src/lib/finance";
 
 const db = new PrismaClient();
@@ -119,26 +118,31 @@ function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
     );
   return result.data;
 }
-async function userFrom(req: Request) {
+async function userFrom(req: Request, discover = false) {
   const token = req.cookies?.[cookie];
   if (!token || typeof token !== "string")
-    throw new UnauthorizedException("Entre na sua conta para continuar.");
+    throw new UnauthorizedException({ code: "SESSION_EXPIRED", message: "Entre na sua conta para continuar." });
   const session = await db.session.findUnique({
     where: { tokenHash: digest(token) },
     include: { user: true },
   });
-  if (!session || session.expiresAt < new Date())
-    throw new UnauthorizedException("Sua sessão expirou. Entre novamente.");
+  if (!session || session.expiresAt <= new Date() || session.credentialVersion !== session.user.credentialVersion)
+    throw new UnauthorizedException({ code: "SESSION_EXPIRED", message: "Sua sessão expirou. Entre novamente." });
+  if (!discover && req.get("X-Nala-User") !== session.userId)
+    throw new HttpException("A conta desta aba mudou. Reabra a sessão.", 412);
   return session.user;
 }
-async function startSession(userId: string, res: Response) {
+async function issueSession(tx: Prisma.TransactionClient, user: { id: string; credentialVersion: number }) {
+  const current = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "User" WHERE id = ${user.id}
+    AND "credentialVersion" = ${user.credentialVersion} FOR SHARE`;
+  if (!current.length) throw new UnauthorizedException("As credenciais mudaram. Entre novamente.");
   const token = randomBytes(32).toString("hex");
   const expires = new Date(Date.now() + 7 * 86400000);
-  await db.session.create({
-    data: { tokenHash: digest(token), userId, expiresAt: expires },
+  await tx.session.create({
+    data: { tokenHash: digest(token), userId: user.id, credentialVersion: user.credentialVersion, expiresAt: expires },
   });
-  await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
-  res.cookie(cookie, token, { ...cookieOptions, expires });
+  await tx.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+  return { token, expires };
 }
 const publicUser = (user: { id: string; email: string; name: string }) => ({
   id: user.id,
@@ -170,7 +174,7 @@ class ApiController {
     return { status: "ok", database: "postgresql" };
   }
   @Get("auth/me") async me(@Req() req: Request) {
-    return publicUser(await userFrom(req));
+    return publicUser(await userFrom(req, true));
   }
   @Post("auth/register") async register(
     @Body() body: unknown,
@@ -179,6 +183,7 @@ class ApiController {
     const input = parsed(
       credentials.extend({
         name: z.string().trim().min(2).max(80),
+        invite: z.string().regex(/^[0-9a-f]{64}$/, "Convite inválido ou expirado."),
       }),
       body,
     );
@@ -186,30 +191,38 @@ class ApiController {
     data.profile.name = input.name;
     data.audit = [];
     try {
-      const user = await db.user.create({
-        data: {
-          email: input.email,
-          name: input.name,
-          passwordHash: await hashPassword(input.password),
-          finance: {
-            create: { data: data as unknown as Prisma.InputJsonValue },
-          },
-          audit: {
-            create: {
-              action: "Conta criada",
-              detail: "Ambiente financeiro vazio criado.",
+      const passwordHash = await hashPassword(input.password);
+      const { user, session } = await db.$transaction(async (tx) => {
+        const consumed = await tx.registrationInvite.deleteMany({
+          where: { tokenHash: digest(input.invite), email: input.email, expiresAt: { gt: new Date() } },
+        });
+        if (!consumed.count) throw new BadRequestException("Convite inválido ou expirado.");
+        const created = await tx.user.create({
+          data: {
+            email: input.email,
+            name: input.name,
+            passwordHash,
+            finance: {
+              create: { data: data as unknown as Prisma.InputJsonValue },
+            },
+            audit: {
+              create: {
+                action: "Conta criada",
+                detail: "Ambiente financeiro vazio criado.",
+              },
             },
           },
-        },
+        });
+        return { user: created, session: await issueSession(tx, created) };
       });
-      await startSession(user.id, res);
+      res.cookie(cookie, session.token, { ...cookieOptions, expires: session.expires });
       return publicUser(user);
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === "P2002"
       )
-        throw new ConflictException("Este e-mail já possui uma conta.");
+        throw new BadRequestException("Convite inválido ou expirado.");
       throw error;
     }
   }
@@ -226,7 +239,8 @@ class ApiController {
     );
     if (!user || !valid)
       throw new UnauthorizedException("E-mail ou senha incorretos.");
-    await startSession(user.id, res);
+    const session = await db.$transaction((tx) => issueSession(tx, user));
+    res.cookie(cookie, session.token, { ...cookieOptions, expires: session.expires });
     return publicUser(user);
   }
   @Post("auth/logout") @HttpCode(200) async logout(
@@ -234,8 +248,12 @@ class ApiController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const token = req.cookies?.[cookie];
-    if (typeof token === "string")
+    if (typeof token === "string") {
+      const existing = await db.session.findUnique({ where: { tokenHash: digest(token) } });
+      if (existing && req.get("X-Nala-User") !== existing.userId)
+        throw new HttpException("A conta desta aba mudou. Reabra a sessão.", 412);
       await db.session.deleteMany({ where: { tokenHash: digest(token) } });
+    }
     res.clearCookie(cookie, cookieOptions);
     return { ok: true };
   }
@@ -254,21 +272,18 @@ class ApiController {
     );
     if (!(await checkPassword(input.current, user.passwordHash)))
       throw new UnauthorizedException("Senha atual incorreta.");
-    await db.$transaction([
-      db.user.update({
-        where: { id: user.id },
-        data: { passwordHash: await hashPassword(input.password) },
-      }),
-      db.session.deleteMany({ where: { userId: user.id } }),
-      db.auditLog.create({
-        data: {
-          userId: user.id,
-          action: "Senha alterada",
-          detail: "Sessões anteriores encerradas.",
-        },
-      }),
-    ]);
-    await startSession(user.id, res);
+    const passwordHash = await hashPassword(input.password);
+    const session = await db.$transaction(async (tx) => {
+      const changed = await tx.user.updateMany({
+        where: { id: user.id, credentialVersion: user.credentialVersion },
+        data: { passwordHash, credentialVersion: { increment: 1 } },
+      });
+      if (!changed.count) throw new UnauthorizedException("As credenciais mudaram. Entre novamente.");
+      await tx.session.deleteMany({ where: { userId: user.id } });
+      await tx.auditLog.create({ data: { userId: user.id, action: "Senha alterada", detail: "Sessões anteriores encerradas." } });
+      return issueSession(tx, { id: user.id, credentialVersion: user.credentialVersion + 1 });
+    });
+    res.cookie(cookie, session.token, { ...cookieOptions, expires: session.expires });
     return { ok: true };
   }
   @Get("state") async state(
@@ -283,14 +298,24 @@ class ApiController {
       orderBy: { createdAt: "desc" },
       take: 1000,
     });
-    const data = expandRecurrences(parseBackup(record.data));
+    let stored: State;
+    try { stored = parseBackup(record.data); }
+    catch {
+      throw new HttpException({ code: "STATE_RECOVERY", message: "A base salva precisa de revisão. Baixe uma cópia para ajustar e restaurar seus dados." }, 422);
+    }
+    let data: State;
+    try { data = expandRecurrences(stored); }
+    catch (error) {
+      if (error instanceof RecurrenceLimitError) throw new HttpException({ code: "RECURRENCE_LIMIT", message: error.message }, 422);
+      throw error;
+    }
     // Assign existing accounts a single persistent avatar without overwriting a
     // concurrent save. Old JSON backups receive the new settings through parsing.
     if (!(record.data as unknown as State).profile.avatar || !(record.data as unknown as State).ai?.monthlyAnalysisGuardrailVersion) {
       const migrated = await db.financeState.updateMany({
         where: { userId: user.id, revision: record.revision },
         data: {
-          data: data as unknown as Prisma.InputJsonValue,
+          data: stored as unknown as Prisma.InputJsonValue,
           revision: { increment: 1 },
         },
       });
@@ -304,6 +329,10 @@ class ApiController {
       detail: a.detail,
     }));
     return { data, revision: record.revision };
+  }
+  @Get("state/backup") async storedBackup(@Req() req: Request) {
+    const user = await userFrom(req);
+    return db.financeState.findUniqueOrThrow({ where: { userId: user.id }, select: { data: true, revision: true } });
   }
   @Put("state") async save(@Req() req: Request, @Body() body: unknown) {
     const user = await userFrom(req);
@@ -319,7 +348,10 @@ class ApiController {
     let data: State;
     try {
       data = parseBackup(input.data);
-    } catch {
+      data.audit = [];
+      expandRecurrences(data);
+    } catch (error) {
+      if (error instanceof RecurrenceLimitError) throw new BadRequestException(error.message);
       throw new BadRequestException(
         "Dados financeiros inválidos. Verifique datas, valores e vínculos entre contas.",
       );
@@ -500,6 +532,7 @@ class ApiController {
       z
         .object({
           message: z.string().trim().min(1).max(2000),
+          includeFinancialDetails: z.boolean().default(false),
           month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
           promptId: z.string().max(100).optional(),
           conversationId: z.string().uuid().optional(),
@@ -557,21 +590,7 @@ class ApiController {
             take: contextTurnLimit,
           })
         : [];
-      const snapshot = {
-        today: today(),
-        month: input.month,
-        recordedIncomeExpenseCount: monthTransactions(data, input.month).filter(
-          (t) => t.kind === "income" || t.kind === "expense",
-        ).length,
-        ...monthSummary(data, input.month),
-        categories: categoryTotals(data, input.month),
-        currency: "BRL",
-        unit: "centavos",
-        forecast: movementProjection(data, input.month, 3),
-        goals: data.goals,
-        recurrences: data.recurrences,
-        recentTransactions: monthTransactions(data, input.month).slice(-60),
-      };
+      const snapshot = chatFinancialContext(data, input.month, input.includeFinancialDetails);
       const latest = history[0];
       const edit =
         (
@@ -718,7 +737,7 @@ async function bootstrap() {
     next();
   });
   app.use(
-    "/api/auth",
+    ["/api/auth/register", "/api/auth/login", "/api/auth/password"],
     rateLimit({
       windowMs: 15 * 60 * 1000,
       limit: 50,
@@ -738,6 +757,7 @@ async function bootstrap() {
     }),
   );
   await db.$connect();
+  await assertRuntimeRole(db);
   app.enableShutdownHooks();
   await app.listen(Number(process.env.PORT || 3010), "127.0.0.1");
   console.log("Nala API disponível em http://127.0.0.1:3010/api/health");

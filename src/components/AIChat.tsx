@@ -100,6 +100,7 @@ export function AIChat() {
   const [conversation, setConversation] = useState<Detail | null>(null);
   const [status, setStatus] = useState<AIStatus | null>(null);
   const [draft, setDraft] = useState("");
+  const [includeDetails, setIncludeDetails] = useState(false);
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -314,6 +315,8 @@ export function AIChat() {
     }
   }
 
+  useEffect(() => { setIncludeDetails(false); }, [selected]);
+
   async function send(text = draft, retry?: Turn) {
     if (
       !text.trim() ||
@@ -324,6 +327,8 @@ export function AIChat() {
     )
       return;
     inFlight.current = true;
+    const includeFinancialDetails = includeDetails;
+    setIncludeDetails(false);
     setSending(true);
     setError("");
     let id = selected;
@@ -363,6 +368,7 @@ export function AIChat() {
         signal: AbortSignal.timeout(65000),
         body: JSON.stringify({
           message: turn.question,
+          includeFinancialDetails,
           month: turn.month,
           conversationId: id,
           requestId,
@@ -621,7 +627,7 @@ export function AIChat() {
                 <SuggestionTags
                   items={suggestions}
                   disabled={busy || !status?.configured}
-                  onSelect={(text) => void send(text)}
+                  onSelect={(text) => { setDraft(text); composer.current?.focus(); }}
                 />
               </div>
             </div>
@@ -731,7 +737,7 @@ export function AIChat() {
               <SuggestionTags
                 items={suggestions}
                 disabled={busy || loading || !status?.configured}
-                onSelect={(text) => void send(text)}
+                onSelect={(text) => { setDraft(text); composer.current?.focus(); }}
               />
             </div>
           )}
@@ -767,6 +773,11 @@ export function AIChat() {
               void send();
             }}
           >
+            <label className="chat-sharing-choice">
+              <input type="checkbox" checked={includeDetails} disabled={busy || sending}
+                onChange={(event) => setIncludeDetails(event.target.checked)} />
+              Incluir metas, recorrências e até 60 lançamentos nesta mensagem
+            </label>
             <textarea
               ref={composer}
               aria-label="Mensagem para a Nala"
@@ -800,7 +811,7 @@ export function AIChat() {
             </div>
           </form>
           <div className="chat-footnote">
-            <p>A Nala pode cometer erros. Confira as informações.</p>
+            <p>A OpenAI recebe sua mensagem, histórico recente, instruções pessoais e totais financeiros.</p>
             <details className="chat-info">
               <summary>
                 <ShieldCheck size={13} />
@@ -808,9 +819,9 @@ export function AIChat() {
               </summary>
               <div className="chat-info-content">
                 <p>
-                  As mensagens e um resumo financeiro são enviados à OpenAI para
-                  responder. Seu histórico fica salvo na sua conta; a Nala
-                  considera as últimas 20 trocas.
+                  O contexto inclui até 20 trocas anteriores e os rascunhos da conversa.
+                  Ao marcar a opção acima, a próxima mensagem também inclui descrições, datas,
+                  valores e categorias de lançamentos, metas e recorrências.
                 </p>
                 <p>
                   Período de referência: <strong>{monthLabel(month)}</strong>.{" "}

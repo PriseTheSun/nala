@@ -2,6 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
+  // The web app uses relative API URLs. Its build has no need for the server's .env.
+  envDir: false,
   plugins: [react(), tailwindcss()],
   server: {
     port: 5180,

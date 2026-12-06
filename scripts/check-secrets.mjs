@@ -42,6 +42,8 @@ export function checkSecrets(root) {
     .map((value) => value?.trim())
     .filter(Boolean);
   const secretPattern = /\bsk-[A-Za-z0-9_-]{20,}\b/;
+  const bundleDir = path.join(root, "dist") + path.sep;
+  const sourceDirectory = path.resolve(root).split(path.sep).join("/") + "/src/";
   function scan(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       if (["node_modules", ".git"].includes(entry.name) || entry.isSymbolicLink())
@@ -51,6 +53,8 @@ export function checkSecrets(root) {
       if (entry.isDirectory()) scan(absolute);
       else if (entry.isFile()) {
         const content = fs.readFileSync(absolute);
+        if (absolute.startsWith(bundleDir) && content.includes(Buffer.from(sourceDirectory)))
+          failures.push(`Caminho local do código no pacote web: ${path.relative(root, absolute)}`);
         if (
           secretPattern.test(content.toString("utf8")) ||
           knownSecrets.some((secret) => content.includes(Buffer.from(secret)))

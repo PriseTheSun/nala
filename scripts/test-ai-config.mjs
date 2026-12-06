@@ -1,3 +1,4 @@
+import { testFetch } from "./test-client.mjs";
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -9,20 +10,17 @@ const reservation = createServer();
 await new Promise((resolve) => reservation.listen(0, "127.0.0.1", resolve));
 const port = reservation.address().port;
 await new Promise((resolve) => reservation.close(resolve));
+const { NALA_TEST_OPERATOR_URL: _operator, ...apiEnvironment } = process.env;
 const child = spawn(
   process.execPath,
-  [
-    "node_modules/tsx/dist/cli.mjs",
-    "--tsconfig",
-    "server/tsconfig.json",
-    "server/main.ts",
-  ],
+  ["--import", "tsx/esm", "server/main.ts"],
   {
     detached: true,
     stdio: "ignore",
     env: {
-      ...process.env,
+      ...apiEnvironment,
       NODE_ENV: "production",
+      TSX_TSCONFIG_PATH: "server/tsconfig.json",
       PORT: String(port),
       OPENAI_API_KEY: "",
     },
@@ -35,7 +33,7 @@ try {
   let ready = false;
   for (let attempt = 0; attempt < 60; attempt++) {
     if (child.exitCode !== null) throw new Error("A API isolada não iniciou.");
-    ready = await fetch(base + "/health")
+    ready = await testFetch(base + "/health")
       .then((r) => r.ok)
       .catch(() => false);
     if (ready) break;
@@ -46,7 +44,7 @@ try {
     "Content-Type": "application/json",
     Origin: "http://localhost:5180",
   };
-  const signup = await fetch(base + "/auth/register", {
+  const signup = await testFetch(base + "/auth/register", {
     method: "POST",
     headers,
     body: JSON.stringify({
@@ -58,10 +56,10 @@ try {
   assert.equal(signup.status, 201);
   userId = (await signup.json()).id;
   headers.Cookie = signup.headers.get("set-cookie").split(";")[0];
-  const status = await (await fetch(base + "/ai/status", { headers })).json();
+  const status = await (await testFetch(base + "/ai/status", { headers })).json();
   assert.equal(status.configured, false);
   assert.equal(status.connected, false);
-  const response = await fetch(base + "/ai/chat", {
+  const response = await testFetch(base + "/ai/chat", {
     method: "POST",
     headers,
     body: JSON.stringify({ message: "Olá", month: "2026-11" }),

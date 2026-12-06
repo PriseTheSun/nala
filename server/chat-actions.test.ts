@@ -156,7 +156,6 @@ describe("Rascunhos colaborativos do chat", () => {
       amount: "15050",
       date: "2099-01-01",
       category: "Mercado",
-      accountId: card.accountId,
       status: "paid",
     };
     expect(() =>
@@ -184,7 +183,7 @@ describe("Rascunhos colaborativos do chat", () => {
         }),
         "paid-card-qa",
       ),
-    ).toThrow("fatura paga");
+    ).toThrow("Campo inválido");
   });
   it("cria os demais tipos de registro nos módulos correspondentes", () => {
     const state = createSeed();
@@ -195,7 +194,6 @@ describe("Rascunhos colaborativos do chat", () => {
       amount: "15050",
       date: "2026-12-01",
       category: "Mercado QA",
-      accountId,
       status: "planned",
     };
     expect(
@@ -251,7 +249,6 @@ describe("Rascunhos colaborativos do chat", () => {
           amount: "9990",
           firstDate: "2026-12-01",
           category: "Serviços",
-          accountId,
         }),
         "recurrence-qa",
       ).recurrences.at(-1)?.amount,
@@ -273,4 +270,17 @@ describe("Rascunhos colaborativos do chat", () => {
     expect(messages[1].content).toContain("new-goal");
     expect(messages[1].content).toContain("applied");
   });
+});
+
+it("mantém vínculos históricos fora dos novos rascunhos e da edição reaberta", async () => {
+  const { draftFromInputs } = await import("../src/components/ChatDraftForm");
+  const { chatDraftSchema } = await import("../src/lib/chat-actions");
+  for (const kind of ["transaction","recurrence"] as const) {
+    const historical = draft(kind, { accountId: "conta-antiga", cardId: "cartao-antigo" });
+    const cleaned = draftFromInputs(historical, Object.fromEntries(historical.fields.map(f => [f.name, f.value || ""])));
+    expect(cleaned.fields.map(f => f.name)).not.toContain("accountId");
+    expect(cleaned.fields.map(f => f.name)).not.toContain("cardId");
+    expect(chatDraftSchema.safeParse(cleaned).success).toBe(true);
+    expect(chatDraftSchema.safeParse(historical).success).toBe(false);
+  }
 });

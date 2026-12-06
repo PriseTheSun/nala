@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createSeed } from "../src/lib/seed";
 import { parseBackup } from "../src/lib/model";
-import { personalInstructions } from "./ai-context";
+import { chatFinancialContext, personalInstructions } from "./ai-context";
 import { randomAvatar, suggestedAvatarGroup } from "../src/lib/avatars";
 
 describe("Preferências da Nala", () => {
@@ -47,4 +47,20 @@ describe("Preferências da Nala", () => {
     expect(randomAvatar("Érika", () => 0)).toBe("female-01");
     expect(randomAvatar("Erik", () => 0.99)).toBe("male-10");
   });
+});
+
+it("só inclui os detalhes financeiros permitidos quando selecionados para a mensagem", () => {
+  const state = createSeed();
+  const sample = state.transactions.find(t => t.status !== "canceled")!;
+  const month = sample.date.slice(0, 7);
+  const totals = chatFinancialContext(state, month);
+  for (const key of ["goals", "categories", "recentTransactions", "recurrences"])
+    expect(totals).not.toHaveProperty(key);
+  const withDetails = chatFinancialContext(state, month, true);
+  expect(withDetails).toHaveProperty("recentTransactions");
+  if (!("recentTransactions" in withDetails)) throw new Error("Faltam lançamentos");
+  expect(withDetails.recentTransactions.map(t => t.description)).toContain(sample.description);
+  expect(Object.keys(withDetails.recentTransactions[0]).sort()).toEqual(["amount","category","date","description","kind","status"]);
+  expect(withDetails.goals.every(g => !("contributions" in g) && !("id" in g))).toBe(true);
+  expect(chatFinancialContext(state, month)).toEqual(totals);
 });

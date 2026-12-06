@@ -2,8 +2,7 @@ import { useId, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Check, FilePenLine } from "lucide-react";
 import {
-  draftModules,
-  activeDraftModules,
+  reviewModule,
   isDraftEnabled,
   type ChatDraft,
   type ChatInteraction,
@@ -18,7 +17,7 @@ export function draftFromInputs(
 ): ChatDraft {
   return {
     kind: draft.kind,
-    fields: draftModules[draft.kind].fields.map((field) => {
+    fields: reviewModule(draft.kind).fields.map((field) => {
       const value = values[field.name]?.trim() || null;
       return { name: field.name, value };
     }),
@@ -44,11 +43,11 @@ export function ChatDraftForm({
 }) {
   const { state, saveChatDraft } = useStore();
   const { draft, applied } = interaction;
-  const module = activeDraftModules[draft.kind as keyof typeof activeDraftModules] ?? draftModules[draft.kind];
+  const module = reviewModule(draft.kind);
   const heading = useId();
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
-      draft.fields.map((field) => [
+      draft.fields.filter((field) => module.fields.some((visible) => visible.name === field.name)).map((field) => [
         field.name,
         field.value || "",
       ]),

@@ -1,4 +1,4 @@
-import { type State, type Transaction, uid } from "./model";
+import { type State, type Transaction, uid, maxTransactions } from "./model";
 
 export const today = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(
@@ -233,33 +233,49 @@ export function createInstallments(
     installments: count > 1 ? count : undefined,
   }));
 }
+export class RecurrenceLimitError extends Error {
+  constructor() { super("As recorrências ultrapassam o limite de lançamentos ou de tamanho do período. Revise as datas iniciais e as regras."); }
+}
+const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+const encodedLength = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+
 export function expandRecurrences(
   state: State,
   throughMonth = shiftMonth(currentMonth(), 12),
 ): State {
-  const added: Transaction[] = [];
-  const existing = new Set(
-    state.transactions
-      .filter((t) => t.recurrenceId)
-      .map((t) => `${t.recurrenceId}:${t.date}`),
-  );
-  for (const recurrence of state.recurrences) {
-    for (let i = 0; i < 1200; i++) {
-      const date = addMonths(recurrence.firstDate, i);
-      if (date.slice(0, 7) > throughMonth) break;
-      if (!existing.has(`${recurrence.id}:${date}`))
-        added.push({
-          ...recurrence,
-          id: uid(),
-          date,
-          recurrenceId: recurrence.id,
-          status: "planned",
-        });
+  if (!state.recurrences.length) return state;
+  const last = monthIndex(throughMonth);
+  const counts = state.recurrences.map(rule =>
+    Math.max(0, Math.min(1200, last - monthIndex(addMonths(rule.firstDate, 0)) + 1)));
+  if (sum(counts, n => n) > maxTransactions) throw new RecurrenceLimitError();
+
+  const existing = new Set(state.transactions.filter(t => t.recurrenceId)
+    .map(t => JSON.stringify([t.recurrenceId, t.date])));
+  const pending: { rule: State["recurrences"][number]; dates: string[] }[] = [];
+  let count = state.transactions.length;
+  let extraBytes = 0;
+  for (const [index, rule] of state.recurrences.entries()) {
+    const dates: string[] = [];
+    for (let offset = 0; offset < counts[index]; offset++) {
+      const date = addMonths(rule.firstDate, offset);
+      if (!existing.has(JSON.stringify([rule.id, date]))) dates.push(date);
     }
+    if (!dates.length) continue;
+    count += dates.length;
+    if (count > maxTransactions) throw new RecurrenceLimitError();
+    const sample = { ...rule, id: "0".repeat(36), date: dates[0], recurrenceId: rule.id, status: "planned" };
+    extraBytes += dates.length * (encodedLength(sample) + 1);
+    pending.push({ rule, dates });
   }
-  return added.length
-    ? { ...state, transactions: [...state.transactions, ...added] }
-    : state;
+  if (!pending.length) return state;
+  // Keep the expanded financial document within the API's body budget on the next save.
+  if (encodedLength({ ...state, audit: [] }) + extraBytes > 8 * 1024 * 1024 - 8192)
+    throw new RecurrenceLimitError();
+  const transactions = [...state.transactions];
+  for (const { rule, dates } of pending) {
+    for (const date of dates) transactions.push({ ...rule, id: uid(), date, recurrenceId: rule.id, status: "planned" });
+  }
+  return { ...state, transactions };
 }
 export function projection(state: State, startMonth: string, count: number) {
   // Reconstruct from opening balances. Card charges affect cash on the due date;

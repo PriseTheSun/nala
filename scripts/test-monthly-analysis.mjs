@@ -1,3 +1,4 @@
+import { testFetch } from "./test-client.mjs";
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -5,7 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { generateAndSaveAnalysis } from "../server/monthly-analysis-history.ts";
 const db = new PrismaClient(), ids = [];
 const request = (path, method = "GET", body, cookie, origin = "http://localhost:5180") =>
-  fetch(`http://127.0.0.1:3010/api${path}`, { method,
+  testFetch(`http://127.0.0.1:3010/api${path}`, { method,
     headers: { "Content-Type": "application/json", Origin: origin, ...(cookie ? { Cookie: cookie } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
