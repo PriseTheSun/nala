@@ -1,0 +1,99 @@
+name: nala-production
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nala
+      POSTGRES_DB: nala
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        POSTGRES_PASSWORD="$$(head -c 48 /dev/urandom | base64)"
+        export POSTGRES_PASSWORD
+        exec docker-entrypoint.sh postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nala -d nala"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+  api:
+    image: nala-api:${NALA_REVISION:?Informe NALA_REVISION}
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3010"
+      TRUST_PROXY_HOPS: "1"
+      APP_ORIGIN: https://${NALA_DOMAIN:?Informe NALA_DOMAIN}
+      DATABASE_URL: ${DATABASE_URL:?Configure DATABASE_URL na VPS}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+    networks: [web, database]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3010/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 12
+    logging: *logging
+  web:
+    image: nala-web:${NALA_REVISION:?Informe NALA_REVISION}
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      NALA_DOMAIN: ${NALA_DOMAIN:?Informe NALA_DOMAIN}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [web]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging: *logging
+  ops:
+    image: nala-api:${NALA_REVISION:?Informe NALA_REVISION}
+    profiles: [ops]
+    environment:
+      NODE_ENV: production
+    networks: [database]
+    logging: *logging
+networks:
+  web:
+  database:
+    internal: true
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

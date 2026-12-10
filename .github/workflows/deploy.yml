@@ -1,0 +1,57 @@
+name: Testar e publicar Nala
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nala-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+        env:
+          DATABASE_URL: postgresql://unused:unused@127.0.0.1:5432/nala
+      - run: npm test
+      - run: npm run build
+      - run: npm run security:check
+      - run: python3 -m py_compile deploy/vps.py
+      - run: bash -n deploy/ssh-command.sh && bash -n deploy/bootstrap.sh
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: https://nala.logichouse.io
+    steps:
+      - name: Publicar o commit verificado
+        env:
+          DEPLOY_KEY: ${{ secrets.NALA_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.NALA_SSH_KNOWN_HOSTS }}
+          VPS_HOST: ${{ vars.NALA_VPS_HOST }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_KEY:?Configure NALA_DEPLOY_SSH_KEY}"
+          : "${KNOWN_HOSTS:?Configure NALA_SSH_KNOWN_HOSTS}"
+          : "${VPS_HOST:?Configure NALA_VPS_HOST}"
+          install -d -m 700 "$HOME/.ssh"
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/nala_deploy"
+          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          trap 'rm -f "$HOME/.ssh/nala_deploy"' EXIT
+          ssh -i "$HOME/.ssh/nala_deploy" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=40 "nala-deploy@$VPS_HOST" "deploy $REVISION"

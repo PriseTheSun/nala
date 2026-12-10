@@ -2,6 +2,8 @@ import "reflect-metadata";
 import "./config";
 import { assertRuntimeRole } from "./database-role.mjs";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { httpConfiguration } from "./http-config";
 import {
   BadRequestException,
   Body,
@@ -715,14 +717,13 @@ class ApiController {
 class AppModule {}
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  const http = httpConfiguration();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  app.set("trust proxy", http.proxyHops);
   app.use(helmet());
   app.use(express.json({ limit: "8mb" }));
   app.use(cookieParser());
-  const allowedOrigins = new Set([
-    process.env.APP_ORIGIN || "http://localhost:5180",
-    "http://127.0.0.1:5180",
-  ]);
+  const allowedOrigins = http.allowedOrigins;
   app.use((req: Request, res: Response, next: () => void) => {
     if (
       !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
@@ -759,8 +760,8 @@ async function bootstrap() {
   await db.$connect();
   await assertRuntimeRole(db);
   app.enableShutdownHooks();
-  await app.listen(Number(process.env.PORT || 3010), "127.0.0.1");
-  console.log("Nala API disponível em http://127.0.0.1:3010/api/health");
+  await app.listen(http.port, http.host);
+  console.log(`Nala API disponível em http://${http.host}:${http.port}/api/health`);
 }
 bootstrap().catch((error) => {
   console.error(

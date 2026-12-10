@@ -1,5 +1,7 @@
 # Nala — Inteligência em controle financeiro
 
+Publicação na VPS e deploy automático pelo GitHub: [guia de operação](deploy/README.md).
+
 Aplicação local com React 19 + TypeScript, componentes Radix no estilo Shadcn/UI, Tailwind, Montserrat, Lucide e Recharts. API NestJS, autenticação por sessão e PostgreSQL com Prisma.
 
 ## Executar
