@@ -45,7 +45,19 @@ Sem credencial ou remetente, o pedido de confirmação retorna HTTP 503 e nunca 
 
 O limite inicial global é 90 tentativas de envio por janela de 24 horas, conservador para o plano gratuito; tentativas com falha também contam. Há limites por endereço e IP. O contador por IP reside na instância; os demais ficam no PostgreSQL. Ao escalar o tráfego, revise tanto esses limites quanto a cota contratada antes de alterá-los. Registros expirados são removidos no próximo pedido de envio aceito; backups do banco podem conservar os hashes até a sua própria expiração/retenção.
 
-Para configurar a chave de IA, edite `OPENAI_API_KEY` diretamente no arquivo protegido `/opt/nala/shared/runtime.env` dentro da VPS. Não a passe como argumento de comando. Publique novamente pela ação manual **Run workflow** no GitHub para recriar a API com o valor atualizado. Deixar a chave vazia mantém as funções financeiras e faz a IA informar que não está configurada.
+## Segredo de IA na VPS
+
+A chave OpenAI fica em `/opt/nala/shared/secrets/openai/api_key`, fora das versões e do `runtime.env`. O arquivo é `root:1000` com permissão `440`; os diretórios pais restringem acesso no host. Somente a API recebe a pasta por montagem somente para leitura em `/run/secrets/nala-openai`. O container recebe apenas `OPENAI_API_KEY_FILE`, portanto `docker inspect` não contém o valor da chave de IA. O frontend, o PostgreSQL e o container de manutenção não recebem essa montagem.
+
+Para configurar ou substituir a chave, conecte à VPS como administrador e execute:
+
+```bash
+python3 /opt/nala/current/deploy/store-ai-key.py
+```
+
+A entrada é oculta. Não passe a chave como argumento nem pelo chat. O script grava atomicamente e remove a cópia antiga do `runtime.env`. A API relê o arquivo na próxima solicitação, sem reinício. Arquivo ausente, inválido, público ou gravável pelo grupo deixa a IA indisponível; não há fallback para uma chave antiga do ambiente. Em uma instalação nova, o provisionamento cria um arquivo vazio para manter a IA opcional.
+
+Este é armazenamento local protegido, não um cofre externo com KMS, auditoria e rotação automática. Administradores root/Docker e a própria API precisam conseguir ler o segredo. Após uma troca, revogue a chave anterior no provedor. Chaves já compartilhadas em chat também precisam ser revogadas, mesmo se a conversa for apagada.
 
 ## Configuração do GitHub
 

@@ -64,8 +64,25 @@ def setup():
     if not ENV_FILE.exists():
         password = secrets.token_hex(32)
         with ENV_FILE.open("x") as output:
-            output.write(f"NALA_DOMAIN={DOMAIN}\nDATABASE_URL=postgresql://nala_app:{password}@postgres:5432/nala?schema=public\nOPENAI_API_KEY=\nOPENAI_MODEL=gpt-4.1-mini\n")
+            output.write(f"NALA_DOMAIN={DOMAIN}\nDATABASE_URL=postgresql://nala_app:{password}@postgres:5432/nala?schema=public\nOPENAI_MODEL=gpt-4.1-mini\n")
         ENV_FILE.chmod(0o600)
+    # An empty, protected mount keeps AI optional on a fresh deployment.
+    secrets_directory = BASE / "shared/secrets"
+    secrets_directory.mkdir(mode=0o700, exist_ok=True)
+    if secrets_directory.is_symlink():
+        raise RuntimeError("Diretório de segredos inválido.")
+    ai_directory = secrets_directory / "openai"
+    ai_directory.mkdir(mode=0o750, exist_ok=True)
+    if ai_directory.is_symlink():
+        raise RuntimeError("Diretório de segredos inválido.")
+    os.chown(ai_directory, 0, 1000)
+    ai_directory.chmod(0o750)
+    key_file = ai_directory / "api_key"
+    if not key_file.exists():
+        with key_file.open("x"):
+            pass
+        os.chown(key_file, 0, 1000)
+        key_file.chmod(0o440)
 
 
 def current_release():

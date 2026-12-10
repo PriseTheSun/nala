@@ -41,7 +41,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run security:check
-      - run: python3 -m py_compile deploy/vps.py
+      - run: python3 -m py_compile deploy/vps.py deploy/store-ai-key.py
       - run: bash -n deploy/ssh-command.sh && bash -n deploy/bootstrap.sh
   deploy:
     needs: verify
