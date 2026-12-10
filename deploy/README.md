@@ -28,7 +28,22 @@ python3 /opt/nala/manager.py status
 python3 /opt/nala/manager.py backup
 ```
 
-O cadastro é aberto, sem necessidade de convite. Use **Comece por aqui** na tela de acesso e informe nome, e-mail, senha de pelo menos 10 caracteres e confirmação da senha. Nenhum e-mail é enviado e nenhuma caixa postal é criada. Toda nova conta começa sem dados financeiros. A aplicação ainda não possui recuperação de senha por e-mail.
+O cadastro exige confirmação prévia por e-mail: **Comece por aqui** → informar e-mail → abrir a mensagem → **Confirmar e-mail e continuar** → preencher nome e senha. Toda nova conta começa sem dados financeiros. A aplicação ainda não possui recuperação de senha por e-mail.
+
+## Confirmação de e-mail
+
+O envio usa a API HTTPS do Resend. Não é necessário instalar SMTP na VPS nem contratar uma caixa postal. Antes de publicar esta versão:
+
+1. Crie a conta do Resend e adicione o domínio de envio `nala.logichouse.io` (região São Paulo, se disponível na conta).
+2. Adicione **somente os registros DNS retornados pelo Resend** para esse subdomínio e aguarde a verificação. Preserve o registro A de `nala`, os registros Reach e o SPF/DMARC da raiz. Não crie um segundo SPF no mesmo nome.
+3. Desative **open tracking** e **click tracking** nesse domínio: links de confirmação não devem ser rastreados ou reescritos. Configure TLS obrigatório (`enforced`).
+4. Gere uma chave com permissão **Sending access**, restrita ao domínio de envio. A aplicação não precisa de permissão para administrar domínios, contatos ou a conta.
+5. Edite `/opt/nala/shared/runtime.env` diretamente no servidor (permissão 600), adicionando `RESEND_API_KEY` e `REGISTRATION_EMAIL_FROM=noreply@nala.logichouse.io`. Não envie a chave pelo chat, argumentos de linha de comando, Git ou logs. Em desenvolvimento, use o `.env` local protegido.
+6. Publique a versão com o fluxo novo; o deploy aplica a migração e concede acesso somente às novas tabelas necessárias ao papel `nala_app`. Verifique um envio real para um endereço controlado antes de anunciar o cadastro.
+
+Sem credencial ou remetente, o pedido de confirmação retorna HTTP 503 e nunca libera o cadastro. Contas existentes continuam podendo entrar. Sem receber a mensagem não existe validação: nem parâmetros como `verified=true`, nem o antigo convite administrativo substituem o comprovante. Os tokens expiram após 15 minutos, são armazenados apenas como hash e consumidos atomicamente. Não registre corpos de requisições de autenticação, cookies ou mensagens do provedor em ferramentas de observabilidade.
+
+O limite inicial global é 90 tentativas de envio por janela de 24 horas, conservador para o plano gratuito; tentativas com falha também contam. Há limites por endereço e IP. O contador por IP reside na instância; os demais ficam no PostgreSQL. Ao escalar o tráfego, revise tanto esses limites quanto a cota contratada antes de alterá-los. Registros expirados são removidos no próximo pedido de envio aceito; backups do banco podem conservar os hashes até a sua própria expiração/retenção.
 
 Para configurar a chave de IA, edite `OPENAI_API_KEY` diretamente no arquivo protegido `/opt/nala/shared/runtime.env` dentro da VPS. Não a passe como argumento de comando. Publique novamente pela ação manual **Run workflow** no GitHub para recriar a API com o valor atualizado. Deixar a chave vazia mantém as funções financeiras e faz a IA informar que não está configurada.
 

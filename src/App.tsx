@@ -316,6 +316,8 @@ function Shell() {
 }
 function Authenticated() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  if (pathname === "/cadastro" || pathname === "/cadastro/verificar") return <AuthPage />;
   return user ? (
     <StoreProvider key={user.id}>
       <Shell />

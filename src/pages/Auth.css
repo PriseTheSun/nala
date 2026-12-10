@@ -189,6 +189,20 @@ main.auth-page {
   color: var(--warning);
   font-size: 13px;
 }
+.auth-email-status {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--auth-ink);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.auth-email-status p { color: var(--auth-muted); }
+.auth-page .input[readonly] { background: var(--light); }
 .auth-page .auth-submit {
   width: 100%;
   min-height: 50px;

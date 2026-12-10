@@ -31,7 +31,7 @@ try {
         demo: true,
       },
     });
-    assert.equal(res.status, 201, "Cadastro deve funcionar sem convite.");
+    assert.equal(res.status, 201, "Cadastro deve funcionar após confirmar o e-mail.");
     const user = await res.json();
     ids.push(user.id);
     assert.match(res.headers.get("set-cookie"), /HttpOnly/i);
@@ -69,7 +69,10 @@ try {
     if (response.ok) ids.push((await response.json()).id);
     else assert.equal(response.headers.get("set-cookie"), null);
   }
-  assert.deepEqual(registrations.map(response => response.status).sort(), [201, 409]);
+  // A proof issued before the winner commits is revoked; a later proof reaches
+  // the unique-email check instead. Both paths must prevent a second account.
+  assert.equal(registrations.filter(response => response.status === 201).length, 1);
+  assert(registrations.every(response => [201, 400, 409].includes(response.status)));
   const registered = await db.user.findUnique({
     where: { email: registrationEmail }, include: { finance: true, sessions: true, audit: true },
   });
@@ -77,7 +80,7 @@ try {
   assert(registered.finance);
   assert.equal(registered.sessions.length, 1);
   assert.equal(registered.audit.length, 1);
-  console.log("Cadastro sem convite: criação de conta e sessão, validação de campos e e-mail duplicado verificados.");
+  console.log("Cadastro com e-mail confirmado: criação de conta e sessão, validação de campos e e-mail duplicado verificados.");
   for (const field of [
     "accounts",
     "cards",
@@ -360,5 +363,7 @@ try {
   );
 } finally {
   await db.user.deleteMany({ where: { id: { in: ids } } });
+  if (process.env.NALA_REGISTRATION_TESTS === "1" && new URL(process.env.DATABASE_URL).pathname.endsWith("_test"))
+    await db.registrationGrant.deleteMany({ where: { email: { endsWith: ".invalid" } } });
   await db.$disconnect();
 }

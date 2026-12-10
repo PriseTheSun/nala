@@ -71,7 +71,7 @@ async function configure() {
     const migrated = spawnSync(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"],
       { cwd: root, env: { ...process.env, DATABASE_URL: connection(migrationUser, migrationPassword) }, stdio: ["ignore", "pipe", "pipe"], timeout: 120000 });
     if (migrated.status !== 0) throw new Error("A migração do Prisma não foi concluída. Confira o status das migrações antes de tentar novamente.");
-    sql(`GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "User","Session","FinanceState","AuditLog","Conversation","ChatTurn","MonthlyAnalysis" TO nala_app;
+    sql(`GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "User","Session","FinanceState","AuditLog","Conversation","ChatTurn","MonthlyAnalysis","RegistrationChallenge","RegistrationGrant","RegistrationSendLimit" TO nala_app;
       GRANT SELECT, DELETE ON TABLE "RegistrationInvite" TO nala_app;`);
     // Keep an existing volume's password intact unless this installation can actually log in.
     const db = new PrismaClient({ datasourceUrl: connection("nala_app",password) });

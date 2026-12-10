@@ -38,10 +38,10 @@ export function checkSecrets(root) {
   else if (tracked.stdout.split("\0").some((file) => file && file !== ".env.example"))
     failures.push("Há arquivo de ambiente rastreado pelo Git. Remova-o do índice e revise o histórico.");
 
-  const knownSecrets = [local.OPENAI_API_KEY, process.env.OPENAI_API_KEY]
+  const knownSecrets = [local.OPENAI_API_KEY, process.env.OPENAI_API_KEY, local.RESEND_API_KEY, process.env.RESEND_API_KEY]
     .map((value) => value?.trim())
     .filter(Boolean);
-  const secretPattern = /\bsk-[A-Za-z0-9_-]{20,}\b/;
+  const secretPattern = /\b(?:sk-|re_)[A-Za-z0-9_-]{20,}\b/;
   const bundleDir = path.join(root, "dist") + path.sep;
   const sourceDirectory = path.resolve(root).split(path.sep).join("/") + "/src/";
   function scan(directory) {

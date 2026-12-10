@@ -53,6 +53,8 @@ import {
 } from "./chat-actions";
 import { chatDraftSchema, type ChatDraft } from "../src/lib/chat-actions";
 import { randomAvatar } from "../src/lib/avatars";
+import { RegistrationService, registrationCookie, registrationCookieOptions, registrationExpired } from "./registration";
+import { emailAddress } from "./registration-email";
 import {
   beginTurn,
   readConversation,
@@ -71,6 +73,7 @@ import {
 } from "../src/lib/finance";
 
 const db = new PrismaClient();
+const registration = new RegistrationService(db);
 let providerHealth: {
   signature: string;
   ok: boolean;
@@ -89,12 +92,7 @@ const cookieOptions = {
   path: "/",
 };
 const credentials = z.object({
-  email: z
-    .string()
-    .trim()
-    .email()
-    .max(254)
-    .transform((v) => v.toLowerCase()),
+  email: emailAddress,
   password: z
     .string()
     .min(10, "Use uma senha com pelo menos 10 caracteres.")
@@ -178,8 +176,36 @@ class ApiController {
   @Get("auth/me") async me(@Req() req: Request) {
     return publicUser(await userFrom(req, true));
   }
+  @Post("auth/registration/request") @HttpCode(202) async requestRegistration(@Body() body: unknown) {
+    const input = parsed(z.object({ email: emailAddress }), body);
+    return registration.request(input.email);
+  }
+  @Post("auth/registration/verify") @HttpCode(200) async verifyRegistration(
+    @Body() body: unknown, @Res({ passthrough: true }) res: Response,
+  ) {
+    const input = parsed(z.object({ token: z.unknown() }), body);
+    const result = await registration.verify(input.token);
+    if (result.existingAccount) {
+      res.clearCookie(registrationCookie, registrationCookieOptions);
+      return { email: result.email, existingAccount: true };
+    }
+    res.cookie(registrationCookie, result.token, { ...registrationCookieOptions, expires: result.expiresAt });
+    return { email: result.email, expiresAt: result.expiresAt, existingAccount: false };
+  }
+  @Get("auth/registration") async readRegistration(@Req() req: Request) {
+    const grant = await registration.read(req.cookies?.[registrationCookie]);
+    return { email: grant.email, expiresAt: grant.expiresAt };
+  }
+  @Post("auth/registration/cancel") @HttpCode(200) async cancelRegistration(
+    @Req() req: Request, @Res({ passthrough: true }) res: Response,
+  ) {
+    await registration.cancel(req.cookies?.[registrationCookie]);
+    res.clearCookie(registrationCookie, registrationCookieOptions);
+    return { ok: true };
+  }
   @Post("auth/register") async register(
     @Body() body: unknown,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     const input = parsed(
@@ -188,17 +214,23 @@ class ApiController {
       }),
       body,
     );
+    // Check the proof before expensive password hashing, and consume it again
+    // atomically with account creation below. Client fields never establish trust.
+    const grant = await registration.read(req.cookies?.[registrationCookie]);
+    if (grant.email !== input.email) throw registrationExpired();
     const data = blankState(input.name);
     data.profile.name = input.name;
     data.audit = [];
     try {
       const passwordHash = await hashPassword(input.password);
       const { user, session } = await db.$transaction(async (tx) => {
+        const verified = await registration.consume(tx, req.cookies?.[registrationCookie], input.email);
         const created = await tx.user.create({
           data: {
             email: input.email,
             name: input.name,
             passwordHash,
+            emailVerifiedAt: verified.verifiedAt,
             finance: {
               create: { data: data as unknown as Prisma.InputJsonValue },
             },
@@ -210,9 +242,12 @@ class ApiController {
             },
           },
         });
+        await tx.registrationGrant.deleteMany({ where: { email: input.email } });
+        await tx.registrationChallenge.deleteMany({ where: { email: input.email } });
         return { user: created, session: await issueSession(tx, created) };
       });
       res.cookie(cookie, session.token, { ...cookieOptions, expires: session.expires });
+      res.clearCookie(registrationCookie, registrationCookieOptions);
       return publicUser(user);
     } catch (error) {
       if (
@@ -716,6 +751,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
   app.set("trust proxy", http.proxyHops);
   app.use(helmet());
+  app.use("/api/auth", express.json({ limit: "8kb" }));
   app.use(express.json({ limit: "8mb" }));
   app.use(cookieParser());
   const allowedOrigins = http.allowedOrigins;
@@ -732,6 +768,16 @@ async function bootstrap() {
     res.setHeader("Cache-Control", "no-store");
     next();
   });
+  app.use(
+    "/api/auth/registration/request",
+    rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false,
+      message: { message: "Muitas solicitações. Aguarde antes de pedir outro e-mail." } }),
+  );
+  app.use(
+    "/api/auth/registration/verify",
+    rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false,
+      message: { message: "Muitas tentativas. Aguarde alguns minutos." } }),
+  );
   app.use(
     ["/api/auth/register", "/api/auth/login", "/api/auth/password"],
     rateLimit({

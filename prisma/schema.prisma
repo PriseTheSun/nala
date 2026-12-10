@@ -12,6 +12,7 @@ model User {
   credentialVersion Int @default(1)
   passwordHash String
   createdAt DateTime @default(now())
+  emailVerifiedAt DateTime?
   sessions Session[]
   finance FinanceState?
   audit AuditLog[]
@@ -22,6 +23,26 @@ model RegistrationInvite {
   tokenHash String @id
   email String @unique
   expiresAt DateTime
+}
+model RegistrationChallenge {
+  tokenHash String @id
+  email String @unique
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+model RegistrationGrant {
+  tokenHash String @id
+  email String
+  verifiedAt DateTime
+  expiresAt DateTime
+  @@index([email])
+  @@index([expiresAt])
+}
+model RegistrationSendLimit {
+  key String @id
+  count Int
+  resetAt DateTime
+  @@index([resetAt])
 }
 model Session {
   credentialVersion Int @default(0)

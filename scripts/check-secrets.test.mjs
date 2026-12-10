@@ -16,6 +16,13 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe("Verificação de segredos", () => {
+  it("detecta chave Resend sem revelá-la no resultado", () => {
+    const key = "re_" + "x".repeat(40);
+    writeFileSync(path.join(root, "leaked.js"), key);
+    const failures = checkSecrets(root);
+    expect(failures).toEqual([expect.stringContaining("leaked.js")]);
+    expect(failures.join()).not.toContain(key);
+  });
   it("detecta vazamento no build mesmo sem uma chave no .env", () => {
     mkdirSync(path.join(root, "dist"));
     writeFileSync(path.join(root, "dist", "app.js"), `const leaked = '${secret}';`);
