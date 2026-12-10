@@ -142,7 +142,7 @@ COMMIT;
         compose(release, "run", "--rm", "--no-deps", "-T", "-e", "DATABASE_URL", "ops",
                 "./node_modules/.bin/prisma", "migrate", "deploy",
                 extra_env={"DATABASE_URL": migration_url}, quiet=True)
-        sql(release, """GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "User","Session","FinanceState","AuditLog","Conversation","ChatTurn","MonthlyAnalysis","RegistrationChallenge","RegistrationGrant","RegistrationSendLimit" TO nala_app;
+        sql(release, """GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "User","Session","FinanceState","AuditLog","Conversation","ChatTurn","MonthlyAnalysis","RegistrationChallenge","RegistrationGrant","RegistrationSendLimit","RegistrationWatch" TO nala_app;
 GRANT SELECT, DELETE ON TABLE "RegistrationInvite" TO nala_app;
 ALTER ROLE nala PASSWORD NULL;
 """)

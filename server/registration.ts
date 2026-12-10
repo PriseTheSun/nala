@@ -5,6 +5,7 @@ import { emailAddress, registrationEmailConfiguration, sendRegistrationEmail, ve
 
 export const registrationLifetimeMs = 15 * 60 * 1000;
 export const registrationCookie = process.env.NODE_ENV === "production" ? "__Host-nala_registration" : "nala_registration";
+export const registrationWatchCookie = process.env.NODE_ENV === "production" ? "__Host-nala_registration_watch" : "nala_registration_watch";
 export const registrationCookieOptions = {
   httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict" as const, path: "/",
 };
@@ -36,12 +37,15 @@ export class RegistrationService {
     private readonly send = sendRegistrationEmail,
     private readonly configuration = registrationEmailConfiguration) {}
 
-  async request(address: string) {
+  async request(address: string, previousWatch?: unknown) {
     const email = emailAddress.parse(address);
     const configuration = this.configuration(); // Missing provider must fail closed.
     const token = randomBytes(32).toString("hex");
     const hash = tokenHash(token);
     const now = new Date();
+    const watchToken = randomBytes(32).toString("hex");
+    const watchExpiresAt = new Date(now.getTime() + 2 * registrationLifetimeMs);
+    const previous = verificationToken.safeParse(previousWatch);
     try {
       await this.db.$transaction(async tx => {
         // Reserve in a fixed order. A rejected request rolls all reservations back.
@@ -51,14 +55,25 @@ export class RegistrationService {
         await tx.registrationChallenge.deleteMany({ where: { expiresAt: { lte: now } } });
         await tx.registrationGrant.deleteMany({ where: { expiresAt: { lte: now } } });
         await tx.registrationSendLimit.deleteMany({ where: { resetAt: { lte: now } } });
+        await tx.registrationWatch.deleteMany({ where: { expiresAt: { lte: now } } });
         await tx.registrationChallenge.upsert({
           where: { email },
           create: { email, tokenHash: hash, expiresAt: new Date(now.getTime() + registrationLifetimeMs) },
           update: { tokenHash: hash, expiresAt: new Date(now.getTime() + registrationLifetimeMs) },
         });
+        // Never attach a different browser to an existing challenge by email.
+        if (previous.success) await tx.registrationWatch.deleteMany({ where: { tokenHash: tokenHash(previous.data) } });
+        await tx.registrationWatch.create({ data: {
+          tokenHash: tokenHash(watchToken), email, challengeHash: hash, createdAt: now, expiresAt: watchExpiresAt,
+        } });
       });
     } catch (error) {
-      if (error instanceof SendLimitReached) return registrationAccepted;
+      if (error instanceof SendLimitReached) {
+        const retained = previous.success ? await this.db.registrationWatch.findUnique({ where: { tokenHash: tokenHash(previous.data) } }) : null;
+        if (retained && retained.email !== email) await this.db.registrationWatch.deleteMany({ where: { tokenHash: retained.tokenHash } });
+        return { ...registrationAccepted, watch: previous.success && retained && retained.email === email && retained.expiresAt > now
+          ? { token: previous.data, expiresAt: retained.expiresAt } : null };
+      }
       throw error;
     }
     try {
@@ -67,9 +82,10 @@ export class RegistrationService {
     } catch (error) {
       // Do not invalidate a newer request if this delivery failed after a resend.
       await this.db.registrationChallenge.deleteMany({ where: { tokenHash: hash } });
+      await this.db.registrationWatch.deleteMany({ where: { tokenHash: tokenHash(watchToken) } });
       throw error;
     }
-    return registrationAccepted;
+    return { ...registrationAccepted, watch: { token: watchToken, expiresAt: watchExpiresAt } };
   }
 
   async verify(value: unknown) {
@@ -85,11 +101,48 @@ export class RegistrationService {
       if (consumed.count !== 1) throw registrationExpired();
       const existing = await tx.user.findUnique({ where: { email: challenge.email }, select: { id: true } });
       // Only someone who proved mailbox ownership can learn that an account exists.
-      if (existing) return { email: challenge.email, existingAccount: true as const };
+      if (existing) {
+        await tx.registrationWatch.updateMany({ where: { challengeHash: hash }, data: { state: "complete" } });
+        return { email: challenge.email, existingAccount: true as const };
+      }
       const expiresAt = new Date(now.getTime() + registrationLifetimeMs);
       await tx.registrationGrant.create({ data: { tokenHash: tokenHash(token), email: challenge.email, verifiedAt: now, expiresAt } });
+      await tx.registrationWatch.updateMany({ where: { challengeHash: hash }, data: { state: "verified", grantHash: tokenHash(token) } });
       return { email: challenge.email, existingAccount: false as const, token, expiresAt };
     });
+  }
+
+  async progress(value: unknown) {
+    const parsed = verificationToken.safeParse(value);
+    if (!parsed.success) return { status: "none" as const };
+    // A consistent snapshot prevents a concurrent confirmation from looking
+    // expired between reading its watch and its consumed challenge/grant.
+    return this.db.$transaction(async tx => {
+      const watch = await tx.registrationWatch.findUnique({ where: { tokenHash: tokenHash(parsed.data) } });
+      if (!watch) return { status: "none" as const };
+      const now = new Date();
+      const details = { email: watch.email, expiresAt: watch.expiresAt, watchExpiresAt: watch.expiresAt, retryAt: new Date(watch.createdAt.getTime() + 60000) };
+      if (watch.expiresAt <= now) return { ...details, status: "expired" as const };
+      if (watch.state === "complete") return { ...details, status: "complete" as const };
+      if (watch.state === "pending") {
+        const challenge = await tx.registrationChallenge.findUnique({ where: { tokenHash: watch.challengeHash }, select: { expiresAt: true } });
+        if (challenge && challenge.expiresAt > now) return { ...details, expiresAt: challenge.expiresAt, status: "pending" as const };
+      }
+      if (watch.state === "verified" && watch.grantHash) {
+        const grant = await tx.registrationGrant.findUnique({ where: { tokenHash: watch.grantHash }, select: { expiresAt: true } });
+        if (grant && grant.expiresAt > now) return { ...details, expiresAt: grant.expiresAt, status: "verified" as const };
+      }
+      return { ...details, status: "expired" as const };
+    }, { isolationLevel: "RepeatableRead" });
+  }
+
+  async complete(tx: Prisma.TransactionClient, grantHash: string) {
+    await tx.registrationWatch.updateMany({ where: { grantHash, state: "verified" }, data: { state: "complete" } });
+  }
+
+  async cancelWatch(value: unknown) {
+    const parsed = verificationToken.safeParse(value);
+    if (parsed.success) await this.db.registrationWatch.deleteMany({ where: { tokenHash: tokenHash(parsed.data) } });
   }
 
   async read(value: unknown): Promise<Grant> {

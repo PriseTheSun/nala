@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Button, Field, Input } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { captureRegistrationLink } from "../lib/registration-link";
+import { followRegistrationProgress, type RegistrationProgress } from "../lib/registration-progress";
 import { useAuth, type User } from "../lib/auth";
 import "./Auth.css";
 import { Logo } from "../components/Logo";
@@ -11,7 +12,7 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { Tooltip } from "../components/Tooltip";
 
 let entryToken = typeof window === "undefined" ? null : captureRegistrationLink(window.location, window.history);
-type Mode = "login" | "email" | "sent" | "verify" | "register" | "expired" | "loading";
+type Mode = "login" | "email" | "sent" | "confirmed" | "complete" | "verify" | "register" | "expired" | "loading";
 type Registration = { email: string; expiresAt: string };
 
 function PasswordField({
@@ -83,9 +84,11 @@ export function AuthPage() {
   const [token, setToken] = useState(entryToken);
   const [email, setEmail] = useState("");
   const [expiresAt, setExpiresAt] = useState(0);
+  const [trackingUntil, setTrackingUntil] = useState(0);
   const [retryAt, setRetryAt] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState("");
+  const [progressUnavailable, setProgressUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [passwordError, setPasswordError] = useState("");
@@ -97,35 +100,69 @@ export function AuthPage() {
     if (location.pathname !== "/cadastro") return;
     let active = true;
     setMode("loading");
-    void api<Registration>("/auth/registration").then(result => {
-      if (!active) return;
-      setEmail(result.email);
-      setExpiresAt(Date.parse(result.expiresAt));
-      setMode("register");
-    }).catch(error => {
-      if (!active) return;
-      setMode("email");
-      if (!(error instanceof ApiError && error.code === "REGISTRATION_EXPIRED"))
-        setError("Não foi possível conferir o cadastro. Tente novamente.");
+    const controller = new AbortController();
+    const options = { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]) };
+    void (async () => {
+      try {
+        const result = await api<Registration>("/auth/registration", options);
+        if (!active) return;
+        setEmail(result.email);
+        setExpiresAt(Date.parse(result.expiresAt));
+        setNow(Date.now());
+        setMode("register");
+      } catch (error) {
+        if (!active) return;
+        if (!(error instanceof ApiError && error.code === "REGISTRATION_EXPIRED")) throw error;
+        const progress = await api<RegistrationProgress>("/auth/registration/progress", options);
+        if (!active) return;
+        if (progress.status === "none") setMode("email");
+        else applyProgress(progress);
+      }
+    })().catch(() => {
+      if (active) { setMode("email"); setError("Não foi possível conferir o cadastro. Tente novamente."); }
     });
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [location.pathname]);
 
+  function applyProgress(result: RegistrationProgress) {
+    if (result.status === "none") return;
+    setEmail(result.email);
+    setExpiresAt(Date.parse(result.expiresAt));
+    setTrackingUntil(Date.parse(result.watchExpiresAt));
+    setRetryAt(Date.parse(result.retryAt));
+    setNow(Date.now());
+    setMode(({ pending: "sent", verified: "confirmed", complete: "complete", expired: "expired" } as const)[result.status]);
+  }
+
   useEffect(() => {
-    if (mode !== "sent" && mode !== "register") return;
+    if (busy || (mode !== "sent" && mode !== "confirmed")) return;
+    return followRegistrationProgress(
+      signal => api<RegistrationProgress>("/auth/registration/progress", { signal }),
+      applyProgress, setProgressUnavailable,
+    );
+  }, [mode, busy]);
+
+  useEffect(() => {
+    if (mode !== "sent" && mode !== "confirmed" && mode !== "register") return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [mode]);
   useEffect(() => {
     if (mode === "register" && expiresAt && now >= expiresAt) setMode("expired");
-  }, [mode, now, expiresAt]);
+    // A hidden/offline tab may have missed confirmation and account creation.
+    // Only the server decides whether those intermediate steps have expired.
+    if ((mode === "sent" || mode === "confirmed") && trackingUntil && now >= trackingUntil) setMode("expired");
+  }, [mode, now, expiresAt, trackingUntil]);
 
   async function sendEmail() {
-    const result = await api<{ message: string }>("/auth/registration/request", {
+    const result = await api<{ message: string; watchExpiresAt: string | null }>("/auth/registration/request", {
       method: "POST", body: JSON.stringify({ email }),
     });
     setNotice(result.message);
     setRetryAt(Date.now() + 60000);
+    setExpiresAt(Date.now() + 15 * 60 * 1000);
+    setTrackingUntil(result.watchExpiresAt ? Date.parse(result.watchExpiresAt) : Date.now() + 15 * 60 * 1000);
+    setProgressUnavailable(false);
     setNow(Date.now());
     setMode("sent");
   }
@@ -140,6 +177,8 @@ export function AuthPage() {
       setPasswordError("");
       setNotice("");
       setExpiresAt(0);
+      setTrackingUntil(0);
+      setProgressUnavailable(false);
       navigate(target === "login" ? "/" : "/cadastro", { replace: true });
       setMode(target);
     } catch { setError("Não foi possível reiniciar. Tente novamente."); }
@@ -209,6 +248,8 @@ export function AuthPage() {
     login: ["Que bom ter você aqui.", "Entre na sua conta e dê o próximo passo para uma vida financeira mais leve."],
     email: ["Vamos começar pelo seu e-mail.", "Enviaremos um link para confirmar que este endereço é seu."],
     sent: ["Confira seu e-mail.", "Abra a mensagem da Nala e confirme seu endereço para continuar o cadastro."],
+    confirmed: ["E-mail confirmado.", "Conclua o cadastro no dispositivo em que abriu o link. Esta tela será atualizada automaticamente."],
+    complete: ["Tudo pronto para entrar.", "Seu cadastro está confirmado. Use sua senha para acessar a Nala neste dispositivo."],
     verify: ["Confirme seu e-mail.", "Continue para validar seu endereço e abrir o formulário de cadastro."],
     register: ["Crie sua conta na Nala.", "E-mail confirmado. Agora escolha como podemos te chamar e crie sua senha."],
     expired: ["Vamos enviar um novo link.", "O link expirou, já foi utilizado ou não está disponível nesta página."],
@@ -320,8 +361,17 @@ export function AuthPage() {
             {mode === "sent" && <div className="auth-email-status" role="status">
               <MailCheck size={24} aria-hidden="true" />
               <strong>{email}</strong>
-              <p>{notice}</p>
+              <p>{notice || "Confira sua caixa de entrada e a pasta de spam. O link vale por 15 minutos."}</p>
+              <p>Abriu o link em outro dispositivo? Você pode concluir por lá e acompanhar o andamento aqui.</p>
             </div>}
+            {(mode === "confirmed" || mode === "complete") && <div className="auth-email-status" role="status">
+              <MailCheck size={24} aria-hidden="true" />
+              <strong>{email}</strong>
+              <p>{mode === "complete" ? "A confirmação foi concluída. Entre neste dispositivo com a senha da sua conta." : "E-mail confirmado. Aguardando a conclusão do cadastro."}</p>
+            </div>}
+            {(mode === "sent" || mode === "confirmed") && <p className="auth-progress-note" role="status">
+              {progressUnavailable ? "Não foi possível atualizar agora. Vamos tentar novamente automaticamente." : "Acompanhando seu cadastro automaticamente."}
+            </p>}
             {mode === "login" && notice && <p className="auth-email-status" role="status">{notice}</p>}
             {error && (
               <p className="auth-form-error" role="alert">
@@ -341,7 +391,10 @@ export function AuthPage() {
                 : buttons[mode]}
             </Button>}
           </form>
-          {(mode === "sent" || mode === "register" || mode === "expired") && <p className="auth-switch">
+          {mode === "complete" && <Button className="auth-submit" type="button" disabled={busy} onClick={() => void restart("login")}>
+            Entrar neste dispositivo
+          </Button>}
+          {(mode === "sent" || mode === "confirmed" || mode === "complete" || mode === "register" || mode === "expired") && <p className="auth-switch">
             <button type="button" disabled={busy} onClick={() => void restart("email")}>
               {mode === "expired" ? "Solicitar novo link" : "Usar outro e-mail"}
             </button>

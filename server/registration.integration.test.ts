@@ -43,6 +43,7 @@ describe.skipIf(!enabled)("Cadastro verificado com PostgreSQL e API reais", () =
     await db.registrationChallenge.deleteMany();
     await db.registrationGrant.deleteMany();
     await db.registrationSendLimit.deleteMany();
+    await db.registrationWatch.deleteMany();
     await db.user.deleteMany({ where: { email: { endsWith: "@nala.invalid" } } });
   });
   afterAll(async () => {
@@ -51,12 +52,17 @@ describe.skipIf(!enabled)("Cadastro verificado com PostgreSQL e API reais", () =
   });
   it("persiste somente hashes, não cria conta e limita reenvios concorrentes", async () => {
     const responses = await Promise.all(Array.from({ length: 5 }, () => service.request(email)));
-    expect(new Set(responses.map(value => JSON.stringify(value))).size).toBe(1);
+    expect(new Set(responses.map(value => value.message)).size).toBe(1);
+    expect(responses.filter(value => value.watch)).toHaveLength(1);
     expect(send).toHaveBeenCalledTimes(1);
     const token = send.mock.calls[0][1];
     const stored = await db.registrationChallenge.findUniqueOrThrow({ where: { email } });
     expect(stored.tokenHash).toBe(tokenHash(token));
     expect(JSON.stringify(stored)).not.toContain(token);
+    const watch = responses.find(value => value.watch)!.watch!;
+    expect(watch.token).not.toBe(token);
+    const tracked = await db.registrationWatch.findUniqueOrThrow({ where: { tokenHash: tokenHash(watch.token) } });
+    expect(JSON.stringify(tracked)).not.toContain(watch.token);
     expect(await db.user.count()).toBe(0);
     expect(await db.registrationSendLimit.findUnique({ where: { key: "global" } })).toMatchObject({ count: 1 });
   });
@@ -160,5 +166,103 @@ describe.skipIf(!enabled)("Cadastro verificado com PostgreSQL e API reais", () =
     expect(results.map(result => result.status).sort()).toEqual([201, 400]);
     expect(await db.user.count()).toBe(1);
     expect(await db.registrationGrant.count()).toBe(0);
+  });
+  it("acompanha PC e celular sem conceder cadastro nem sessão ao PC", async () => {
+    const requested = await service.request(email);
+    const watch = requested.watch!;
+    const pcCookie = `nala_registration_watch=${watch.token}`;
+    const progress = () => fetch(base + "/auth/registration/progress", { headers: { Cookie: pcCookie } });
+    const first = await progress();
+    expect(first.headers.get("cache-control")).toBe("no-store");
+    expect(first.headers.get("set-cookie")).toBeNull();
+    expect(await first.json()).toMatchObject({ status: "pending", email });
+    const verified = await post("/auth/registration/verify", { token: send.mock.calls[0][1] });
+    const phoneProof = cookieFrom(verified, "nala_registration");
+    expect(await (await progress()).json()).toMatchObject({ status: "verified", email });
+    const body = { name: "Fixture", email, password: "fixture-password-2026" };
+    expect((await post("/auth/register", body, pcCookie)).status).toBe(400);
+    expect((await post("/auth/register", body, `nala_registration=${watch.token}`)).status).toBe(400);
+    expect((await post("/auth/registration/verify", { token: watch.token })).status).toBe(400);
+    const created = await post("/auth/register", body, phoneProof);
+    expect(created.status).toBe(201);
+    const completed = await progress();
+    expect(await completed.json()).toMatchObject({ status: "complete", email });
+    expect(completed.headers.get("set-cookie")).toBeNull();
+    expect((await fetch(base + "/auth/me", { headers: { Cookie: pcCookie } })).status).toBe(401);
+    const login = await post("/auth/login", { email, password: body.password }, pcCookie);
+    expect(login.status).toBe(200);
+    expect(cookieFrom(login, "nala_session")).not.toBe("");
+  });
+  it("não permite consultar andamento por e-mail, link ou credencial adulterada", async () => {
+    const requested = await service.request(email);
+    await service.verify(send.mock.calls[0][1]);
+    for (const path of ["/auth/registration/progress", `/auth/registration/progress?email=${email}&token=${requested.watch!.token}`]) {
+      expect(await (await fetch(base + path)).json()).toEqual({ status: "none" });
+    }
+    for (const value of ["bad", "0".repeat(64), send.mock.calls[0][1]]) expect(await service.progress(value)).toEqual({ status: "none" });
+    const another = await service.request("other@nala.invalid");
+    expect(await service.progress(another.watch!.token)).toMatchObject({ status: "pending", email: "other@nala.invalid" });
+  });
+  it("mantém apenas o acompanhamento próprio quando o reenvio é limitado", async () => {
+    const requested = await service.request(email);
+    const retained = await service.request(email, requested.watch!.token);
+    expect(retained.watch).toEqual(requested.watch);
+    expect((await service.request(email)).watch).toBeNull();
+    expect((await service.request(email, "0".repeat(64))).watch).toBeNull();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await db.registrationWatch.count()).toBe(1);
+    const other = await service.request("other@nala.invalid");
+    expect((await service.request(email, other.watch!.token)).watch).toBeNull();
+    expect(await service.progress(other.watch!.token)).toEqual({ status: "none" });
+  });
+  it("reenviar substitui a tentativa sem associar observadores antigos ao link novo", async () => {
+    const first = await service.request(email);
+    const oldLink = send.mock.calls[0][1];
+    await db.registrationSendLimit.updateMany({ data: { resetAt: new Date(0) } });
+    const second = await service.request(email); // A separate browser.
+    expect(await service.progress(first.watch!.token)).toMatchObject({ status: "expired" });
+    await expect(service.verify(oldLink)).rejects.toThrow("expirou");
+    await service.verify(send.mock.calls[1][1]);
+    expect(await service.progress(second.watch!.token)).toMatchObject({ status: "verified" });
+    expect(await service.progress(first.watch!.token)).toMatchObject({ status: "expired" });
+  });
+  it("cancela só o acompanhamento do PC e preserva o comprovante do celular", async () => {
+    const requested = await service.request(email);
+    const verified = await post("/auth/registration/verify", { token: send.mock.calls[0][1] });
+    const phoneProof = cookieFrom(verified, "nala_registration");
+    const cancelled = await post("/auth/registration/cancel", {}, `nala_registration_watch=${requested.watch!.token}`);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.headers.get("set-cookie")).toContain("nala_registration_watch=;");
+    expect(await service.progress(requested.watch!.token)).toEqual({ status: "none" });
+    expect((await fetch(base + "/auth/registration", { headers: { Cookie: phoneProof } })).status).toBe(200);
+  });
+  it("expira o acompanhamento e também respeita o prazo de cada etapa", async () => {
+    const requested = await service.request(email);
+    await db.registrationChallenge.updateMany({ data: { expiresAt: new Date(0) } });
+    expect(await service.progress(requested.watch!.token)).toMatchObject({ status: "expired" });
+    await db.registrationChallenge.updateMany({ data: { expiresAt: new Date(Date.now() + 60000) } });
+    await service.verify(send.mock.calls[0][1]);
+    await db.registrationGrant.updateMany({ data: { expiresAt: new Date(0) } });
+    expect(await service.progress(requested.watch!.token)).toMatchObject({ status: "expired" });
+    await db.registrationWatch.updateMany({ data: { state: "complete", expiresAt: new Date(0) } });
+    expect(await service.progress(requested.watch!.token)).toMatchObject({ status: "expired" });
+  });
+  it("troca de e-mail revoga o observador anterior sem associar as tentativas", async () => {
+    const first = await service.request(email);
+    const second = await service.request("other@nala.invalid", first.watch!.token);
+    expect(await service.progress(first.watch!.token)).toEqual({ status: "none" });
+    await service.verify(send.mock.calls[0][1]);
+    expect(await service.progress(second.watch!.token)).toMatchObject({ status: "pending", email: "other@nala.invalid" });
+  });
+  it("só marca como concluída a tentativa do comprovante usado na criação", async () => {
+    const first = await service.request(email);
+    const verified = await post("/auth/registration/verify", { token: send.mock.calls[0][1] });
+    const proof = cookieFrom(verified, "nala_registration");
+    await db.registrationSendLimit.updateMany({ data: { resetAt: new Date(0) } });
+    const second = await service.request(email);
+    const response = await post("/auth/register", { name: "Fixture", email, password: "fixture-password-2026" }, proof);
+    expect(response.status).toBe(201);
+    expect(await service.progress(first.watch!.token)).toMatchObject({ status: "complete" });
+    expect(await service.progress(second.watch!.token)).toMatchObject({ status: "expired" });
   });
 });

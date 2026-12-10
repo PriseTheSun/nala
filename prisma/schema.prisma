@@ -44,6 +44,16 @@ model RegistrationSendLimit {
   resetAt DateTime
   @@index([resetAt])
 }
+model RegistrationWatch {
+  tokenHash String @id
+  email String
+  challengeHash String @unique
+  grantHash String? @unique
+  state String @default("pending")
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  @@index([expiresAt])
+}
 model Session {
   credentialVersion Int @default(0)
   tokenHash String @id

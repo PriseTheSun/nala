@@ -202,6 +202,7 @@ main.auth-page {
   overflow-wrap: anywhere;
 }
 .auth-email-status p { color: var(--auth-muted); }
+.auth-progress-note { margin-top: 14px; color: var(--auth-muted); font-size: 12px; line-height: 1.6; }
 .auth-page .input[readonly] { background: var(--light); }
 .auth-page .auth-submit {
   width: 100%;

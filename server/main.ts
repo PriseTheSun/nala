@@ -53,7 +53,7 @@ import {
 } from "./chat-actions";
 import { chatDraftSchema, type ChatDraft } from "../src/lib/chat-actions";
 import { randomAvatar } from "../src/lib/avatars";
-import { RegistrationService, registrationCookie, registrationCookieOptions, registrationExpired } from "./registration";
+import { RegistrationService, registrationCookie, registrationWatchCookie, registrationCookieOptions, registrationExpired } from "./registration";
 import { emailAddress } from "./registration-email";
 import {
   beginTurn,
@@ -176,9 +176,17 @@ class ApiController {
   @Get("auth/me") async me(@Req() req: Request) {
     return publicUser(await userFrom(req, true));
   }
-  @Post("auth/registration/request") @HttpCode(202) async requestRegistration(@Body() body: unknown) {
+  @Post("auth/registration/request") @HttpCode(202) async requestRegistration(
+    @Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response,
+  ) {
     const input = parsed(z.object({ email: emailAddress }), body);
-    return registration.request(input.email);
+    const result = await registration.request(input.email, req.cookies?.[registrationWatchCookie]);
+    if (result.watch) res.cookie(registrationWatchCookie, result.watch.token, { ...registrationCookieOptions, expires: result.watch.expiresAt });
+    else res.clearCookie(registrationWatchCookie, registrationCookieOptions);
+    return { message: result.message, watchExpiresAt: result.watch?.expiresAt ?? null };
+  }
+  @Get("auth/registration/progress") async registrationProgress(@Req() req: Request) {
+    return registration.progress(req.cookies?.[registrationWatchCookie]);
   }
   @Post("auth/registration/verify") @HttpCode(200) async verifyRegistration(
     @Body() body: unknown, @Res({ passthrough: true }) res: Response,
@@ -200,7 +208,9 @@ class ApiController {
     @Req() req: Request, @Res({ passthrough: true }) res: Response,
   ) {
     await registration.cancel(req.cookies?.[registrationCookie]);
+    await registration.cancelWatch(req.cookies?.[registrationWatchCookie]);
     res.clearCookie(registrationCookie, registrationCookieOptions);
+    res.clearCookie(registrationWatchCookie, registrationCookieOptions);
     return { ok: true };
   }
   @Post("auth/register") async register(
@@ -244,6 +254,7 @@ class ApiController {
         });
         await tx.registrationGrant.deleteMany({ where: { email: input.email } });
         await tx.registrationChallenge.deleteMany({ where: { email: input.email } });
+        await registration.complete(tx, verified.tokenHash);
         return { user: created, session: await issueSession(tx, created) };
       });
       res.cookie(cookie, session.token, { ...cookieOptions, expires: session.expires });
@@ -772,6 +783,11 @@ async function bootstrap() {
     "/api/auth/registration/request",
     rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false,
       message: { message: "Muitas solicitações. Aguarde antes de pedir outro e-mail." } }),
+  );
+  app.use(
+    "/api/auth/registration/progress",
+    rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false,
+      message: { message: "Aguarde um instante para atualizar o cadastro." } }),
   );
   app.use(
     "/api/auth/registration/verify",

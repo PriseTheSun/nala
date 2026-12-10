@@ -30,6 +30,10 @@ python3 /opt/nala/manager.py backup
 
 O cadastro exige confirmação prévia por e-mail: **Comece por aqui** → informar e-mail → abrir a mensagem → **Confirmar e-mail e continuar** → preencher nome e senha. Toda nova conta começa sem dados financeiros. A aplicação ainda não possui recuperação de senha por e-mail.
 
+A tela que iniciou a solicitação acompanha a confirmação e a conclusão a cada cinco segundos enquanto visível. Ao abrir o link no celular, o PC informa que o e-mail foi confirmado e aguarda a conclusão; depois oferece **Entrar neste dispositivo**, com o e-mail preenchido e a senha obrigatória. Recarregar `/cadastro` retoma uma solicitação válida. Falhas de rede usam espera crescente, abas ocultas pausam as consultas e pedidos vencidos oferecem um novo link.
+
+O acompanhamento usa um cookie próprio HttpOnly/Secure/SameSite=Strict e um segredo aleatório independente, guardado no banco somente como hash, com duração máxima de 30 minutos (15 para o link e até 15 para concluir). Ele observa exclusivamente a tentativa iniciada naquele navegador, não pesquisa contas por e-mail e não concede comprovante de cadastro nem sessão. A conclusão é gravada na mesma transação da conta e vinculada ao comprovante exato usado. Reenvios não associam observadores de outros navegadores ao link novo; a troca de endereço revoga o observador anterior. O endpoint de andamento limita consultas por IP e não permite cache. Tentativas anteriores à implantação desse acompanhamento não recebem observadores retroativamente.
+
 ## Confirmação de e-mail
 
 O envio usa a API HTTPS do Resend. Não é necessário instalar SMTP na VPS nem contratar uma caixa postal. Antes de publicar esta versão:
