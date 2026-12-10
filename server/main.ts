@@ -185,7 +185,6 @@ class ApiController {
     const input = parsed(
       credentials.extend({
         name: z.string().trim().min(2).max(80),
-        invite: z.string().regex(/^[0-9a-f]{64}$/, "Convite inválido ou expirado."),
       }),
       body,
     );
@@ -195,10 +194,6 @@ class ApiController {
     try {
       const passwordHash = await hashPassword(input.password);
       const { user, session } = await db.$transaction(async (tx) => {
-        const consumed = await tx.registrationInvite.deleteMany({
-          where: { tokenHash: digest(input.invite), email: input.email, expiresAt: { gt: new Date() } },
-        });
-        if (!consumed.count) throw new BadRequestException("Convite inválido ou expirado.");
         const created = await tx.user.create({
           data: {
             email: input.email,
@@ -224,7 +219,7 @@ class ApiController {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === "P2002"
       )
-        throw new BadRequestException("Convite inválido ou expirado.");
+        throw new ConflictException("Este e-mail já está cadastrado. Entre na sua conta.");
       throw error;
     }
   }

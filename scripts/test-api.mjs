@@ -1,4 +1,4 @@
-import { testFetch, testInvite } from "./test-client.mjs";
+import { testFetch } from "./test-client.mjs";
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -31,7 +31,7 @@ try {
         demo: true,
       },
     });
-    assert.equal(res.status, 201);
+    assert.equal(res.status, 201, "Cadastro deve funcionar sem convite.");
     const user = await res.json();
     ids.push(user.id);
     assert.match(res.headers.get("set-cookie"), /HttpOnly/i);
@@ -48,25 +48,36 @@ try {
     });
     assert.equal(stale.status, 412);
   }
-  for (const email of [a.email, "unused@nala.invalid"]) {
+  for (const email of [a.email, ` ${a.email.toUpperCase()} `]) {
     const response = await request("/auth/register", { method: "POST", body: {
-      name: "QA Convite", email, password: "temporary-invite-test", invite: "0".repeat(64),
+      name: "QA Cadastro", email, password: "temporary-registration-test",
     }});
+    assert.equal(response.status, 409);
+    assert.equal(response.headers.get("set-cookie"), null);
+    assert.equal((await response.json()).message, "Este e-mail já está cadastrado. Entre na sua conta.");
+  }
+  const registrationEmail = `qa-registration-${randomUUID()}@nala.invalid`;
+  const registration = { name: "QA Cadastro", email: registrationEmail, password: "temporary-registration-test" };
+  for (const invalid of [{ name: "" }, { email: "invalido" }, { password: "curta" }]) {
+    const response = await request("/auth/register", { method: "POST", body: { ...registration, ...invalid } });
     assert.equal(response.status, 400);
     assert.equal(response.headers.get("set-cookie"), null);
-    assert.equal((await response.json()).message, "Convite inválido ou expirado.");
   }
-  const invitedEmail = `qa-invite-${randomUUID()}@nala.invalid`;
-  const invite = await testInvite(invitedEmail);
-  const redeem = email => request("/auth/register", {
-    method: "POST",
-    body: { name: "QA Convite", email, invite, password: "temporary-invite-test" },
+  const registrations = await Promise.all([registration, { ...registration, email: ` ${registrationEmail.toUpperCase()} ` }]
+    .map(body => request("/auth/register", { method: "POST", body })));
+  for (const response of registrations) {
+    if (response.ok) ids.push((await response.json()).id);
+    else assert.equal(response.headers.get("set-cookie"), null);
+  }
+  assert.deepEqual(registrations.map(response => response.status).sort(), [201, 409]);
+  const registered = await db.user.findUnique({
+    where: { email: registrationEmail }, include: { finance: true, sessions: true, audit: true },
   });
-  assert.equal((await redeem("another@nala.invalid")).status, 400);
-  const accepted = await redeem(invitedEmail);
-  assert.equal(accepted.status, 201);
-  ids.push((await accepted.json()).id);
-  assert.equal((await redeem(invitedEmail)).status, 400);
+  assert.equal(registered.name, registration.name);
+  assert(registered.finance);
+  assert.equal(registered.sessions.length, 1);
+  assert.equal(registered.audit.length, 1);
+  console.log("Cadastro sem convite: criação de conta e sessão, validação de campos e e-mail duplicado verificados.");
   for (const field of [
     "accounts",
     "cards",

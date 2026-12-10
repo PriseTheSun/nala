@@ -26,10 +26,9 @@ Conecte como administrador e execute:
 ```bash
 python3 /opt/nala/manager.py status
 python3 /opt/nala/manager.py backup
-python3 /opt/nala/manager.py invite contato@logichouse.io
 ```
 
-O convite vale por 24 horas. Use **Comece por aqui** na tela de acesso e informe exatamente o e-mail e o convite. Nenhum e-mail é enviado e nenhuma caixa postal é criada. A primeira conta começa sem dados financeiros. A aplicação ainda não possui recuperação de senha por e-mail.
+O cadastro é aberto, sem necessidade de convite. Use **Comece por aqui** na tela de acesso e informe nome, e-mail, senha de pelo menos 10 caracteres e confirmação da senha. Nenhum e-mail é enviado e nenhuma caixa postal é criada. Toda nova conta começa sem dados financeiros. A aplicação ainda não possui recuperação de senha por e-mail.
 
 Para configurar a chave de IA, edite `OPENAI_API_KEY` diretamente no arquivo protegido `/opt/nala/shared/runtime.env` dentro da VPS. Não a passe como argumento de comando. Publique novamente pela ação manual **Run workflow** no GitHub para recriar a API com o valor atualizado. Deixar a chave vazia mantém as funções financeiras e faz a IA informar que não está configurada.
 

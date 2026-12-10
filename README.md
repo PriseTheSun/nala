@@ -26,7 +26,7 @@ Ao atualizar uma instalação existente, pare a API antiga, mantenha o volume e 
 
 A marca do aplicativo é Nala, com o módulo de conversa Nala.AI. Banco, volume Docker e cookie de sessão são preservados. O identificador técnico `com.financefy.local.openai-api-key` no Chaves do macOS permanece compatível com a credencial já configurada.
 
-O operador gera um convite com `npm run auth:invite -- pessoa@exemplo.com` e entrega o código ao titular por um canal privado. Use **Comece por aqui** e informe o código e o e-mail correspondente. O convite vale por 24 horas e é consumido no cadastro. Emitir um novo convite para o mesmo endereço invalida o anterior. Toda nova conta inicia sem lançamentos, recorrências ou metas, sem dados fictícios. Não existe usuário ou senha padrão. Os prompts padrão são configurações do assistente e não acrescentam movimentações ou saldos.
+O cadastro é aberto, sem necessidade de convite. Use **Comece por aqui** e informe nome, e-mail, senha de pelo menos 10 caracteres e confirmação da senha. Ao criar a conta, a sessão é iniciada automaticamente. Toda nova conta inicia sem lançamentos, recorrências ou metas, sem dados fictícios. Não existe usuário ou senha padrão. Os prompts padrão são configurações do assistente e não acrescentam movimentações ou saldos.
 
 Os processos HTTP escutam somente em loopback. O banco usa um volume Docker persistente e não compartilha o serviço do Vizta. `docker compose stop` interrompe o banco sem apagar os dados. Evite `docker compose down -v` se quiser preservá-los.
 
