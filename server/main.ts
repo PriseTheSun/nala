@@ -41,7 +41,9 @@ import { parseBackup, type State } from "../src/lib/model";
 import { createSeed } from "../src/lib/seed";
 import { AIProviderError, completeWithOpenAI, redactSecrets } from "./openai";
 import { aiConfiguration } from "./config";
-import { LocalAIKeys } from "./local-ai-key";
+import { localAIEnabled, requestLocalAIKey } from "./local-ai-key";
+import { sessionDeadline, sessionLifetime } from "./session";
+import { MovementEmailWorker, notifyStateAdditions } from "./movement-notifications";
 import { chatFinancialContext, personalInstructions } from "./ai-context";
 import { analysisSourceHash, generateAndSaveAnalysis, presentAnalysis, readAnalysisHistory } from "./monthly-analysis-history";
 import { monthlyAnalysisSnapshot } from "../src/lib/monthly-analysis";
@@ -77,10 +79,10 @@ import {
 const db = new PrismaClient();
 const registration = new RegistrationService(db);
 const sharing = new SharingService(db);
-const localAIKeys = new LocalAIKeys();
+const movementEmails = new MovementEmailWorker(db);
 function requestAIConfiguration(req: Request) {
   const configured = aiConfiguration();
-  return { ...configured, apiKey: localAIKeys.get(req)?.key ?? configured.apiKey };
+  return { ...configured, apiKey: requestLocalAIKey(req) ?? configured.apiKey };
 }
 let providerHealth: {
   signature: string;
@@ -134,10 +136,11 @@ async function userFrom(req: Request, discover = false) {
     where: { tokenHash: digest(token) },
     include: { user: true },
   });
-  if (!session || session.expiresAt <= new Date() || session.credentialVersion !== session.user.credentialVersion)
+  if (!session || sessionDeadline(session) <= new Date() || session.credentialVersion !== session.user.credentialVersion)
     throw new UnauthorizedException({ code: "SESSION_EXPIRED", message: "Sua sessão expirou. Entre novamente." });
   if (!discover && req.get("X-Nala-User") !== session.userId)
     throw new HttpException("A conta desta aba mudou. Reabra a sessão.", 412);
+  req.res?.setHeader("X-Nala-Session-Expires", sessionDeadline(session).toISOString());
   return session.user;
 }
 async function issueSession(tx: Prisma.TransactionClient, user: { id: string; credentialVersion: number }) {
@@ -145,7 +148,7 @@ async function issueSession(tx: Prisma.TransactionClient, user: { id: string; cr
     AND "credentialVersion" = ${user.credentialVersion} FOR SHARE`;
   if (!current.length) throw new UnauthorizedException("As credenciais mudaram. Entre novamente.");
   const token = randomBytes(32).toString("hex");
-  const expires = new Date(Date.now() + 7 * 86400000);
+  const expires = new Date(Date.now() + sessionLifetime);
   await tx.session.create({
     data: { tokenHash: digest(token), userId: user.id, credentialVersion: user.credentialVersion, expiresAt: expires },
   });
@@ -304,7 +307,6 @@ class ApiController {
       if (existing && req.get("X-Nala-User") !== existing.userId)
         throw new HttpException("A conta desta aba mudou. Reabra a sessão.", 412);
       await db.session.deleteMany({ where: { tokenHash: digest(token) } });
-      localAIKeys.remove(req);
     }
     res.clearCookie(cookie, cookieOptions);
     return { ok: true };
@@ -336,6 +338,7 @@ class ApiController {
       return issueSession(tx, { id: user.id, credentialVersion: user.credentialVersion + 1 });
     });
     res.cookie(cookie, session.token, { ...cookieOptions, expires: session.expires });
+    res.setHeader("X-Nala-Session-Expires", session.expires.toISOString());
     return { ok: true };
   }
   @Get("state") async state(
@@ -411,6 +414,7 @@ class ApiController {
     // Audit history is server-owned and cannot be replaced by imports or clients.
     data.audit = [];
     await db.$transaction(async (tx) => {
+      const previous = await tx.financeState.findUniqueOrThrow({ where: { userId: user.id } });
       const updated = await tx.financeState.updateMany({
         where: { userId: user.id, revision: input.revision },
         data: {
@@ -425,6 +429,9 @@ class ApiController {
       await tx.auditLog.create({
         data: { userId: user.id, action: input.action, detail: input.detail },
       });
+      let previousData = data;
+      try { previousData = parseBackup(previous.data); } catch { /* A recovery import can repair an invalid old document. */ }
+      await notifyStateAdditions(tx, user.id, previousData, data);
     });
     return this.state(req);
   }
@@ -473,17 +480,7 @@ class ApiController {
 
   @Get("ai/local-key") async localKeyStatus(@Req() req: Request) {
     await userFrom(req);
-    return localAIKeys.status(req);
-  }
-  @Put("ai/local-key") async saveLocalKey(@Req() req: Request, @Body() body: unknown) {
-    await userFrom(req);
-    const input = parsed(z.object({ apiKey: z.string().max(253) }).strict(), body);
-    return localAIKeys.set(req, input.apiKey);
-  }
-  @Delete("ai/local-key") async deleteLocalKey(@Req() req: Request) {
-    await userFrom(req);
-    localAIKeys.remove(req);
-    return localAIKeys.status(req);
+    return { enabled: localAIEnabled(req) };
   }
   @Get("ai/status") async aiStatus(@Req() req: Request) {
     const { data } = await this.state(req);
@@ -873,6 +870,9 @@ async function bootstrap() {
   await assertRuntimeRole(db);
   app.enableShutdownHooks();
   await app.listen(http.port, http.host);
+  const deliver = () => { void movementEmails.flush().catch(() => console.error('Não foi possível processar a fila de avisos. Uma nova tentativa será feita.')); };
+  deliver();
+  setInterval(deliver, 15000).unref();
   console.log(`Nala API disponível em http://${http.host}:${http.port}/api/health`);
 }
 bootstrap().catch((error) => {

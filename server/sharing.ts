@@ -7,6 +7,7 @@ import { sendSharingEmail } from './sharing-email';
 import { sharedEntrySchema, sharingModulesSchema, sharingModuleLabels, type SharedEntryInput, type SharedMember, type SharingModule } from '../src/lib/sharing';
 import { readSharedModule } from './sharing-content';
 import type { State } from '../src/lib/model';
+import { enqueueMovementNotices } from './movement-notifications';
 
 type Actor = { id: string; email: string; name: string };
 type Tx = Prisma.TransactionClient;
@@ -175,6 +176,7 @@ export class SharingService {
       } else data = parsed.data;
       if (await tx.sharedTransaction.count({ where: { ledgerId: id } }) >= 50000) throw new BadRequestException('Esta área atingiu o limite de 50.000 lançamentos.');
       const entry = await tx.sharedTransaction.create({ data: { ledgerId: id, creatorId: user.id, sourceTransactionId: sourceId, data: json(data), month: data.date.slice(0, 7) } });
+      await enqueueMovementNotices(tx, user.id, [{ ...data, id: entry.id }], id);
       await this.audit(tx, user.id, 'Movimentação compartilhada criada', ledger.name);
       return { id: entry.id };
     });

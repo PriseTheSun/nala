@@ -59,6 +59,7 @@ model RegistrationWatch {
   @@index([expiresAt])
 }
 model Session {
+  createdAt DateTime @default(now())
   credentialVersion Int @default(0)
   tokenHash String @id
   userId String
@@ -182,6 +183,12 @@ model AppNotification {
   route String
   readAt DateTime?
   createdAt DateTime @default(now())
+  emailStatus String?
+  emailAttempts Int @default(0)
+  emailNextAttemptAt DateTime?
+  emailSentAt DateTime?
+  sharingLedgerId String?
   @@unique([userId, eventKey])
   @@index([userId, createdAt])
+  @@index([emailStatus, emailNextAttemptAt])
 }

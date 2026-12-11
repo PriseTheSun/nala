@@ -1,0 +1,27 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { clearLocalAIKey, localAIKeyForRequest, localAIKeyStatus, setLocalAIKey } from './local-ai-key';
+const key = 'sk-' + 'fixture'.repeat(6);
+afterEach(() => { clearLocalAIKey(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+describe('Credencial temporária da aba', () => {
+  it('não toca em armazenamento persistente e restringe as rotas e métodos', () => {
+    const storage = { setItem: vi.fn(), getItem: vi.fn() };
+    vi.stubGlobal('localStorage', storage); vi.stubGlobal('sessionStorage', storage);
+    vi.stubGlobal('location', { hostname: 'localhost' });
+    setLocalAIKey(key);
+    expect(localAIKeyForRequest('/ai/chat', 'POST')).toBe(key);
+    expect(localAIKeyForRequest('/ai/models')).toBe(key);
+    for (const path of ['/state', '/notifications', '/ai/conversations', '/ai/local-key', '/ai/monthly-analysis/2026-12', 'https://other.invalid/ai/chat']) expect(localAIKeyForRequest(path)).toBeUndefined();
+    expect(localAIKeyForRequest('/ai/chat', 'GET')).toBeUndefined();
+    expect(JSON.stringify(localAIKeyStatus())).not.toContain(key);
+    expect(storage.setItem).not.toHaveBeenCalled(); expect(storage.getItem).not.toHaveBeenCalled();
+    vi.stubGlobal('location', { hostname: 'nala.example' });
+    expect(localAIKeyForRequest('/ai/chat', 'POST')).toBeUndefined();
+  });
+  it('expira em 45 minutos e permite remoção antecipada', () => {
+    vi.useFakeTimers(); vi.stubGlobal('location', { hostname: '127.0.0.1' });
+    setLocalAIKey(key); vi.advanceTimersByTime(45 * 60000 - 1);
+    expect(localAIKeyStatus().configured).toBe(true);
+    vi.advanceTimersByTime(1); expect(localAIKeyStatus().configured).toBe(false);
+    setLocalAIKey(key); clearLocalAIKey(); expect(localAIKeyForRequest('/ai/chat', 'POST')).toBeUndefined();
+  });
+});

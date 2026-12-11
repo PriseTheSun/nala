@@ -1,5 +1,11 @@
 # Changelog da Nala
 
+## 0.4.0 — 2026-12-11
+
+- Avisos de novas receitas e despesas no sininho e por e-mail, com fila persistente, retentativas e respeito à revogação.
+- Botão Analisar com IA no canto inferior direito do mobile, com ícone do robô contrastante.
+- Chave de teste de IA somente na memória da aba e sessão com duração máxima de 45 minutos.
+
 ## 0.3.0 — 2026-12-11
 
 - Compartilhamento por switches de Movimentações, Metas e Relatórios, com consentimento específico no convite.

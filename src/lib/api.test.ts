@@ -3,6 +3,22 @@ import { afterEach, expect, it, vi } from "vitest";
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetModules();
+  vi.useRealTimers();
+});
+
+it("encerra a aba no prazo absoluto da sessão mesmo sem novas requisições", async () => {
+  vi.useFakeTimers();
+  const reload = vi.fn(), style = { visibility: 'visible' };
+  vi.stubGlobal('document', { documentElement: { style } });
+  vi.stubGlobal('location', { hostname: 'localhost', reload });
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({}, { headers: { 'X-Nala-Session-Expires': new Date(Date.now() + 45 * 60000).toISOString() } })));
+  const { api, bindDocumentUser } = await import('./api');
+  const { setLocalAIKey, localAIKeyStatus } = await import('./local-ai-key');
+  bindDocumentUser('pessoa-a'); setLocalAIKey('sk-' + 'fixture'.repeat(6));
+  await api('/state');
+  vi.advanceTimersByTime(45 * 60000 - 1); expect(reload).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1); expect(reload).toHaveBeenCalledOnce();
+  expect(style.visibility).toBe('hidden'); expect(localAIKeyStatus().configured).toBe(false);
 });
 
 it("bloqueia o documento quando o cookie muda de titular durante uma requisição", async () => {

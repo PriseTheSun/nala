@@ -85,6 +85,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       });
       setRecord(next);
+      window.dispatchEvent(new Event('nala-sharing-change'));
       notify.success(action);
       return true;
     } catch (e) {
@@ -168,6 +169,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               body: JSON.stringify(draft),
             });
             setRecord(result.state);
+            window.dispatchEvent(new Event('nala-sharing-change'));
             notify.success("Registro salvo nas suas finanças");
             return result.turn.interaction;
           } catch (error) {

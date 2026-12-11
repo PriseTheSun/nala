@@ -1765,12 +1765,13 @@ textarea {
 @media (max-width: 900px) {
   .transactions-page:has(.monthly-analysis-trigger) { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   .transactions-page .transactions-tab-bar .monthly-analysis-trigger {
-    position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom));
+    position: fixed; left: auto; right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
     z-index: 20; width: auto; max-width: calc(100vw - 32px); min-height: 48px; margin: 0;
     background: var(--green); color: var(--canvas); border-color: var(--green);
     box-shadow: 0 5px 18px #0002; border-radius: 12px;
   }
   .transactions-page .monthly-analysis-trigger:hover { background: var(--green); filter: brightness(.94); }
+  .transactions-page .monthly-analysis-trigger .bot-status { color: inherit; flex-shrink: 0; }
   body:has(.transactions-page .monthly-analysis-trigger) [data-sonner-toaster] { bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
 }
 .release-changes { margin: 0; padding-left: 20px; display: grid; gap: 12px; line-height: 1.7; }

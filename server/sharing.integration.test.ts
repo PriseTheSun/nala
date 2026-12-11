@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { SharingService } from './sharing';
 import { createSeed } from '../src/lib/seed';
 import type { SharedModuleData, SharingModule } from '../src/lib/sharing';
+import { MovementEmailWorker } from './movement-notifications';
 const enabled = process.env.NALA_REGISTRATION_TESTS === '1';
 describe.skipIf(!enabled)('Compartilhamento com PostgreSQL e API reais', () => {
   const db = new PrismaClient();
@@ -158,16 +159,57 @@ describe.skipIf(!enabled)('Compartilhamento com PostgreSQL e API reais', () => {
   it('API de chave local exige sessão e não expõe credenciais',async()=>{
     const key='sk-'+'fixture'.repeat(6);
     expect((await fetch(base+'/ai/local-key')).status).toBe(401);
-    const put=await call('/ai/local-key','PUT',{apiKey:key});expect(put.status).toBe(200);expect(JSON.stringify(await put.json())).not.toContain(key);
-    expect(await (await call('/ai/local-key')).json()).toMatchObject({configured:true});
-    expect(await (await call('/ai/local-key','GET',undefined,b,tokenB)).json()).toMatchObject({configured:false});
-    expect(await (await call('/ai/local-key','DELETE')).json()).toMatchObject({configured:false});
+    const put=await call('/ai/local-key','PUT',{apiKey:key});expect(put.status).toBe(404);
+    expect(await (await call('/ai/local-key')).json()).toEqual({enabled:true});
+    expect(await (await call('/ai/local-key','GET',undefined,b,tokenB)).json()).toEqual({enabled:true});
+    expect((await call('/ai/local-key','DELETE')).status).toBe(404);
   });
   async function modulesInvite(modules: SharingModule[], owner=a, recipient=b) {
     const {id}=await service.invite(owner,{email:recipient.email,modules});
     const token=send.mock.calls.at(-1)![1] as string;
     return {id,token};
   }
+  it('salvar entradas e saídas notifica ambos, sem repetir ao editar, e cancela e-mail após revogação', async () => {
+    const { id, token } = await modulesInvite(['transactions']); await service.accept(b, token);
+    const record = await (await call('/state')).json();
+    record.data.transactions.push({ ...entry, id: 'notice-income', kind: 'income' }, { ...entry, id: 'notice-expense' });
+    const saved = await call('/state', 'PUT', { ...record, action: 'Lançamentos criados', detail: 'Fixture' });
+    expect(saved.status).toBe(200);
+    const next = await saved.json();
+    const notices = () => db.appNotification.findMany({ where: { eventKey: { startsWith: 'movement:' }, userId: { in: [a.id, b.id, c.id] } } });
+    expect(await notices()).toHaveLength(4);
+    expect((await notices()).every(row => row.emailStatus === 'pending')).toBe(true);
+    next.data.transactions.find((row: { id: string }) => row.id === 'notice-income').amount += 1;
+    expect((await call('/state', 'PUT', { ...next, action: 'Valor editado', detail: 'Fixture' })).status).toBe(200);
+    expect(await notices()).toHaveLength(4);
+    await service.revoke(b, id);
+    const mail = vi.fn().mockResolvedValue(undefined);
+    await new MovementEmailWorker(db, mail, () => ({ apiKey: 'fixture', from: 'noreply@nala.invalid', origin: 'https://nala.invalid' })).flush();
+    expect(mail).toHaveBeenCalledTimes(2);
+    expect(mail.mock.calls.every(args => args[0] === a.email)).toBe(true);
+    expect((await notices()).filter(row => row.userId === b.id).every(row => row.emailStatus === 'cancelled')).toBe(true);
+  });
+  it('não envia detalhes a quem compartilha só relatórios e exige nova sessão aos 45 minutos', async () => {
+    const { token } = await modulesInvite(['reports']); await service.accept(b, token);
+    const record = await (await call('/state')).json();
+    record.data.transactions.push({ ...entry, id: 'private-notice' });
+    expect((await call('/state', 'PUT', { ...record, action: 'Despesa criada', detail: 'Fixture' })).status).toBe(200);
+    expect(await db.appNotification.count({ where: { userId: b.id, eventKey: { startsWith: 'movement:' } } })).toBe(0);
+    const me = await call('/auth/me'); expect(me.status).toBe(200);
+    expect(Date.parse(me.headers.get('X-Nala-Session-Expires')!) - Date.now()).toBeLessThanOrEqual(45 * 60000);
+    await db.session.updateMany({ where: { userId: a.id }, data: { createdAt: new Date(Date.now() - 45 * 60000) } });
+    const expired = await call('/state'); expect(expired.status).toBe(401); expect(await expired.json()).toMatchObject({ code: 'SESSION_EXPIRED' });
+  });
+  it('salvar um rascunho de entrada pelo chat avisa ambos uma única vez', async () => {
+    const { token } = await modulesInvite(['transactions']); await service.accept(b, token);
+    const draft = { kind: 'transaction', fields: Object.entries({ kind: 'income', description: 'Receita pelo chat', amount: '10000', date: '2026-12-11', category: 'Outros', status: 'planned' }).map(([name, value]) => ({ name, value })) };
+    const conversation = await db.conversation.create({ data: { userId: a.id } });
+    const turn = await db.chatTurn.create({ data: { conversationId: conversation.id, requestId: 'fixture-notice', question: 'Entrada', month: '2026-12', status: 'complete', interaction: { draft, suggestions: [] } } });
+    const path = `/ai/conversations/${conversation.id}/turns/${turn.id}/apply`;
+    const first = await call(path, 'POST', draft); expect(first.status).toBe(200);
+    expect((await call(path, 'POST', draft)).status).toBe(200);
+    expect(await db.appNotification.count({ where: { eventKey: { startsWith: 'movement:' }, userId: { in: [a.id, b.id] } } })).toBe(2);
+  });
   const content = async <M extends SharingModule>(user:typeof a,module:M) => service.moduleContent(user,module,{month:'2026-12'}) as Promise<SharedModuleData[M]>;
   it('compartilha módulos somente após aceite explícito e mostra autoria dos dois lados',async()=>{
     const {id,token}=await modulesInvite(['transactions']);

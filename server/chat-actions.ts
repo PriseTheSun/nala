@@ -18,6 +18,7 @@ import {
 import { parseBackup } from "../src/lib/model";
 import { expandRecurrences } from "../src/lib/finance";
 import { AIProviderError } from "./openai";
+import { notifyStateAdditions } from "./movement-notifications";
 
 const object = (properties: Record<string, unknown>) => ({
   type: "object",
@@ -148,6 +149,7 @@ export async function applyChatDraft(
         revision: { increment: 1 },
       },
     });
+    await notifyStateAdditions(tx, userId, parseBackup(locked[0].data), next);
     await tx.auditLog.create({
       data: {
         userId,

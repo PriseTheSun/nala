@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { api, bindDocumentUser, invalidateDocument } from "./api";
+import { clearLocalAIKey } from "./local-ai-key";
 export type User = { id: string; name: string; email: string };
 type AuthContext = {
   user: User | null;
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     invalidateDocument();
   }
   const logout = async () => {
+    clearLocalAIKey();
     await api("/auth/logout", { method: "POST" });
     changeSession();
   };
