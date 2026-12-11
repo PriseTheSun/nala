@@ -41,7 +41,8 @@ describe("Gráficos do chat", () => {
     expect(pie).not.toContain("<button");
     const bars = renderToStaticMarkup(<ChatCharts charts={[{ ...chart, source: "recurring_expenses", type: "pie" }]} />);
     expect(bars).toContain('data-chart-kind="bar"');
-    expect(bars.match(/data-chart-library=/g)).toHaveLength(1);
+    expect(bars.match(/<dl/g)).toHaveLength(1);
+    expect(bars).not.toContain('class="chat-chart-series"');
     expect(bars).not.toContain("<button");
   });
 });

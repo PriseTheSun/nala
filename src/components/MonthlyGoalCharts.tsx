@@ -43,10 +43,6 @@ export function MonthlyGoalCharts({ plan }: { plan: MonthlyGoalPlan }) {
           <BarComparison label={`Simulação para ${goal.name}`} items={[
             { label: "Já reservado", value: goal.saved }, { label: "Após o aporte simulado", value: scenario.after },
           ]} colors={(palette, index) => index === 0 ? palette.muted : palette.income} />
-          <dl className="monthly-goal-chart-series">
-            <div className="monthly-goal-chart-row"><dt>Já reservado</dt><dd>{money(goal.saved)}</dd></div>
-            <div className="monthly-goal-chart-row"><dt>Após o aporte simulado</dt><dd>{money(scenario.after)}</dd></div>
-          </dl>
         </> : <p className="monthly-goal-chart-empty">Ainda não há valor reservado ou aporte neste cenário para comparar.</p>}
         <dl className="monthly-goal-chart-progress">
           <div><dt>Progresso da meta</dt><dd>{percent(goal.saved, goal.target)} → <strong>{percent(scenario.after, goal.target)}</strong></dd></div>

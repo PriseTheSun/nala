@@ -21,14 +21,14 @@
 .chat-chart-data-pie { grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 20px; }
 .chat-chart-pie { position: relative; width: 180px; height: 180px; margin-inline: auto; }
 .chat-chart-pie > span { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.chat-chart-series { display: grid; gap: 14px; margin: 0; min-width: 0; }
-.chat-chart-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: baseline; font-size: 12px; }
+.chat-chart-series { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; gap: 16px 12px; margin: 0; min-width: 0; }
+.chat-chart-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; font-size: 12px; }
 .chat-chart-row dt { display: flex; align-items: baseline; gap: 7px; overflow-wrap: anywhere; min-width: 0; }
 .chat-chart-row dt i { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 4px; }
-.chat-chart-row dd { display: grid; gap: 3px; margin: 0; text-align: right; }
+.chat-chart-row dd { margin: 0; text-align: right; white-space: nowrap; }
 .chat-chart-row dd strong { font-weight: 600; }
-.chat-chart-row dd span { font-size: 11px; color: var(--muted); }
-.chat-chart .chat-chart-total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 16px; margin: 16px 0 12px; border-top: 1px solid var(--border); font-size: 13px; }
+.chat-chart-share { color: var(--muted); }
+.chat-chart-total { padding-top: 16px; border-top: 1px solid var(--border); font-size: 13px; }
 .chat-chart-data + .chat-chart-hint { margin-top: 16px; }
 .chat-chart .chat-chart-snapshot { margin-top: 16px; font-size: 11px; color: var(--muted); }
 @media (max-width: 600px) {

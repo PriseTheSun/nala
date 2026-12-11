@@ -417,24 +417,9 @@ textarea {
 .monthly-saving-suggestion strong {
   color: var(--income);
 }
-.monthly-goal-chart-series {
-  display: grid;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-.monthly-goal-chart-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 12px;
-  align-items: baseline;
-  font-size: 14px;
-}
-.monthly-goal-chart-row dd {
-  text-align: right;
-  font-size: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
+.monthly-goal-charts .comparison-bars { margin-bottom: 20px; }
+.monthly-goal-charts .comparison-bar-row dt { font-size: 14px; }
+.monthly-goal-charts .comparison-bar-value { font-size: 16px; }
 .monthly-goal-chart-progress {
   display: grid;
   gap: 8px;

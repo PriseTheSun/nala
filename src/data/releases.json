@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.1",
+    "date": "2026-12-11",
+    "changes": [
+      "Alinhamento de categorias, valores completos e percentuais nos gráficos, com barras junto de cada registro, totais na mesma coluna e remoção de legendas duplicadas.",
+      "Ajuste compartilhado entre chat, comparações por categoria e simulações de metas, preservando a escala dos valores, o Apache ECharts e a leitura no celular."
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-11",
     "changes": [

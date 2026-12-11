@@ -66,12 +66,12 @@ export function CategoryChart({ data }: { data: { name: string; value: number }[
     {type === "pie" ? <div className="donut-wrap">
       <DistributionPie items={items} label="Despesas por categoria" colors={color} />
       <div className="donut-center"><small>Despesas do mês</small><b className="sensitive text-red">{money(total)}</b></div>
-    </div> : <BarComparison items={items} label="Despesas por categoria" colors={color} />}
-    <div className="category-legend">
+    </div> : <BarComparison items={items} label="Despesas por categoria" colors={color} showShare />}
+    {type === "pie" && <div className="category-legend">
       {items.map(item => <div key={item.label}>
         <span><i style={{ background: categoryColor(item.label) }} />{item.label}</span>
         <b>{Math.round(item.value / total * 100)}%</b>
       </div>)}
-    </div>
+    </div>}
   </>;
 }

@@ -1,6 +1,7 @@
 import { EChart } from "./EChart";
-import { compactMoney, money } from "../lib/finance";
+import { money } from "../lib/finance";
 import type { ChartPalette } from "../lib/echarts";
+import "./FinancialCharts.css";
 
 export type ChartItem = { label: string; value: number };
 type Color = "income" | "expense" | "warning" | "muted";
@@ -20,25 +21,37 @@ export function ProgressChart({ value, label, tone = "income", height = 10 }: {
   })} />;
 }
 
-export function BarComparison({ items, label, colors }: {
-  items: ChartItem[]; label: string;
+export function BarComparison({ items, label, colors, showShare = false, showTotal = false }: {
+  items: ChartItem[]; label: string; showShare?: boolean; showTotal?: boolean;
   colors?: (palette: ChartPalette, index: number) => string;
 }) {
-  return <EChart height={Math.max(90, items.length * 38 + 28)} label={`${label}. ${items.map(item => `${item.label}: ${money(item.value)}`).join(". ")}`}
-    option={(palette, width) => ({
-      tooltip: { trigger: "item", valueFormatter: value => money(Number(value)) },
-      grid: { top: 4, bottom: 6, left: width < 400 ? 100 : 130, right: 62 },
-      xAxis: { type: "value", min: 0, show: false },
-      yAxis: { type: "category", inverse: true, data: items.map(item => item.label),
-        axisLine: { show: false }, axisTick: { show: false },
-        axisLabel: { color: palette.muted, width: width < 400 ? 90 : 120, overflow: "truncate", fontSize: 11 },
-      },
-      series: [{ type: "bar", barWidth: 12,
-        data: items.map((item, index) => ({ value: item.value, itemStyle: { color: colors?.(palette, index) || palette.categories[index % palette.categories.length], borderRadius: 3 } })),
-        label: { show: true, position: "right", color: palette.text, fontSize: 11, formatter: params => compactMoney(Number(params.value)) },
-        emphasis: { disabled: true },
-      }],
-    })} />;
+  const maximum = Math.max(1, ...items.map(item => item.value));
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  return <dl className={`comparison-bars${showShare ? " comparison-bars-with-share" : ""}`} aria-label={label}>
+    {items.map((item, index) => {
+      const share = total ? item.value / total * 100 : 0;
+      return <div className="comparison-bar-row" key={index}>
+        <dt>{item.label}</dt>
+        <dd className="comparison-bar-value sensitive">{money(item.value)}</dd>
+        {showShare && <dd className="comparison-bar-share">{share > 0 && share < 0.1 ? "<0,1%" : `${share.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}</dd>}
+        <dd className="comparison-bar-plot" aria-hidden="true">
+          <EChart height={12} label={item.label} decorative option={palette => ({
+            tooltip: { show: false }, grid: { top: 0, bottom: 0, left: 0, right: 0 },
+            // Every row uses the same monetary scale, even when its label wraps.
+            xAxis: { type: "value", min: 0, max: maximum, show: false },
+            yAxis: { type: "category", data: [item.label], show: false },
+            series: [{ type: "bar", data: [item.value], barWidth: 12, silent: true,
+              itemStyle: { color: colors?.(palette, index) || palette.categories[index % palette.categories.length], borderRadius: 4 },
+              emphasis: { disabled: true },
+            }],
+          })} />
+        </dd>
+      </div>;
+    })}
+    {showTotal && <div className="comparison-bar-row comparison-bar-total">
+      <dt>Total</dt><dd className="comparison-bar-value sensitive">{money(total)}</dd>
+    </div>}
+  </dl>;
 }
 
 export function DistributionPie({ items, label, height = 180, colors }: {

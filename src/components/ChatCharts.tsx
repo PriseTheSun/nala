@@ -49,19 +49,23 @@ function FinancialChart({ chart }: { chart: Exclude<ChatChart, { source: "goals"
   const color = (index: number) => comparison ? index === 0 ? "var(--income)" : "var(--expense)" : colors[index];
   return <>
     <div className={`chat-chart-data${type === "pie" ? " chat-chart-data-pie" : ""}`} data-chart-kind={type}>
-      {type === "pie" ? <div className="chat-chart-pie">
+      {type === "pie" ? <><div className="chat-chart-pie">
         <DistributionPie items={chart.items} label={titles[chart.source]} />
         <span>Distribuição<br />dos gastos</span>
-      </div> : <BarComparison items={chart.items} label={titles[chart.source]}
-        colors={comparison ? (palette, index) => index === 0 ? palette.income : palette.expense : undefined} />}
+      </div>
       <dl className="chat-chart-series">
         {chart.items.map((item, index) => <div className="chat-chart-row" key={index}>
           <dt><i style={{ background: color(index) }} aria-hidden="true" />{item.label}</dt>
-          <dd><strong>{money(item.value)}</strong>{!comparison && <span>{percent(item.value, total)}</span>}</dd>
+          <dd className="chat-chart-value sensitive"><strong>{money(item.value)}</strong></dd>
+          <dd className="chat-chart-share">{percent(item.value, total)}</dd>
         </div>)}
+        <div className="chat-chart-row chat-chart-total">
+          <dt>Total</dt><dd className="chat-chart-value sensitive"><strong>{money(total)}</strong></dd>
+        </div>
       </dl>
+      </> : <BarComparison items={chart.items} label={titles[chart.source]} showShare={!comparison} showTotal={!comparison}
+        colors={comparison ? (palette, index) => index === 0 ? palette.income : palette.expense : undefined} />}
     </div>
-    {!comparison && <p className="chat-chart-total"><span>Total</span><strong>{money(total)}</strong></p>}
     <p className="chat-chart-hint">{chart.source === "recurring_expenses"
       ? "Regras mensais com início até o mês selecionado, agrupadas por categoria. Não somar aos lançamentos gerados."
       : "Valores previstos no mês: incluem registros confirmados e pendentes. Não representam saldo disponível."}</p>

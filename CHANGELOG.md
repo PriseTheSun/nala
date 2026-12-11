@@ -1,5 +1,10 @@
 # Changelog da Nala
 
+## 0.6.1 — 2026-12-11
+
+- Alinhamento de categorias, valores completos e percentuais nos gráficos, com barras junto de cada registro, totais na mesma coluna e remoção de legendas duplicadas.
+- Ajuste compartilhado entre chat, comparações por categoria e simulações de metas, preservando a escala dos valores, o Apache ECharts e a leitura no celular.
+
 ## 0.6.0 — 2026-12-11
 
 - Gráficos nas respostas da Nala.AI: progresso de metas, distribuição de despesas, comparação de receitas e despesas e gastos recorrentes.
