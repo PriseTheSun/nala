@@ -41,6 +41,7 @@ import { parseBackup, type State } from "../src/lib/model";
 import { createSeed } from "../src/lib/seed";
 import { AIProviderError, completeWithOpenAI, redactSecrets } from "./openai";
 import { aiConfiguration } from "./config";
+import { LocalAIKeys } from "./local-ai-key";
 import { chatFinancialContext, personalInstructions } from "./ai-context";
 import { analysisSourceHash, generateAndSaveAnalysis, presentAnalysis, readAnalysisHistory } from "./monthly-analysis-history";
 import { monthlyAnalysisSnapshot } from "../src/lib/monthly-analysis";
@@ -54,7 +55,8 @@ import {
 import { chatDraftSchema, type ChatDraft } from "../src/lib/chat-actions";
 import { randomAvatar } from "../src/lib/avatars";
 import { RegistrationService, registrationCookie, registrationWatchCookie, registrationCookieOptions, registrationExpired } from "./registration";
-import { emailAddress } from "./registration-email";
+import { emailAddress, verificationToken } from "./registration-email";
+import { SharingService, sharingCookie, sharingCookieOptions } from "./sharing";
 import {
   beginTurn,
   readConversation,
@@ -74,6 +76,12 @@ import {
 
 const db = new PrismaClient();
 const registration = new RegistrationService(db);
+const sharing = new SharingService(db);
+const localAIKeys = new LocalAIKeys();
+function requestAIConfiguration(req: Request) {
+  const configured = aiConfiguration();
+  return { ...configured, apiKey: localAIKeys.get(req)?.key ?? configured.apiKey };
+}
 let providerHealth: {
   signature: string;
   ok: boolean;
@@ -296,6 +304,7 @@ class ApiController {
       if (existing && req.get("X-Nala-User") !== existing.userId)
         throw new HttpException("A conta desta aba mudou. Reabra a sessão.", 412);
       await db.session.deleteMany({ where: { tokenHash: digest(token) } });
+      localAIKeys.remove(req);
     }
     res.clearCookie(cookie, cookieOptions);
     return { ok: true };
@@ -434,9 +443,50 @@ class ApiController {
       projection: movementProjection(data, month, 12),
     };
   }
+  @Post("sharing/invitations/open") @HttpCode(200) async openSharingInvitation(
+    @Body() body: unknown, @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token } = parsed(z.object({ token: verificationToken }).strict(), body);
+    res.cookie(sharingCookie, token, sharingCookieOptions);
+    return { ok: true };
+  }
+  @Get("sharing/invitations/current") async previewSharing(@Req() req: Request) {
+    return sharing.preview(await userFrom(req), req.cookies?.[sharingCookie]);
+  }
+  @Post("sharing/invitations/accept") @HttpCode(200) async acceptSharing(
+    @Req() req: Request, @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await sharing.accept(await userFrom(req), req.cookies?.[sharingCookie]);
+    res.clearCookie(sharingCookie, { ...sharingCookieOptions, maxAge: undefined });
+    return result;
+  }
+  @Get("sharing") async sharedLedgers(@Req() req: Request) { return sharing.list(await userFrom(req)); }
+  @Post("sharing") async inviteSharing(@Req() req: Request, @Body() body: unknown) { return sharing.invite(await userFrom(req), body); }
+  @Delete("sharing/:id") async revokeSharing(@Req() req: Request, @Param("id") id: string) { return sharing.revoke(await userFrom(req), id); }
+  @Get("sharing/:id/transactions") async sharedEntries(@Req() req: Request, @Param("id") id: string) { return sharing.entries(await userFrom(req), id, req.query); }
+  @Post("sharing/:id/transactions") async createSharedEntry(@Req() req: Request, @Param("id") id: string, @Body() body: unknown) { return sharing.create(await userFrom(req), id, body); }
+  @Patch("sharing/:ledger/transactions/:id") async editSharedEntry(@Req() req: Request, @Param("ledger") ledger: string, @Param("id") id: string, @Body() body: unknown) { return sharing.edit(await userFrom(req), ledger, id, body); }
+  @Delete("sharing/:ledger/transactions/:id") async deleteSharedEntry(@Req() req: Request, @Param("ledger") ledger: string, @Param("id") id: string, @Body() body: unknown) { return sharing.edit(await userFrom(req), ledger, id, body, true); }
+  @Get("notifications") async serverNotifications(@Req() req: Request) { return sharing.notifications(await userFrom(req)); }
+  @Post("notifications/read") @HttpCode(200) async readServerNotifications(@Req() req: Request, @Body() body: unknown) { return sharing.readNotifications(await userFrom(req), body); }
+
+  @Get("ai/local-key") async localKeyStatus(@Req() req: Request) {
+    await userFrom(req);
+    return localAIKeys.status(req);
+  }
+  @Put("ai/local-key") async saveLocalKey(@Req() req: Request, @Body() body: unknown) {
+    await userFrom(req);
+    const input = parsed(z.object({ apiKey: z.string().max(253) }).strict(), body);
+    return localAIKeys.set(req, input.apiKey);
+  }
+  @Delete("ai/local-key") async deleteLocalKey(@Req() req: Request) {
+    await userFrom(req);
+    localAIKeys.remove(req);
+    return localAIKeys.status(req);
+  }
   @Get("ai/status") async aiStatus(@Req() req: Request) {
     const { data } = await this.state(req);
-    const config = { ...aiConfiguration(), model: data.ai.model };
+    const config = { ...requestAIConfiguration(req), model: data.ai.model };
     const sameConfig =
       providerHealth.signature === digest(config.apiKey + config.model);
     return {
@@ -451,7 +501,7 @@ class ApiController {
   @Get("ai/models") async models(@Req() req: Request) {
     await userFrom(req);
     try {
-      return await availableModels(aiConfiguration().apiKey);
+      return await availableModels(requestAIConfiguration(req).apiKey);
     } catch (error) {
       throw new HttpException(
         error instanceof AIProviderError
@@ -553,7 +603,7 @@ class ApiController {
     }
     if (!monthlyAnalysisSnapshot(data, input.month).transactionCount)
       throw new BadRequestException("Cadastre receitas ou despesas neste mês antes de solicitar a análise.");
-    const config = aiConfiguration();
+    const config = requestAIConfiguration(req);
     if (!config.apiKey) throw new HttpException("A IA não está configurada no servidor.", 503);
     try {
       const result = await generateAndSaveAnalysis(db, user.id, data, input.month, requestId, config.apiKey);
@@ -599,7 +649,7 @@ class ApiController {
       throw new BadRequestException(
         "Este prompt não está mais na sua biblioteca.",
       );
-    const config = { ...aiConfiguration(), model: data.ai.model };
+    const config = { ...requestAIConfiguration(req), model: data.ai.model };
     if (!config.apiKey)
       throw new HttpException(
         "A IA não está configurada no servidor. Configure a chave da OpenAI para conversar com a Nala.",
@@ -779,6 +829,10 @@ async function bootstrap() {
     res.setHeader("Cache-Control", "no-store");
     next();
   });
+  app.use(
+    "/api/sharing",
+    rateLimit({ windowMs: 60 * 1000, limit: 30, skip: (req: Request) => req.method === "GET", message: { message: "Aguarde um minuto antes de tentar novamente." } }),
+  );
   app.use(
     "/api/auth/registration/request",
     rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false,

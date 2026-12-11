@@ -27,9 +27,12 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
+  History,
 } from "lucide-react";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { StoreProvider, useStore } from "./lib/store";
+import { ServerNotificationsProvider, useServerNotifications } from "./lib/server-notifications";
+import { SharingInvitation } from "./pages/SharingInvitation";
 import { notifications } from "./lib/finance";
 import { Button, Badge } from "./components/ui";
 import { TransactionForm } from "./components/TransactionForm";
@@ -43,6 +46,7 @@ import { BotMotionProvider } from "./lib/bot-motion";
 import { AuthPage } from "./pages/Auth";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
+import { Changelog } from "./pages/Changelog";
 import { Goals } from "./pages/Planning";
 import { Guidance, Reports } from "./pages/Intelligence";
 import {
@@ -78,10 +82,12 @@ const groups = [
       ["/gerenciador-ia", "Gerenciador de IA", Settings2],
       ["/auditoria", "Auditoria e segurança", ShieldCheck],
       ["/configuracoes", "Configurações", Settings],
+      ["/changelog", "Changelog e versão", History],
     ],
   },
 ];
 function Shell() {
+  const serverNotices = useServerNotifications();
   const { state, month, toast } = useStore(),
     { logout } = useAuth(),
     location = useLocation();
@@ -112,7 +118,7 @@ function Shell() {
       .find((i) => i[0] === location.pathname)?.[1] || "Notificações";
   const unread = notifications(state, month).filter(
     (n) => !state.readNotifications.includes(n.id),
-  ).length;
+  ).length + serverNotices.unreadCount;
   if (isChat)
     return (
       <main id="main" className="chat-page">
@@ -306,6 +312,7 @@ function Shell() {
             <Route path="/auditoria" element={<Audit />} />
             <Route path="/configuracoes" element={<SettingsPage />} />
             <Route path="/notificacoes" element={<Notifications />} />
+            <Route path="/changelog" element={<Changelog />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </main>
@@ -317,10 +324,13 @@ function Shell() {
 function Authenticated() {
   const { user } = useAuth();
   const { pathname } = useLocation();
+  if (pathname === "/compartilhamento/aceitar") return <SharingInvitation />;
   if (pathname === "/cadastro" || pathname === "/cadastro/verificar") return <AuthPage />;
   return user ? (
     <StoreProvider key={user.id}>
+      <ServerNotificationsProvider>
       <Shell />
+      </ServerNotificationsProvider>
     </StoreProvider>
   ) : (
     <AuthPage />

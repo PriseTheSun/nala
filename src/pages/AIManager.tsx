@@ -5,6 +5,7 @@ import { useStore } from "../lib/store";
 import { uid } from "../lib/model";
 import { monthlyAnalysisGuardrail } from "../lib/ai-settings";
 import { AIModelSelector } from "../components/AIModelSelector";
+import { LocalAIKeySettings } from "../components/LocalAIKeySettings";
 import { Badge, Button, Empty, Field, Input, PageHeading, Panel, Modal } from "../components/ui";
 
 type Kind = "prompts" | "guardrails";
@@ -42,9 +43,9 @@ export function AIManager() {
     const ok = await update(`${kind === "prompts" ? "Prompt" : "Guardrail"} excluído`, deleting.name, (s) => ({ ...s, [kind]: s[kind].filter((p) => p.id !== deleting.id) }));
     if (ok) { if (draft?.id === deleting.id) setDraft(null); setDeleting(null); }
   }
-  return <>
+  return <div className="ai-manager-page">
     <PageHeading title="Gerenciador de IA" description="Defina como a Nala.AI conversa e orienta você." action={<Link className="button button-outline" to="/orientacao-financeira">Abrir Nala.AI</Link>} />
-    <Panel title="Modelo de inteligência" description="Escolha o modelo usado nas conversas e na análise mensal."><AIModelSelector /></Panel>
+    <Panel title="Modelo de inteligência" description="Escolha o modelo usado nas conversas e na análise mensal."><AIModelSelector /><LocalAIKeySettings /></Panel>
     <div className="tabs" role="tablist" aria-label="Instruções da Nala.AI">
       <button role="tab" id="prompts-tab" aria-controls="instructions-panel" aria-selected={kind === "prompts"} className={kind === "prompts" ? "active" : ""} onClick={() => changeKind("prompts")}><FileText size={17} />Biblioteca de prompts <span>{state.prompts.length}</span></button>
       <button role="tab" id="guardrails-tab" aria-controls="instructions-panel" aria-selected={kind === "guardrails"} className={kind === "guardrails" ? "active" : ""} onClick={() => changeKind("guardrails")}><ShieldCheck size={17} />Guardrails <span>{state.guardrails.length}</span></button>
@@ -69,5 +70,5 @@ export function AIManager() {
     </div>
     <div className="notice"><ShieldCheck size={18} /><span>Seus textos personalizam a conversa. Privacidade, isolamento da conta e proteção de credenciais continuam ativos.</span><Badge tone="green">Conta pessoal</Badge></div>
     {deleting && <Modal open title={`Excluir ${noun}?`} description={`“${deleting.name}” deixará de orientar as próximas respostas. O histórico das conversas será mantido.`} onClose={() => { if (!saving) setDeleting(null); }}><div className="modal-actions"><Button variant="outline" disabled={saving} onClick={() => setDeleting(null)}>Cancelar</Button><Button variant="danger" disabled={saving} onClick={() => void remove()}>Excluir texto</Button></div></Modal>}
-  </>;
+  </div>;
 }

@@ -18,6 +18,10 @@ model User {
   audit AuditLog[]
   conversations Conversation[]
   monthlyAnalyses MonthlyAnalysis[]
+  ownedLedgers SharedLedger[] @relation("LedgerOwner")
+  invitedLedgers SharedLedger[] @relation("LedgerRecipient")
+  sharedTransactions SharedTransaction[]
+  notifications AppNotification[]
 }
 model RegistrationInvite {
   tokenHash String @id
@@ -128,4 +132,55 @@ model MonthlyAnalysis {
   generatedAt DateTime
   @@unique([userId, requestId])
   @@index([userId, month, generatedAt, id])
+}
+
+model SharedLedger {
+  id String @id @default(uuid())
+  name String
+  ownerId String
+  owner User @relation("LedgerOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  recipientId String?
+  recipient User? @relation("LedgerRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+  invitedEmail String
+  pairKey String? @unique
+  status String @default("sending")
+  tokenHash String? @unique
+  expiresAt DateTime
+  acceptedAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  transactions SharedTransaction[]
+  @@index([ownerId, createdAt])
+  @@index([invitedEmail, status])
+  @@index([recipientId, status])
+}
+
+model SharedTransaction {
+  id String @id @default(uuid())
+  ledgerId String
+  ledger SharedLedger @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  creatorId String
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  sourceTransactionId String?
+  data Json
+  month String
+  revision Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([ledgerId, creatorId, sourceTransactionId])
+  @@index([ledgerId, month, createdAt, id])
+}
+
+model AppNotification {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventKey String
+  title String
+  detail String
+  route String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([userId, eventKey])
+  @@index([userId, createdAt])
 }

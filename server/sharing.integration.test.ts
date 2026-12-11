@@ -1,0 +1,165 @@
+import { beforeAll, beforeEach, afterAll, describe, expect, it, vi } from 'vitest';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { randomBytes, createHash } from 'node:crypto';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { SharingService } from './sharing';
+import { createSeed } from '../src/lib/seed';
+const enabled = process.env.NALA_REGISTRATION_TESTS === '1';
+describe.skipIf(!enabled)('Compartilhamento com PostgreSQL e API reais', () => {
+  const db = new PrismaClient();
+  const send = vi.fn().mockResolvedValue(undefined);
+  const service = new SharingService(db, send, () => ({ apiKey: 'fixture', from: 'noreply@nala.invalid', origin: 'https://nala.invalid' }));
+  let a: {id:string;email:string;name:string}, b: typeof a, c: typeof a;
+  let tokenA: string, tokenB: string, server: ChildProcess | undefined;
+  const base = 'http://127.0.0.1:3019/api';
+  const origin = 'http://localhost:5180';
+  const entry = { description:'Mercado', kind:'expense' as const, category:'Alimentação', amount:12345, date:'2026-12-10', status:'planned' as const };
+  async function invite() { const result = await service.invite(a,{email:b.email,name:'Casa'}); return { id:result.id, token:send.mock.calls.at(-1)![1] as string }; }
+  const call = (path:string, method='GET', body?:unknown, user=a, cookie=tokenA, requestOrigin=origin) => fetch(base+path,{method,headers:{'Content-Type':'application/json',Origin:requestOrigin,'X-Nala-User':user.id,Cookie:`nala_session=${cookie}`},...(body ? {body:JSON.stringify(body)} : {})});
+  beforeAll(async()=>{
+    const url=new URL(process.env.DATABASE_URL || '');
+    if(url.hostname!=='127.0.0.1'||!url.pathname.endsWith('_test')) throw new Error('Banco descartável obrigatório.');
+    server=spawn(process.execPath,['node_modules/tsx/dist/cli.mjs','--tsconfig','server/tsconfig.json','server/main.ts'],{env:{...process.env,NODE_ENV:'test',PORT:'3019',HOST:'127.0.0.1',APP_ORIGIN:origin,RESEND_API_KEY:'',OPENAI_API_KEY:''},stdio:'ignore'});
+    for(let i=0;i<80;i++){try{if((await fetch(base+'/health')).ok)return;}catch{}await delay(250);}throw new Error('API de teste não iniciou.');
+  },30000);
+  beforeEach(async()=>{
+    send.mockClear();send.mockResolvedValue(undefined);
+    await db.user.deleteMany({where:{email:{endsWith:'@sharing.invalid'}}});
+    const make=async(name:string)=>{const state=createSeed();state.profile={...state.profile,name,avatar:'female-01'};state.transactions=[{id:'personal',...entry}];return db.user.create({data:{email:name+'@sharing.invalid',name,passwordHash:'unused',finance:{create:{data:state as unknown as Prisma.InputJsonValue}}}});};
+    a=await make('alice');b=await make('bob');c=await make('carol');
+    [tokenA,tokenB]=[randomBytes(32).toString('hex'),randomBytes(32).toString('hex')];
+    await db.session.createMany({data:[{userId:a.id,tokenHash:createHash('sha256').update(tokenA).digest('hex'),credentialVersion:1,expiresAt:new Date(Date.now()+3600000)},{userId:b.id,tokenHash:createHash('sha256').update(tokenB).digest('hex'),credentialVersion:1,expiresAt:new Date(Date.now()+3600000)}]});
+  });
+  afterAll(async()=>{server?.kill('SIGTERM');await db.user.deleteMany({where:{email:{endsWith:'@sharing.invalid'}}});await db.$disconnect();});
+  it('persiste somente hash, exige aceite e notifica os dois participantes',async()=>{
+    const {id,token}=await invite();
+    expect(JSON.stringify(await db.sharedLedger.findUnique({where:{id}}))).not.toContain(token);
+    expect(await service.entries(b,id,{month:'2026-12'})).toMatchObject({items:[],readOnly:true});
+    await expect(service.create(b,id,{data:entry})).rejects.toThrow('não está ativo');
+    expect((await service.notifications(a)).unreadCount).toBe(1);expect((await service.notifications(b)).unreadCount).toBe(1);
+    expect(await service.preview(b,token)).toMatchObject({name:'Casa'});
+    await service.accept(b,token);
+    expect((await service.notifications(a)).unreadCount).toBe(2);expect((await service.notifications(b)).unreadCount).toBe(2);
+    expect((await db.user.findUnique({where:{id:b.id}}))?.emailVerifiedAt).toBeInstanceOf(Date);
+    await expect(service.accept(b,token)).rejects.toThrow('expirou');
+  });
+  it('não aceita e-mail diferente, tokens adulterados, expirados ou revogados',async()=>{
+    const {id,token}=await invite();
+    await expect(service.preview(c,token)).rejects.toThrow('mesmo e-mail');
+    await expect(service.accept(a,token)).rejects.toThrow('mesmo e-mail');
+    await expect(service.accept(b,'b'.repeat(64))).rejects.toThrow('expirou');
+    await db.sharedLedger.update({where:{id},data:{expiresAt:new Date(0)}});
+    await expect(service.accept(b,token)).rejects.toThrow('expirou');
+    await service.revoke(a,id);await expect(service.accept(b,token)).rejects.toThrow('expirou');
+  });
+  it('aceita uma única vez em concorrência e bloqueia convites recíprocos duplicados',async()=>{
+    const {token}=await invite();await expect(service.invite(b,{email:a.email,name:'Outra casa'})).rejects.toThrow('Já existe');
+    const results=await Promise.allSettled([service.accept(b,token),service.accept(b,token)]);
+    expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+    expect(await db.appNotification.count({where:{eventKey:{endsWith:':accepted'}}})).toBe(2);
+  });
+  it('isola autores, outras contas e não altera o estado financeiro pessoal',async()=>{
+    const {id,token}=await invite();await service.accept(b,token);
+    const before=await db.financeState.findMany({where:{userId:{in:[a.id,b.id]}}});
+    const created=await service.create(a,id,{data:entry});
+    await service.create(b,id,{data:{...entry,description:'Receita Bob',kind:'income'}});
+    const list=await service.entries(b,id,{month:'2026-12'});expect(list.items).toHaveLength(2);expect(list.items.some(i=>i.creatorId===a.id)).toBe(true);
+    await expect(service.edit(b,id,created.id,{revision:0,data:entry})).rejects.toThrow('Somente o autor');
+    await expect(service.edit(b,id,created.id,{revision:0},true)).rejects.toThrow('Somente o autor');
+    await expect(service.entries(c,id,{month:'2026-12'})).rejects.toThrow('não encontrado');
+    await expect(service.create(c,id,{data:entry})).rejects.toThrow('não encontrado');
+    await service.edit(a,id,created.id,{revision:0,data:{...entry,amount:100}});
+    await expect(service.edit(a,id,created.id,{revision:0,data:entry})).rejects.toThrow('mudou');
+    expect(await db.financeState.findMany({where:{userId:{in:[a.id,b.id]}}})).toEqual(before);
+  });
+  it('copia somente lançamentos do autor, uma vez, sem campos privados',async()=>{
+    const {id,token}=await invite();await service.accept(b,token);
+    const copies=await Promise.all([service.create(a,id,{sourceId:'personal'}),service.create(a,id,{sourceId:'personal'})]);expect(copies[0].id).toBe(copies[1].id);
+    await expect(service.create(a,id,{sourceId:'unknown'})).rejects.toThrow('sua conta');
+    const row=await db.sharedTransaction.findUniqueOrThrow({where:{id:copies[0].id}});expect(row.data).toEqual(entry);
+    await expect(service.create(a,id,{data:{...entry,creatorId:b.id}})).rejects.toThrow();
+  });
+  it('revogação por qualquer parte bloqueia leitura cruzada e gravações',async()=>{
+    const {id,token}=await invite();await service.accept(b,token);
+    const own=await service.create(a,id,{data:entry});await service.create(b,id,{data:{...entry,description:'Bob'}});
+    await expect(service.revoke(c,id)).rejects.toThrow('não encontrado');
+    await service.revoke(b,id);
+    const left=await service.entries(a,id,{month:'2026-12'}), right=await service.entries(b,id,{month:'2026-12'});
+    expect(left.items).toHaveLength(1);expect(left.items[0].creatorId).toBe(a.id);expect(right.items).toHaveLength(1);expect(right.items[0].creatorId).toBe(b.id);expect(left.readOnly).toBe(true);
+    await expect(service.create(a,id,{data:entry})).rejects.toThrow('não está ativo');
+    await expect(service.edit(a,id,own.id,{revision:0},true)).rejects.toThrow('não está ativo');
+    expect((await service.notifications(a)).items[0].title).toBe('Compartilhamento encerrado');
+    expect((await service.notifications(b)).items[0].title).toBe('Compartilhamento encerrado');
+  });
+  it('revogar e gravar concorrentemente não deixa uma gravação posterior ao encerramento',async()=>{
+    const {id,token}=await invite();await service.accept(b,token);
+    await Promise.allSettled([service.revoke(a,id),service.create(b,id,{data:entry})]);
+    const ledger=await db.sharedLedger.findUniqueOrThrow({where:{id}});
+    const entries=await db.sharedTransaction.findMany({where:{ledgerId:id}});
+    expect(ledger.status).toBe('revoked');expect(entries.every(e=>e.createdAt<=ledger.revokedAt!)).toBe(true);
+  });
+  it('remove token quando o envio falha e não concede acesso nem notifica sucesso',async()=>{
+    send.mockRejectedValueOnce(new Error('private-provider-secret'));
+    await expect(service.invite(a,{email:b.email,name:'Casa'})).rejects.toThrow('Nenhum acesso');
+    const row=await db.sharedLedger.findFirstOrThrow({where:{ownerId:a.id}});expect(row.status).toBe('failed');expect(row.tokenHash).toBeNull();expect(row.pairKey).toBeNull();
+    expect(await db.appNotification.count({where:{userId:a.id}})).toBe(0);
+  });
+  it('limita convites por destinatário e não permite auto-convite',async()=>{
+    await expect(service.invite(a,{email:a.email,name:'Casa'})).rejects.toThrow('outra pessoa');
+    for(let i=0;i<3;i++){const {id}=await invite();await service.revoke(a,id);}
+    await expect(invite()).rejects.toThrow('Limite de convites');expect(send).toHaveBeenCalledTimes(3);
+  });
+  it('entrega o convite no sininho de quem se cadastra depois e isola as leituras',async()=>{
+    await service.invite(a,{email:'new@sharing.invalid',name:'Casa'});
+    const later=await db.user.create({data:{email:'new@sharing.invalid',name:'Nova pessoa',passwordHash:'unused'}});
+    const notices=await service.notifications(later);expect(notices.items).toHaveLength(1);
+    await service.notifications(later);expect(await db.appNotification.count({where:{userId:later.id}})).toBe(1);
+    await service.readNotifications(c,{ids:[notices.items[0].id]});expect((await service.notifications(later)).unreadCount).toBe(1);
+    await service.readNotifications(later,{});expect((await service.notifications(later)).unreadCount).toBe(0);
+  });
+  it('API exige sessão, vínculo da aba, origem e cookie de validação por e-mail',async()=>{
+    const {id,token}=await invite();
+    expect((await fetch(base+'/sharing')).status).toBe(401);
+    expect((await call('/sharing','GET',undefined,b,tokenA)).status).toBe(412);
+    expect((await call('/sharing/'+id,'DELETE',undefined,a,tokenA,'https://evil.invalid')).status).toBe(403);
+    expect((await call('/sharing/invitations/accept','POST',{},b,tokenB)).status).toBe(400);
+    const opened=await call('/sharing/invitations/open','POST',{token},b,tokenB);expect(opened.status).toBe(200);
+    const cookie=opened.headers.getSetCookie().find(c=>c.startsWith('nala_sharing_invite='))!;expect(cookie).toContain('HttpOnly');expect(cookie).toContain('Path=/api/sharing');
+    const headers={'Content-Type':'application/json',Origin:origin,'X-Nala-User':b.id,Cookie:`nala_session=${tokenB}; ${cookie.split(';')[0]}`};
+    expect((await fetch(base+'/sharing/invitations/current',{headers})).status).toBe(200);
+    expect((await db.sharedLedger.findUnique({where:{id}}))?.status).toBe('pending');
+    expect((await fetch(base+'/sharing/invitations/accept',{method:'POST',headers})).status).toBe(200);
+    const created=await call('/sharing/'+id+'/transactions','POST',{data:entry});expect(created.status).toBe(201);
+    const item=await created.json();expect((await call(`/sharing/${id}/transactions/${item.id}`,'PATCH',{revision:0,data:entry},b,tokenB)).status).toBe(403);
+    expect((await call('/sharing/'+id,'DELETE',undefined,b,tokenB)).status).toBe(200);
+    expect((await call('/sharing/'+id+'/transactions?month=2026-12','GET',undefined,b,tokenB)).status).toBe(200);
+    expect((await call('/sharing/'+id+'/transactions','POST',{data:entry})).status).toBe(403);
+  });
+  it('um novo cadastro com o mesmo e-mail não herda o compartilhamento antigo',async()=>{
+    const {id,token}=await invite();await service.accept(b,token);await service.create(a,id,{data:entry});
+    await db.user.delete({where:{id:b.id}});
+    const replacement=await db.user.create({data:{email:b.email,name:'Nova conta',passwordHash:'unused'}});
+    expect(await service.list(replacement)).toEqual([]);
+    await expect(service.entries(replacement,id,{month:'2026-12'})).rejects.toThrow('não encontrado');
+    await expect(service.create(replacement,id,{data:entry})).rejects.toThrow('não encontrado');
+    await service.revoke(a,id);
+  });
+  it('pagina os registros sem misturar períodos e publica só o perfil dos participantes',async()=>{
+    const {id,token}=await invite();await service.accept(b,token);
+    await db.sharedTransaction.createMany({data:Array.from({length:22},(_,i)=>({ledgerId:id,creatorId:a.id,month:i===21?'2026-11':'2026-12',data:entry}))});
+    const first=await service.entries(b,id,{month:'2026-12'}), second=await service.entries(b,id,{month:'2026-12',page:'2'});
+    expect(first.items).toHaveLength(20);expect(second.items).toHaveLength(1);expect(first.total).toBe(21);
+    expect(new Set([...first.items,...second.items].map(row=>row.id)).size).toBe(21);
+    const visible=await service.list(b);expect(visible[0].members).toHaveLength(2);expect(visible[0].members[0].avatar).toBe('female-01');
+    expect(JSON.stringify(visible)).not.toContain('passwordHash');expect(JSON.stringify(visible)).not.toContain('transactions');expect(JSON.stringify(visible)).not.toContain('tokenHash');
+  });
+  it('API de chave local exige sessão e não expõe credenciais',async()=>{
+    const key='sk-'+'fixture'.repeat(6);
+    expect((await fetch(base+'/ai/local-key')).status).toBe(401);
+    const put=await call('/ai/local-key','PUT',{apiKey:key});expect(put.status).toBe(200);expect(JSON.stringify(await put.json())).not.toContain(key);
+    expect(await (await call('/ai/local-key')).json()).toMatchObject({configured:true});
+    expect(await (await call('/ai/local-key','GET',undefined,b,tokenB)).json()).toMatchObject({configured:false});
+    expect(await (await call('/ai/local-key','DELETE')).json()).toMatchObject({configured:false});
+  });
+});

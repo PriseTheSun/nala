@@ -20,7 +20,12 @@ export function AIModelSelector({ compact = false, disabled = false }: { compact
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    const refresh = () => { void load(); };
+    refresh();
+    window.addEventListener("nala-ai-key-change", refresh);
+    return () => window.removeEventListener("nala-ai-key-change", refresh);
+  }, []);
   const unavailable = verified && !models.some((model) => model.id === state.ai.model);
   return (
     <div className={`model-selector ${compact ? "compact" : ""}`}>

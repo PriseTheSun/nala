@@ -11,6 +11,9 @@ import {
 } from "lucide-react";
 import { ProfilePictureEditor } from "../components/ProfilePictureEditor";
 import { AIModelSelector } from "../components/AIModelSelector";
+import { LocalAIKeySettings } from "../components/LocalAIKeySettings";
+import { SharingSettings } from "../components/SharingSettings";
+import { useServerNotifications } from "../lib/server-notifications";
 import { BotMotionSettings } from "../components/BotMotionSettings";
 import { useTheme, type Theme } from "../lib/theme";
 import { Link } from "react-router-dom";
@@ -30,85 +33,28 @@ import {
   Panel,
 } from "../components/ui";
 export function Notifications() {
-  const { state, month, update, saving } = useStore(),
-    items = notifications(state, month);
-  return (
-    <>
-      <PageHeading
-        title="Notificações"
-        description="O que merece sua atenção, no momento certo."
-        action={
-          <Button
-            variant="outline"
-            disabled={saving || !items.length}
-            onClick={() =>
-              update(
-                "Notificações lidas",
-                "Todas as notificações do período marcadas como lidas.",
-                (s) => ({
-                  ...s,
-                  readNotifications: [
-                    ...new Set([
-                      ...s.readNotifications,
-                      ...items.map((i) => i.id),
-                    ]),
-                  ],
-                }),
-              )
-            }
-          >
-            <Check size={17} />
-            Marcar todas como lidas
-          </Button>
-        }
-      />
-      <Panel>
-        {items.map((n) => (
-          <div
-            className={`notification-row ${state.readNotifications.includes(n.id) ? "read" : ""}`}
-            key={n.id}
-          >
-            <span className="transaction-icon">
-              <Bell size={20} />
-            </span>
-            <div>
-              <h3>{n.title}</h3>
-              <p>{n.detail}</p>
-              <Link to={n.route} className="text-link">
-                Ver detalhes
-              </Link>
-            </div>
-            <Button
-              variant="ghost"
-              disabled={saving || state.readNotifications.includes(n.id)}
-              onClick={() =>
-                update("Notificação lida", n.title, (s) => ({
-                  ...s,
-                  readNotifications: [
-                    ...new Set([...s.readNotifications, n.id]),
-                  ],
-                }))
-              }
-            >
-              {state.readNotifications.includes(n.id)
-                ? "Lida"
-                : "Marcar como lida"}
-            </Button>
-          </div>
-        ))}
-        {!items.length && (
-          <Empty
-            title="Tudo tranquilo por aqui"
-            description={
-              state.profile.notifications
-                ? "Nenhum alerta para este período."
-                : "As notificações estão desativadas nas configurações."
-            }
-          />
-        )}
-      </Panel>
-    </>
-  );
+  const { state, month, update, saving, toast } = useStore();
+  const server = useServerNotifications();
+  const [marking, setMarking] = useState(false);
+  const financial = notifications(state, month);
+  const items = [...server.items.map(n => ({ ...n, remote: true, read: !!n.readAt })), ...financial.map(n => ({ ...n, remote: false, read: state.readNotifications.includes(n.id) }))];
+  async function mark(id?: string) {
+    setMarking(true);
+    try {
+      const selected = id ? items.filter(n => n.id === id) : items;
+      if (!id || selected.some(n => n.remote)) await server.markRead(id ? [id] : undefined);
+      const ids = selected.filter(n => !n.remote).map(n => n.id);
+      if (ids.length) await update('Notificações lidas', 'Alertas marcados como lidos.', s => ({ ...s, readNotifications: [...new Set([...s.readNotifications, ...ids])] }));
+    } catch(e) { toast((e as Error).message); } finally { setMarking(false); }
+  }
+  return <>
+    <PageHeading title="Notificações" description="Alertas financeiros e novidades dos seus compartilhamentos." action={<Button variant="outline" disabled={saving || marking || !items.some(n => !n.read)} onClick={() => void mark()}><Check size={17} />Marcar todas como lidas</Button>} />
+    {server.error && <p role="alert" className="field-error">{server.error} <Button variant="ghost" onClick={() => void server.refresh()}>Tentar novamente</Button></p>}
+    <Panel>{items.map(n => <div className={`notification-row ${n.read ? 'read' : ''}`} key={n.id}>
+      <span className="transaction-icon"><Bell size={20} /></span><div><h3>{n.title}</h3><p>{n.detail}</p><Link to={n.route} className="text-link">Ver detalhes</Link></div>
+      <Button variant="ghost" disabled={saving || marking || n.read} onClick={() => void mark(n.id)}>{n.read ? 'Lida' : 'Marcar como lida'}</Button>
+    </div>)}{!items.length && !server.error && <Empty title="Tudo tranquilo por aqui" description="Nenhuma notificação para exibir." />}</Panel>
+  </>;
 }
 export { AIManager } from "./AIManager";
 export function Audit() {
@@ -331,11 +277,13 @@ export function Settings() {
           description="Personalize o modelo utilizado pela Nala.AI."
         >
           <AIModelSelector />
+          <LocalAIKeySettings />
           <Link className="text-link settings-ai-link" to="/gerenciador-ia">
             Gerenciar biblioteca de prompts e guardrails
           </Link>
         </Panel>
-        <Panel title="Segurança" description="Sua conta é um espaço pessoal.">
+        <SharingSettings />
+        <Panel title="Segurança" description="Proteja o acesso à sua conta.">
           <div className="settings-row">
             <LockKeyhole size={22} />
             <div>

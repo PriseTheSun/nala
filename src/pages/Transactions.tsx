@@ -45,6 +45,7 @@ import {
 import { TransactionForm } from "../components/TransactionForm";
 import { MonthPicker } from "../components/MonthPicker";
 import { MonthlyAnalysis } from "../components/MonthlyAnalysis";
+import { SharedMovements } from "../components/SharedMovements";
 import { TransactionActions } from "../components/TransactionActions";
 const PAGE_SIZE = 12;
 export function Transactions({ onNew }: { onNew: () => void }) {
@@ -57,7 +58,7 @@ export function Transactions({ onNew }: { onNew: () => void }) {
     [deleting, setDeleting] = useState<Transaction>(),
     [scope, setScope] = useState("one");
   const [params, setParams] = useSearchParams();
-  const tab = params.get("view") === "year" ? "year" : params.get("view") === "recurring" ? "recurring" : "transactions";
+  const tab = params.get("view") === "shared" ? "shared" : params.get("view") === "year" ? "year" : params.get("view") === "recurring" ? "recurring" : "transactions";
   const setTab = (value: string) => setParams((previous) => {
     const next = new URLSearchParams(previous);
     if (value === "transactions") next.delete("view");
@@ -135,14 +136,14 @@ export function Transactions({ onNew }: { onNew: () => void }) {
             {isAnnual ? <YearPicker year={year}
               years={state.transactions.map((t) => t.date.slice(0, 4))}
               onChange={(value) => setMonth(`${value}-${month.slice(5)}`)} /> : <MonthPicker />}
-            <Button onClick={onNew}>
+            {tab !== "shared" && <Button onClick={onNew}>
               <Plus size={17} />
               Novo lançamento
-            </Button>
+            </Button>}
           </div>
         }
       />
-      <div className="metrics-grid three">
+      {tab !== "shared" && <div className="metrics-grid three">
         <Metric
           label={confirmed ? `Receitas recebidas em ${year}` : isAnnual ? `Receitas previstas em ${year}` : "Receitas previstas"}
           tone="metric-income"
@@ -164,7 +165,7 @@ export function Transactions({ onNew }: { onNew: () => void }) {
           detail="Receitas menos despesas"
           icon={<Wallet size={18} />}
         />
-      </div>
+      </div>}
       <div className="transactions-tab-bar">
         <div className="tabs" aria-label="Visualizações de Movimentações">
           <button
@@ -184,10 +185,11 @@ export function Transactions({ onNew }: { onNew: () => void }) {
           >
             Recorrências <span>{state.recurrences.length}</span>
           </button>
+          <button aria-pressed={tab === "shared"} className={tab === "shared" ? "active" : ""} onClick={() => setTab("shared")}>Compartilhadas</button>
         </div>
-        {!isAnnual && <MonthlyAnalysis />}
+        {!isAnnual && tab !== "shared" && <MonthlyAnalysis />}
       </div>
-      {isAnnual ? <AnnualMovements data={annual} year={year} basis={basis} onBasis={setBasis} onNew={onNew}
+      {tab === "shared" ? <SharedMovements /> : isAnnual ? <AnnualMovements data={annual} year={year} basis={basis} onBasis={setBasis} onNew={onNew}
         onMonth={(value) => {
           setMonth(value); setQuery(""); setKind("all"); setStatus("all"); setTab("transactions");
         }} /> : tab === "transactions" ? (

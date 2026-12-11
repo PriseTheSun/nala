@@ -119,7 +119,7 @@ Prompts e guardrails são listas pessoais de título e texto, com criação, lei
 
 ### Análise mensal em Movimentações
 
-O botão **Analisar com IA**, à direita das abas de Movimentações, abre um drawer pelo lado direito e carrega primeiro as análises salvas do mês. O titular escolhe **Analisar mês** ou **Atualizar análise** para enviar os dados indicados na tela e gerar uma resposta usando o modelo da conta. O drawer tem rolagem interna, fechamento por Escape, botão ou clique externo e adapta-se ao celular. A API lê o estado autenticado e calcula os mesmos agregados da lista: vencimentos do mês, pendências anteriores no mês atual e baixas anteriores realizadas no mês consultado; os filtros da lista não limitam essa análise. O campo `carried` discrimina os vencimentos anteriores já incluídos nos totais, sem somá-los novamente. São enviados totais em centavos, valores confirmados/pendentes, categorias, quantidade de registros e data de referência, sem descrições individuais nem dados de contas ou cartões. Confirmações e reversões invalidam a análise anterior, preservando-a no histórico até atualizar. A chave continua exclusivamente no servidor.
+O botão **Analisar com IA**, à direita das abas no desktop e fixo no canto inferior esquerdo no mobile, abre um drawer pelo lado direito e carrega primeiro as análises salvas do mês. O titular escolhe **Analisar mês** ou **Atualizar análise** para enviar os dados indicados na tela e gerar uma resposta usando o modelo da conta. O drawer tem rolagem interna, fechamento por Escape, botão ou clique externo e adapta-se ao celular. A API lê o estado autenticado e calcula os mesmos agregados da lista: vencimentos do mês, pendências anteriores no mês atual e baixas anteriores realizadas no mês consultado; os filtros da lista não limitam essa análise. O campo `carried` discrimina os vencimentos anteriores já incluídos nos totais, sem somá-los novamente. São enviados totais em centavos, valores confirmados/pendentes, categorias, quantidade de registros e data de referência, sem descrições individuais nem dados de contas ou cartões. Confirmações e reversões invalidam a análise anterior, preservando-a no histórico até atualizar. A chave continua exclusivamente no servidor.
 
 A análise também recebe as metas atuais da conta (identificador, nome, objetivo, valor reservado e prazo), os aportes já registrados no mês e cenários calculados pelo sistema. Quando as instruções pedem gráficos de progresso ou poupar para uma meta, a IA pode selecionar até três metas fornecidas. O servidor valida os identificadores e monta os dados dos gráficos; o modelo não fornece valores nem código para desenhá-los. Metas inexistentes ou repetidas são rejeitadas. Sem metas, a instrução protegida pede explicar essa ausência, sem inventar objetivos.
 
@@ -159,7 +159,7 @@ O endpoint de salvar um rascunho exige autenticação e confere o proprietário 
 
 Senhas usam scrypt com salt; tokens de sessão aleatórios são armazenados por hash e entregues em cookies HttpOnly/SameSite. As sessões expiram após 7 dias. A troca de senha invalida as sessões anteriores. Cada sessão fica vinculada à versão da senha verificada. Operações autenticadas exigem o cabeçalho `X-Nala-User` com o ID obtido em `GET /api/auth/me`. A API verifica a coincidência com a sessão antes de acessar dados. Escritas exigem origem autorizada, os endpoints de autenticação/IA têm limitação de frequência e a auditoria é gerada no servidor, sem ser substituída por importações.
 
-Ainda não há recuperação de senha por e-mail, MFA, liquidação parcial, integração bancária, cotações automáticas, multiusuários por workspace ou execução autônoma de planos pela IA. A confirmação de e-mail aplica-se a novos cadastros. A publicação requer HTTPS, domínio/origem, infraestrutura de segredos, backups operacionais e configuração do serviço de envio conforme o guia de operação.
+Ainda não há recuperação de senha por e-mail, MFA, liquidação parcial, integração bancária, cotações automáticas, workspaces com mais de dois participantes ou execução autônoma de planos pela IA. A confirmação de e-mail aplica-se a novos cadastros. A publicação requer HTTPS, domínio/origem, infraestrutura de segredos, backups operacionais e configuração do serviço de envio conforme o guia de operação.
 
 ## Verificar
 
@@ -198,3 +198,35 @@ Os testes financeiros cobrem valores exatos de parcelas, fim de mês, transferê
 Os overrides de `deepmerge-ts` e `effect` atualizam dependências transitivas da CLI Prisma 6 para versões corrigidas, mantendo a compatibilidade da aplicação com o schema usado aqui.
 
 Para verificar o modelo selecionado e a aplicação de alterações nos prompts e guardrails com dados fictícios: `NALA_TEST_LIVE_AI=1 npm run test:personalization`. Esse modo realiza duas chamadas à OpenAI.
+
+## Changelog e versão do app
+
+O menu **Changelog e versão** mostra o histórico de `src/data/releases.json`. A versão atual deve ser a mesma no `package.json` e no `package-lock.json`. Antes de cada commit, execute:
+
+```sh
+npm run release:prepare -- patch "Descrição da mudança"
+# Use minor para funcionalidades novas; major para alterações incompatíveis.
+git add package.json package-lock.json src/data/releases.json CHANGELOG.md
+```
+
+Revise o histórico junto às alterações de código. `npm run hooks:install` instala neste clone um pre-commit que verifica os arquivos **staged** e bloqueia commits sem incremento de versão ou com histórico divergente. O comando respeita hooks já configurados. O CI também verifica a versão em relação ao commit anterior. Hooks locais não são transportados pelo clone nem impedem o uso deliberado de `--no-verify`. O script prepara arquivos; não faz commit, push ou publicação.
+
+## Chave própria de IA no ambiente local
+
+**Configurações → Inteligência artificial** e **Gerenciador de IA → Modelo de inteligência** exibem um campo de chave OpenAI quando a API está em desenvolvimento e acessível por loopback, sem proxy de produção. A chave é vinculada à sessão autenticada, mantida apenas na memória da API e priorizada no chat, na análise mensal e na consulta de modelos dessa sessão. Expira em oito horas; sair da conta, remover a chave ou reiniciar a API a descarta. Outras sessões continuam usando a configuração do servidor.
+
+O campo é limpo depois de salvar. GETs retornam somente disponibilidade, estado de configuração e prazo de expiração. A chave não entra no estado financeiro, no PostgreSQL, no armazenamento do navegador, no changelog ou no bundle. Em produção e em conexões externas, a configuração local é bloqueada. O provedor continua sendo OpenAI, já integrado ao app; essa opção não configura provedores arbitrários. Chamadas com a chave própria são cobradas pela conta do desenvolvedor.
+
+## Movimentações compartilhadas
+
+1. Em **Configurações → Movimentações compartilhadas**, informe o nome da área e o e-mail da outra pessoa. Há uma área ativa ou convite pendente por dupla.
+2. A Nala envia um link pessoal com validade de 72 horas. O destinatário entra ou cria uma conta usando o e-mail convidado e confirma explicitamente **Confirmar e-mail e aceitar convite**. O acesso não é concedido ao abrir o link ou ao receber uma notificação.
+3. A aba **Movimentações → Compartilhadas** permite criar receitas e despesas e incluir uma cópia de um lançamento pessoal. Cópias são independentes: não sincronizam alterações nem removem o original. A inclusão repetida da mesma origem nessa área não duplica o registro.
+4. Ambos consultam a tabela, com avatar e nome do autor. Somente o autor cria alterações ou exclui seus lançamentos. Escritas concorrentes usam revisão e bloqueio transacional. A área compartilhada não altera os totais, relatórios, backups JSON ou contexto de IA pessoais.
+5. Qualquer participante pode encerrar pela configuração. O servidor interrompe imediatamente o acesso cruzado e novas escritas. Cada um mantém consulta dos próprios lançamentos em um histórico encerrado. Um novo convite cria uma nova área vazia, sem restaurar acesso à área anterior. Cópias previamente exportadas não podem ser recolhidas.
+
+Convite enviado/recebido, aceite e encerramento geram notificações persistentes no sininho, mesmo que os alertas financeiros estejam desligados. A leitura de notificações fica isolada por conta. As notificações atualizam a cada 30 segundos e ao voltar à aba; a tabela compartilhada atualiza a cada 15 segundos e ao recuperar o foco. A API verifica a permissão em toda consulta e alteração, independentemente desse intervalo. Destinatários que ainda não tinham conta recebem a notificação ao entrar após o cadastro.
+
+O envio usa a mesma configuração de e-mail do cadastro (`RESEND_API_KEY`, `REGISTRATION_EMAIL_FROM`, `APP_ORIGIN`); sem ela, o convite informa indisponibilidade e não concede acesso. O token é aleatório e armazenado somente por hash no banco. O link usa fragmento e o navegador o remove ao abrir, transferindo-o para cookie HttpOnly antes do login. Limites persistentes: cinco convites por remetente/hora, três por destinatário/hora e noventa envios/dia na aplicação; tentativas de envio que falham também contam. Cancelar o convite e enviar novamente invalida o token anterior.
+
+A migração `20261211010000_shared_movements` acrescenta `SharedLedger`, `SharedTransaction` e `AppNotification`. O provisionamento local e de produção concede acesso a essas tabelas ao papel restrito da API. Backups operacionais do PostgreSQL devem incluí-las. Os testes de integração usam somente banco descartável `_test`, envio de e-mail simulado e nenhuma chamada paga de IA.

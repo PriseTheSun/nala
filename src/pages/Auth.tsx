@@ -228,7 +228,9 @@ export function AuthPage() {
         method: "POST",
         body: JSON.stringify({ name: form.get("name"), email, password: form.get("password") }),
       });
-      navigate("/dashboard", { replace: true });
+      let destination = "/dashboard";
+      try { if (sessionStorage.getItem("nala-sharing-return") === "true") destination = "/compartilhamento/aceitar"; } catch { /* Default route. */ }
+      navigate(destination, { replace: true });
       setUser(
         authenticated,
       );
