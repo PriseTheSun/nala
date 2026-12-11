@@ -1761,6 +1761,10 @@ textarea {
 .local-ai-settings .panel-heading { margin-bottom: 12px; flex-wrap: wrap; }
 .local-ai-settings p, .local-ai-settings small { color: var(--muted); line-height: 1.7; }
 .local-ai-settings form, .local-ai-selection { display: grid; gap: 12px; margin-top: 16px; }
+.local-ai-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.local-ai-fields > .field { min-width: 0; }
+.local-ai-provider { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--control-radius); color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 360px) { .local-ai-fields { grid-template-columns: minmax(0, 1fr); } }
 .local-ai-settings .instruction-actions { flex-wrap: wrap; }
 .local-ai-settings :is(small, .badge), .local-ai-model strong { overflow-wrap: anywhere; }
 .local-ai-settings .badge { max-width: 100%; white-space: normal; }

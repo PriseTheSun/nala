@@ -10,6 +10,22 @@ export const aiProviders = [
   { id: 'compatible', name: 'Outra API compatível / IA local', baseUrl: '' },
 ] as const;
 export type AIProvider = typeof aiProviders[number]['id'];
+// A format hint, not proof of validity. Confirm access only with that provider's catalog.
+// Detection never sends requests. Unrecognized sk- formats require a manual choice.
+export function detectAIProvider(raw: string): AIProvider | undefined {
+  const key = raw.trim();
+  if (key.length > 4096) return undefined;
+  if (/^sk-(?:proj|svcacct)-[A-Za-z0-9_-]+$/.test(key)) return 'openai';
+  if (/^sk-[A-Za-z0-9]{20}T3BlbkFJ[A-Za-z0-9]{20}$/.test(key)) return 'openai';
+  if (/^sk-ant-api\d{2}-[A-Za-z0-9_-]+$/.test(key)) return 'anthropic';
+  if (/^sk-or-v1-[A-Za-z0-9_-]+$/.test(key)) return 'openrouter';
+  // DeepSeek's known format; sk- alone is shared with other providers.
+  if (/^sk-[a-z0-9]{32}$/.test(key)) return 'deepseek';
+  if (/^gsk_[A-Za-z0-9_-]+$/.test(key)) return 'groq';
+  if (/^AIza[A-Za-z0-9_-]+$/.test(key)) return 'gemini';
+  if (/^AQ\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*={0,2}$/.test(key)) return 'gemini';
+  return undefined;
+}
 export const localEndpoint = (url: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
 export function normalizeAIBaseUrl(raw: string) {
   const url = new URL(raw);

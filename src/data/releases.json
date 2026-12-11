@@ -1,5 +1,26 @@
 [
   {
+    "version": "0.5.5",
+    "date": "2026-12-11",
+    "changes": [
+      "Identificação de chaves DeepSeek ao colar o token, com tag imediata do provedor e carregamento dos modelos ao usar a chave."
+    ]
+  },
+  {
+    "version": "0.5.4",
+    "date": "2026-12-11",
+    "changes": [
+      "Correção da identificação automática de chaves Google AQ., com suporte ao formato AIza e substituição da seleção manual anterior ao colar outra chave reconhecida."
+    ]
+  },
+  {
+    "version": "0.5.3",
+    "date": "2026-12-11",
+    "changes": [
+      "Identificação automática do provedor pelo formato da chave de IA, seleção manual para formatos ambíguos e campos lado a lado com adaptação para telas pequenas."
+    ]
+  },
+  {
     "version": "0.5.2",
     "date": "2026-12-11",
     "changes": [

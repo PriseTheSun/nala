@@ -1,5 +1,17 @@
 # Changelog da Nala
 
+## 0.5.5 — 2026-12-11
+
+- Identificação de chaves DeepSeek ao colar o token, com tag imediata do provedor e carregamento dos modelos ao usar a chave.
+
+## 0.5.4 — 2026-12-11
+
+- Correção da identificação automática de chaves Google AQ., com suporte ao formato AIza e substituição da seleção manual anterior ao colar outra chave reconhecida.
+
+## 0.5.3 — 2026-12-11
+
+- Identificação automática do provedor pelo formato da chave de IA, seleção manual para formatos ambíguos e campos lado a lado com adaptação para telas pequenas.
+
 ## 0.5.2 — 2026-12-11
 
 - Chat com URL limpa, seleção da conversa no estado de navegação da aba e compatibilidade com links antigos, preservando o isolamento por usuário.

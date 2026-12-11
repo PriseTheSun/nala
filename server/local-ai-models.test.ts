@@ -1,11 +1,31 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { aiProviders, type LocalAICredentials } from '../src/lib/ai-providers';
+import { aiProviders, detectAIProvider, localAICredentialsSchema, type LocalAICredentials } from '../src/lib/ai-providers';
 import { availableLocalModels } from './local-ai-models';
 const credentials = (provider: LocalAICredentials['provider']): LocalAICredentials => ({ provider, apiKey: 'provider-fixture-key', baseUrl: provider === 'compatible' ? 'http://127.0.0.1:11434/v1' : '', format: 'json' });
 
 describe('Catálogo de modelos da chave local', () => {
+  it.each([200, 401])('consulta apenas DeepSeek após identificar o token, mesmo com HTTP %s', async status => {
+    const apiKey = 'sk-' + 'fixture9'.repeat(4);
+    const config = localAICredentialsSchema.parse({ provider: detectAIProvider(apiKey), apiKey });
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(status === 200
+      ? { data: [{ id: 'deepseek-fixture', name: 'Modelo DeepSeek' }] }
+      : { error: 'invalid key' }, { status }));
+    if (status === 200) expect(await availableLocalModels(config, request)).toEqual({ models: [{ id: 'deepseek-fixture', name: 'Modelo DeepSeek' }] });
+    else await expect(availableLocalModels(config, request)).rejects.toThrow('Confira a chave');
+    expect(request).toHaveBeenCalledOnce();
+    expect(request.mock.calls[0][0]).toBe('https://api.deepseek.com/models');
+    expect(new Headers(request.mock.calls[0][1]?.headers).get('Authorization')).toBe(`Bearer ${apiKey}`);
+  });
+  it('preserva a chave Google AQ e consulta apenas o catálogo Gemini', async () => {
+    const apiKey = 'AQ.fixture_2026.signature';
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: [{ id: 'gemini-fixture' }] }));
+    expect(await availableLocalModels({ ...credentials('gemini'), apiKey }, request)).toEqual({ models: [{ id: 'gemini-fixture', name: 'gemini-fixture' }] });
+    expect(request).toHaveBeenCalledOnce();
+    expect(request.mock.calls[0][0]).toBe('https://generativelanguage.googleapis.com/v1beta/openai/models');
+    expect(new Headers(request.mock.calls[0][1]?.headers).get('Authorization')).toBe(`Bearer ${apiKey}`);
+  });
   it.each(aiProviders.map(item => item.id))('consulta o destino de %s sem enviar dados financeiros', async provider => {
     const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: [{ id: 'gpt-fixture', display_name: 'Modelo Teste' }, { id: 'text-embedding-fixture' }] }));
     expect(await availableLocalModels(credentials(provider), request)).toEqual({ models: [{ id: 'gpt-fixture', name: 'Modelo Teste' }] });
