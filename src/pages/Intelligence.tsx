@@ -6,6 +6,8 @@ import {
   Download,
 } from "lucide-react";
 import { useStore } from "../lib/store";
+import { useSharedModule } from "../lib/use-shared-module";
+import { combineReports, sharedReportCsv } from "../lib/sharing";
 import {
   money,
   monthSummary,
@@ -19,9 +21,11 @@ import { Button, Empty, Metric, PageHeading, Panel } from "../components/ui";
 import { CashChart, CategoryChart } from "../components/Charts";
 import { MonthPicker } from "../components/MonthPicker";
 export function Reports() {
-  const { state, month } = useStore(),
-    summary = monthSummary(state, month),
-    categories = categoryTotals(state, month);
+  const { state, month } = useStore();
+  const shared = useSharedModule('reports');
+  const report = combineReports({ summary: monthSummary(state, month), categories: categoryTotals(state, month), projection: movementProjection(state, month, 6) }, shared.data);
+  const { summary, categories } = report;
+  const aggregateExport = !!(shared.data?.participants.length || shared.data?.projection.some(item => item.transactionCount));
   return (
     <div className="reports-page financial-page">
       <PageHeading
@@ -35,17 +39,19 @@ export function Reports() {
               onClick={() =>
                 exportFile(
                   `nala-relatorio-${month}.csv`,
-                  transactionsCsv(monthTransactions(state, month)),
+                  aggregateExport ? sharedReportCsv(report) : transactionsCsv(monthTransactions(state, month)),
                   "text/csv;charset=utf-8",
                 )
               }
             >
               <Download size={17} />
-              Exportar período
+              {aggregateExport ? 'Exportar resumo' : 'Exportar período'}
             </Button>
           </div>
         }
       />
+      {shared.error && <p className="sharing-feedback" role="alert">Não foi possível atualizar os relatórios compartilhados. Os valores abaixo consideram somente seus registros. <Button variant="ghost" onClick={() => void shared.refresh()}>Tentar novamente</Button></p>}
+      {!!shared.data?.participants.length && <p className="sharing-feedback">Relatório com seus dados e os de {shared.data.participants.map(person => person.name).join(', ')}. O resumo e a exportação combinam totais e categorias, sem expor os lançamentos individuais deste módulo.</p>}
       <div className="metrics-grid three">
         <Metric
           label="Resultado do mês"
@@ -83,7 +89,7 @@ export function Reports() {
           title="Receitas e despesas registradas"
           description="Seis meses a partir do período selecionado, com os lançamentos atuais."
         >
-          <CashChart data={movementProjection(state, month, 6)} />
+          <CashChart data={report.projection} />
         </Panel>
         <Panel
           title="Distribuição das despesas"

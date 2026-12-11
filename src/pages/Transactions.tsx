@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { annualMovements, type AnnualBasis } from "../lib/annual-movements";
 import { monthlyMovements } from "../lib/monthly-movements";
@@ -15,6 +15,11 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useStore } from "../lib/store";
+import { useAuth } from "../lib/auth";
+import { api } from "../lib/api";
+import { useSharedModule } from "../lib/use-shared-module";
+import { mergeMovements, sharedEntrySchema, type MovementRow } from "../lib/sharing";
+import { Avatar } from "../components/Avatar";
 import type { Transaction } from "../lib/model";
 import {
   active,
@@ -40,25 +45,33 @@ import {
   Modal,
   PageHeading,
   Panel,
-  TransactionIcon,
 } from "../components/ui";
 import { TransactionForm } from "../components/TransactionForm";
 import { MonthPicker } from "../components/MonthPicker";
 import { MonthlyAnalysis } from "../components/MonthlyAnalysis";
-import { SharedMovements } from "../components/SharedMovements";
+import { LegacyTransactionForm } from "../components/LegacyTransactionForm";
 import { TransactionActions } from "../components/TransactionActions";
 const PAGE_SIZE = 12;
 export function Transactions({ onNew }: { onNew: () => void }) {
-  const { state, month, setMonth, update, saving } = useStore();
+  const { state, month, setMonth, update, saving, toast } = useStore();
+  const { user } = useAuth();
+  const shared = useSharedModule('transactions');
+  const [sharingBusy, setSharingBusy] = useState(false);
+  const [legacyEditing, setLegacyEditing] = useState<MovementRow>();
+  const rows = mergeMovements(state.transactions, { id: user!.id, name: state.profile.name, avatar: state.profile.avatar }, shared.data?.movements || []);
+  const visibleState = { ...state, transactions: rows };
   const referenceDate = useToday();
   const [query, setQuery] = useState(""),
     [kind, setKind] = useState("all"),
     [status, setStatus] = useState("all");
   const [editing, setEditing] = useState<Transaction>(),
-    [deleting, setDeleting] = useState<Transaction>(),
+    [deleting, setDeleting] = useState<MovementRow>(),
     [scope, setScope] = useState("one");
   const [params, setParams] = useSearchParams();
-  const tab = params.get("view") === "shared" ? "shared" : params.get("view") === "year" ? "year" : params.get("view") === "recurring" ? "recurring" : "transactions";
+  const tab = params.get("view") === "year" ? "year" : params.get("view") === "recurring" ? "recurring" : "transactions";
+  useEffect(() => {
+    if (params.get('view') === 'shared') setParams(previous => { const next = new URLSearchParams(previous); next.delete('view'); next.delete('ledger'); return next; }, { replace: true });
+  }, [params, setParams]);
   const setTab = (value: string) => setParams((previous) => {
     const next = new URLSearchParams(previous);
     if (value === "transactions") next.delete("view");
@@ -67,19 +80,19 @@ export function Transactions({ onNew }: { onNew: () => void }) {
   });
   const [basis, setBasis] = useState<AnnualBasis>("forecast");
   const year = month.slice(0, 4);
-  const annual = annualMovements(state, year, basis);
+  const annual = annualMovements(visibleState, year, basis);
   const isAnnual = tab === "year";
-  const monthly = monthlyMovements(state, month, referenceDate);
+  const monthly = monthlyMovements(visibleState, month, referenceDate);
   const monthlyIds = new Set(monthly.transactions.map((t) => t.id));
   const carriedIds = new Set(monthly.carried.map((t) => t.id));
   const summary = isAnnual ? annual : monthly.totals;
   const confirmed = isAnnual && basis === "confirmed";
-  const filtered = state.transactions.filter(
+  const filtered = rows.filter(
     (t) =>
       active(t) &&
       (kind === "all" || t.kind === kind) &&
       (status === "all" || transactionStatus(t, referenceDate) === status) &&
-      `${t.description} ${t.category}`
+      `${t.description} ${t.category} ${t.author.name}`
         .toLocaleLowerCase("pt-BR")
         .includes(query.toLocaleLowerCase("pt-BR")),
   );
@@ -101,10 +114,17 @@ export function Transactions({ onNew }: { onNew: () => void }) {
     availableMonths.find((value) => value > month) ?? availableMonths.at(-1);
   const hasFilters = query !== "" || kind !== "all" || status !== "all";
   async function remove() {
-    if (!deleting) return;
+    if (!deleting?.editable || deleting.author.id !== user?.id) return;
+    if (deleting.ledgerId) {
+      setSharingBusy(true);
+      try { await api(`/sharing/${deleting.ledgerId}/transactions/${deleting.sourceId}`, { method: 'DELETE', body: JSON.stringify({ revision: deleting.revision }) }); setDeleting(undefined); await shared.refresh(); toast('Lançamento excluído.'); }
+      catch (e) { toast((e as Error).message); }
+      finally { setSharingBusy(false); }
+      return;
+    }
     const affected = state.transactions.filter(
       (t) =>
-        t.id === deleting.id ||
+        t.id === deleting.sourceId ||
         (scope === "group" &&
           deleting.groupId &&
           t.groupId === deleting.groupId),
@@ -126,6 +146,17 @@ export function Transactions({ onNew }: { onNew: () => void }) {
     )
       setDeleting(undefined);
   }
+  async function changeStatus(row: MovementRow) {
+    if (!row.editable || row.author.id !== user?.id) return;
+    if (row.ledgerId) {
+      const data = sharedEntrySchema.parse({ description: row.description, kind: row.kind, amount: row.amount, date: row.date, category: row.category,
+        status: row.status === 'paid' ? 'planned' : 'paid', ...(row.status === 'paid' ? {} : { paidDate: today() }) });
+      setSharingBusy(true);
+      try { await api(`/sharing/${row.ledgerId}/transactions/${row.sourceId}`, { method: 'PATCH', body: JSON.stringify({ revision: row.revision, data }) }); await shared.refresh(); }
+      catch (e) { toast((e as Error).message); } finally { setSharingBusy(false); }
+    } else await update(row.status === 'paid' ? 'Lançamento marcado como pendente' : row.kind === 'income' ? 'Recebimento confirmado' : 'Pagamento confirmado',
+      `${row.description} · ${money(row.amount)}`, s => setTransactionStatus(s, row.sourceId, row.status === 'paid' ? 'planned' : 'paid', today()));
+  }
   return (
     <div className="transactions-page financial-page">
       <PageHeading
@@ -134,16 +165,18 @@ export function Transactions({ onNew }: { onNew: () => void }) {
         action={
           <div className="dashboard-actions">
             {isAnnual ? <YearPicker year={year}
-              years={state.transactions.map((t) => t.date.slice(0, 4))}
+              years={rows.map((t) => t.date.slice(0, 4))}
               onChange={(value) => setMonth(`${value}-${month.slice(5)}`)} /> : <MonthPicker />}
-            {tab !== "shared" && <Button onClick={onNew}>
+            <Button onClick={onNew}>
               <Plus size={17} />
               Novo lançamento
-            </Button>}
+            </Button>
           </div>
         }
       />
-      {tab !== "shared" && <div className="metrics-grid three">
+      {shared.error && <p className="sharing-feedback" role="alert">Não foi possível atualizar os dados compartilhados. Os valores abaixo consideram somente seus registros. <Button variant="ghost" onClick={() => void shared.refresh()}>Tentar novamente</Button></p>}
+      {!!shared.data?.participants.length && <p className="sharing-feedback">Lançamentos de {state.profile.name} e {shared.data.participants.map(person => person.name).join(', ')} na mesma lista. Cada pessoa altera apenas os próprios. A análise com IA considera somente seus registros pessoais.</p>}
+      <div className="metrics-grid three">
         <Metric
           label={confirmed ? `Receitas recebidas em ${year}` : isAnnual ? `Receitas previstas em ${year}` : "Receitas previstas"}
           tone="metric-income"
@@ -165,7 +198,7 @@ export function Transactions({ onNew }: { onNew: () => void }) {
           detail="Receitas menos despesas"
           icon={<Wallet size={18} />}
         />
-      </div>}
+      </div>
       <div className="transactions-tab-bar">
         <div className="tabs" aria-label="Visualizações de Movimentações">
           <button
@@ -185,11 +218,10 @@ export function Transactions({ onNew }: { onNew: () => void }) {
           >
             Recorrências <span>{state.recurrences.length}</span>
           </button>
-          <button aria-pressed={tab === "shared"} className={tab === "shared" ? "active" : ""} onClick={() => setTab("shared")}>Compartilhadas</button>
         </div>
-        {!isAnnual && tab !== "shared" && <MonthlyAnalysis />}
+        {!isAnnual && <MonthlyAnalysis />}
       </div>
-      {tab === "shared" ? <SharedMovements /> : isAnnual ? <AnnualMovements data={annual} year={year} basis={basis} onBasis={setBasis} onNew={onNew}
+      {isAnnual ? <AnnualMovements data={annual} year={year} basis={basis} onBasis={setBasis} onNew={onNew}
         onMonth={(value) => {
           setMonth(value); setQuery(""); setKind("all"); setStatus("all"); setTab("transactions");
         }} /> : tab === "transactions" ? (
@@ -234,7 +266,7 @@ export function Transactions({ onNew }: { onNew: () => void }) {
               onClick={() =>
                 exportFile(
                   `nala-movimentacoes-${month}.csv`,
-                  transactionsCsv(tx),
+                  transactionsCsv(tx, transaction => transaction.author.name),
                   "text/csv;charset=utf-8",
                 )
               }
@@ -261,9 +293,11 @@ export function Transactions({ onNew }: { onNew: () => void }) {
                   <tr key={t.id}>
                     <td>
                       <div className="table-description">
-                        <TransactionIcon transaction={t} />
+                        <Avatar profile={t.author} className="movement-avatar" />
                         <div>
                           <strong>{t.description}</strong>
+                          <small className="movement-author">{t.author.name}{t.author.id === user?.id ? ' (você)' : ''}</small>
+                          {t.ledgerId && <small>Registro compartilhado anterior</small>}
                           {t.recurrenceId && <small>Recorrente</small>}
                         </div>
                       </div>
@@ -317,19 +351,15 @@ export function Transactions({ onNew }: { onNew: () => void }) {
                       </div>
                     </td>
                     <td className="transaction-actions-cell">
-                      {t.kind !== "invoice_payment" && <>
+                      {t.kind !== "invoice_payment" && t.editable && t.author.id === user?.id ? <>
                         <span className="mobile-cell-label" aria-hidden="true">Ações</span>
                         <div className="mobile-cell-content">
-                          <TransactionActions transaction={t} disabled={saving}
-                            onStatus={() => void update(
-                              t.status === "paid" ? "Lançamento marcado como pendente" : t.kind === "income" ? "Recebimento confirmado" : "Pagamento confirmado",
-                              `${t.description} · ${money(t.amount)}`,
-                              (s) => setTransactionStatus(s, t.id, t.status === "paid" ? "planned" : "paid", today()),
-                            )}
-                            onEdit={() => setEditing(t)}
+                          <TransactionActions transaction={t} disabled={saving || sharingBusy}
+                            onStatus={() => void changeStatus(t)}
+                            onEdit={() => t.ledgerId ? setLegacyEditing(t) : setEditing(state.transactions.find(item => item.id === t.sourceId))}
                             onDelete={() => { setDeleting(t); setScope("one"); }} />
                         </div>
-                      </>}
+                      </> : t.author.id !== user?.id || t.ledgerId ? <><span className="mobile-cell-label" aria-hidden="true">Ações</span><small className="mobile-cell-content">Somente leitura</small></> : null}
                     </td>
                   </tr>
                 ))}
@@ -454,6 +484,11 @@ export function Transactions({ onNew }: { onNew: () => void }) {
           onClose={() => setEditing(undefined)}
         />
       )}
+      {legacyEditing?.ledgerId && <LegacyTransactionForm ledgerId={legacyEditing.ledgerId} month={month}
+        entry={{ id: legacyEditing.sourceId, creatorId: legacyEditing.author.id, revision: legacyEditing.revision!, sourceTransactionId: null,
+          data: sharedEntrySchema.parse({ description: legacyEditing.description, kind: legacyEditing.kind, amount: legacyEditing.amount, date: legacyEditing.date,
+            paidDate: legacyEditing.paidDate, category: legacyEditing.category, status: legacyEditing.status }) }}
+        onClose={() => setLegacyEditing(undefined)} onSaved={async () => { setLegacyEditing(undefined); await shared.refresh(); }} />}
       {deleting && (
         <Modal
           open
@@ -478,7 +513,7 @@ export function Transactions({ onNew }: { onNew: () => void }) {
             <Button variant="outline" onClick={() => setDeleting(undefined)}>
               Voltar
             </Button>
-            <Button variant="danger" disabled={saving} onClick={remove}>
+            <Button variant="danger" disabled={saving || sharingBusy} onClick={remove}>
               Excluir lançamento
             </Button>
           </div>

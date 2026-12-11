@@ -5,6 +5,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { SharingService } from './sharing';
 import { createSeed } from '../src/lib/seed';
+import type { SharedModuleData, SharingModule } from '../src/lib/sharing';
 const enabled = process.env.NALA_REGISTRATION_TESTS === '1';
 describe.skipIf(!enabled)('Compartilhamento com PostgreSQL e API reais', () => {
   const db = new PrismaClient();
@@ -26,7 +27,7 @@ describe.skipIf(!enabled)('Compartilhamento com PostgreSQL e API reais', () => {
   beforeEach(async()=>{
     send.mockClear();send.mockResolvedValue(undefined);
     await db.user.deleteMany({where:{email:{endsWith:'@sharing.invalid'}}});
-    const make=async(name:string)=>{const state=createSeed();state.profile={...state.profile,name,avatar:'female-01'};state.transactions=[{id:'personal',...entry}];return db.user.create({data:{email:name+'@sharing.invalid',name,passwordHash:'unused',finance:{create:{data:state as unknown as Prisma.InputJsonValue}}}});};
+    const make=async(name:string)=>{const state=createSeed();state.profile={...state.profile,name,avatar:'female-01'};state.transactions=[{id:'personal',...entry}];state.recurrences=[];return db.user.create({data:{email:name+'@sharing.invalid',name,passwordHash:'unused',finance:{create:{data:state as unknown as Prisma.InputJsonValue}}}});};
     a=await make('alice');b=await make('bob');c=await make('carol');
     [tokenA,tokenB]=[randomBytes(32).toString('hex'),randomBytes(32).toString('hex')];
     await db.session.createMany({data:[{userId:a.id,tokenHash:createHash('sha256').update(tokenA).digest('hex'),credentialVersion:1,expiresAt:new Date(Date.now()+3600000)},{userId:b.id,tokenHash:createHash('sha256').update(tokenB).digest('hex'),credentialVersion:1,expiresAt:new Date(Date.now()+3600000)}]});
@@ -162,4 +163,59 @@ describe.skipIf(!enabled)('Compartilhamento com PostgreSQL e API reais', () => {
     expect(await (await call('/ai/local-key','GET',undefined,b,tokenB)).json()).toMatchObject({configured:false});
     expect(await (await call('/ai/local-key','DELETE')).json()).toMatchObject({configured:false});
   });
+  async function modulesInvite(modules: SharingModule[], owner=a, recipient=b) {
+    const {id}=await service.invite(owner,{email:recipient.email,modules});
+    const token=send.mock.calls.at(-1)![1] as string;
+    return {id,token};
+  }
+  const content = async <M extends SharingModule>(user:typeof a,module:M) => service.moduleContent(user,module,{month:'2026-12'}) as Promise<SharedModuleData[M]>;
+  it('compartilha módulos somente após aceite explícito e mostra autoria dos dois lados',async()=>{
+    const {id,token}=await modulesInvite(['transactions']);
+    expect((await content(a,'transactions')).movements).toEqual([]);
+    expect(await service.preview(b,token)).toMatchObject({modules:['transactions']});
+    expect(send.mock.calls.at(-1)![6]).toEqual(['transactions']);
+    await service.accept(b,token);
+    const left=await content(a,'transactions'),right=await content(b,'transactions');
+    expect(left.movements).toHaveLength(1);expect(left.movements[0]).toMatchObject({author:{id:b.id,avatar:'female-01'},editable:false,data:{id:'personal',amount:entry.amount}});
+    expect(right.movements[0].author.id).toBe(a.id);
+    expect((await content(a,'goals')).goals).toEqual([]);expect((await content(a,'reports')).summary.expense).toBe(0);
+    await service.revoke(b,id);expect((await content(a,'transactions')).movements).toEqual([]);expect((await content(b,'transactions')).movements).toEqual([]);
+  });
+  it('relatórios isolados retornam agregados sem conceder acesso a lançamentos, metas ou endpoints antigos',async()=>{
+    const {id,token}=await modulesInvite(['reports']);await service.accept(b,token);
+    const summary=await content(a,'reports');expect(summary.summary.expense).toBe(entry.amount);expect(summary.categories).toEqual([{name:'Alimentação',value:entry.amount}]);
+    expect(JSON.stringify(summary)).not.toContain('Mercado');expect(JSON.stringify(summary)).not.toContain('personal');expect(JSON.stringify(summary)).not.toContain('passwordHash');
+    expect((await content(a,'transactions')).movements).toEqual([]);expect((await content(a,'goals')).goals).toEqual([]);
+    await expect(service.entries(a,id,{month:'2026-12'})).rejects.toThrow('não fazem parte');await expect(service.create(a,id,{data:entry})).rejects.toThrow('não fazem parte');
+    const http=await call('/sharing/content/reports?month=2026-12');expect(http.status).toBe(200);expect((await http.json()).summary.expense).toBe(entry.amount);
+  });
+  it('metas não liberam dados de outros módulos e a revogação remove o acesso',async()=>{
+    const {id,token}=await modulesInvite(['goals']);await service.accept(b,token);
+    const goals=await content(a,'goals');expect(goals.goals.length).toBeGreaterThan(0);expect(goals.goals.every(g=>g.author.id===b.id)).toBe(true);
+    expect(JSON.stringify(goals)).not.toContain('passwordHash');expect(JSON.stringify(goals)).not.toContain('Mercado');
+    expect((await content(a,'transactions')).movements).toEqual([]);expect((await content(a,'reports')).summary.expense).toBe(0);
+    await service.revoke(a,id);expect((await content(a,'goals')).goals).toEqual([]);
+  });
+  it('novos lançamentos e alterações aparecem sem cópias nem acesso transitivo',async()=>{
+    const ab=await modulesInvite(['transactions','reports']);await service.accept(b,ab.token);
+    const bc=await modulesInvite(['transactions'],b,c);await service.accept(c,bc.token);
+    const before=await db.financeState.findUniqueOrThrow({where:{userId:b.id}});const stored=before.data as unknown as ReturnType<typeof createSeed>;
+    await db.financeState.update({where:{userId:b.id},data:{data:{...stored,transactions:[{id:'personal',...entry,amount:9000},{id:'new',...entry,description:'Novo lançamento',amount:2000}]} as unknown as Prisma.InputJsonValue,revision:{increment:1}}});
+    const combined=await content(a,'transactions');expect(combined.movements).toHaveLength(2);expect(combined.movements.every(row=>row.author.id===b.id)).toBe(true);
+    expect((await content(a,'reports')).summary.expense).toBe(11000);
+    expect((await content(c,'transactions')).movements.every(row=>row.author.id===b.id)).toBe(true);
+    await db.financeState.update({where:{userId:b.id},data:{data:{...stored,transactions:[{id:'personal',...entry,status:'canceled'}]} as unknown as Prisma.InputJsonValue,revision:{increment:1}}});
+    expect((await content(a,'transactions')).movements).toEqual([]);
+    await service.revoke(a,ab.id);expect((await content(a,'reports')).summary.expense).toBe(0);
+  });
+  it('convites antigos preservam os registros selecionados sem liberar a conta inteira',async()=>{
+    const {id,token}=await invite();await service.accept(b,token);await service.create(b,id,{data:{...entry,description:'Registro selecionado'}});
+    const current=await content(a,'transactions');expect(current.movements).toHaveLength(1);expect(current.movements[0].data.description).toBe('Registro selecionado');
+    expect(current.movements[0].ledgerId).toBe(id);expect((await content(a,'reports')).summary.expense).toBe(0);
+  });
+  it('recusa seleções vazias, desconhecidas e duplicadas sem enviar convites',async()=>{
+    for(const modules of [[],['settings'],['transactions','transactions']])await expect(service.invite(a,{email:b.email,modules})).rejects.toThrow();
+    expect(send).not.toHaveBeenCalled();
+  });
+
 });

@@ -16,6 +16,9 @@ import {
   Copy,
 } from "lucide-react";
 import { useStore } from "../lib/store";
+import { useAuth } from "../lib/auth";
+import { useSharedModule } from "../lib/use-shared-module";
+import { Avatar } from "../components/Avatar";
 import { MoneyInput } from "../components/MoneyInput";
 import { type Account, type Card, categories, uid } from "../lib/model";
 import {
@@ -758,8 +761,12 @@ export function Goals() {
   const { state, update } = useStore(),
     [adding, setAdding] = useState(false),
     [contribute, setContribute] = useState<string>();
+  const { user } = useAuth();
+  const shared = useSharedModule('goals');
+  const ownAuthor = { id: user!.id, name: state.profile.name, avatar: state.profile.avatar };
+  const visibleGoals = [...state.goals.map(data => ({ data, author: ownAuthor })), ...(shared.data?.goals || [])];
   return (
-    <>
+    <div className="goals-page financial-page">
       <PageHeading
         title="Metas financeiras"
         description="Sonhos grandes também começam com pequenos passos."
@@ -770,6 +777,8 @@ export function Goals() {
           </Button>
         }
       />
+      {shared.error && <p className="sharing-feedback" role="alert">Não foi possível atualizar as metas compartilhadas. <Button variant="ghost" onClick={() => void shared.refresh()}>Tentar novamente</Button></p>}
+      {!!shared.data?.participants.length && <p className="sharing-feedback">Metas de {state.profile.name} e {shared.data.participants.map(person => person.name).join(', ')}. Cada pessoa registra aportes apenas nas próprias metas.</p>}
       <div className="goal-banner">
         <div className="sparkle-box">
           <Target size={28} />
@@ -777,13 +786,13 @@ export function Goals() {
         <div>
           <h2>Um futuro com a sua cara.</h2>
           <p>
-            Você já reservou <b>{money(sum(state.goals, (g) => g.saved))}</b>{" "}
-            para os seus objetivos.
+            Total reservado: <b>{money(sum(visibleGoals, (row) => row.data.saved))}</b>{" "}
+            para os objetivos exibidos.
           </p>
         </div>
       </div>
       <div className="cards-grid">
-        {state.goals.map((g) => {
+        {visibleGoals.map(({ data: g, author }) => {
           const Icon =
             g.icon === "shield"
               ? ShieldCheck
@@ -794,7 +803,7 @@ export function Goals() {
                   : Target;
           const percent = (g.saved / g.target) * 100;
           return (
-            <Panel key={g.id}>
+            <Panel key={`${author.id}:${g.id}`}>
               <div className="flex-between">
                 <span
                   className="goal-icon"
@@ -807,6 +816,7 @@ export function Goals() {
                 </Badge>
               </div>
               <h2 className="account-name">{g.name}</h2>
+              <div className="shared-goal-author"><Avatar profile={author} /><span>{author.name}{author.id === user?.id ? " (você)" : ""}</span></div>
               <p className="muted">
                 Até{" "}
                 {new Date(g.deadline + "T12:00:00").toLocaleDateString(
@@ -823,19 +833,19 @@ export function Goals() {
                 <span>{Math.round(percent)}% do caminho</span>
                 <span>Faltam {money(Math.max(0, g.target - g.saved))}</span>
               </div>
-              <Button
+              {author.id === user?.id ? <Button
                 variant="outline"
                 className="full-width"
                 onClick={() => setContribute(g.id)}
               >
                 <Plus size={16} />
                 Registrar aporte
-              </Button>
+              </Button> : <p className="field-help">Somente o autor pode registrar aportes nesta meta.</p>}
             </Panel>
           );
         })}
       </div>
-      {!state.goals.length && (
+      {!visibleGoals.length && (
         <Panel>
           <Empty
             title="O que você quer conquistar?"
@@ -933,7 +943,7 @@ export function Goals() {
           }
         />
       )}
-    </>
+    </div>
   );
 }
 export function Investments() {

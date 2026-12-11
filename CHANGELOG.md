@@ -1,5 +1,11 @@
 # Changelog da Nala
 
+## 0.3.0 — 2026-12-11
+
+- Compartilhamento por switches de Movimentações, Metas e Relatórios, com consentimento específico no convite.
+- Lançamentos compartilhados integrados à lista mensal, com avatar e nome do autor e edição restrita ao criador.
+- Metas e relatórios compartilhados nas telas habituais, preservando a privacidade dos demais módulos.
+
 ## 0.2.0 — 2026-12-10
 
 - Área de movimentações compartilhadas com convite por e-mail, autoria e revogação por qualquer participante.

@@ -17,4 +17,14 @@ describe('E-mail de compartilhamento', () => {
     const request = vi.fn<typeof fetch>().mockRejectedValue(new Error('private-provider-content'));
     await expect(sendSharingEmail('recipient@nala.invalid','a'.repeat(64),'Pessoa A','Casa',config,request)).rejects.toThrow('Não foi possível enviar o convite');
   });
+  it('informa os módulos e o alcance antes do aceite', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: 'fixture' }));
+    await sendSharingEmail('recipient@nala.invalid', 'a'.repeat(64), 'Pessoa A', 'Metas, Relatórios', config, request, ['goals','reports']);
+    const body = JSON.parse(request.mock.calls[0][1]?.body as string);
+    expect(body.text).toContain('Módulos escolhidos: Metas, Relatórios');
+    expect(body.text).toContain('dados existentes e futuros');
+    expect(body.text).toContain('Credenciais, configurações e conversas de IA permanecem privadas');
+    expect(body.text).not.toContain('área separada');
+    expect(body.text).not.toContain('Em Movimentações');
+  });
 });

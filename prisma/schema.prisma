@@ -137,6 +137,7 @@ model MonthlyAnalysis {
 model SharedLedger {
   id String @id @default(uuid())
   name String
+  modules String[] @default([])
   ownerId String
   owner User @relation("LedgerOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   recipientId String?

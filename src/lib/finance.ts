@@ -379,7 +379,7 @@ export function exportFile(
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function transactionsCsv(transactions: Transaction[]) {
+export function transactionsCsv<T extends Transaction>(transactions: T[], authorFor?: (transaction: T) => string) {
   const escape = (text: string) =>
     '"' + text.replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '""') + '"';
   return (
@@ -393,6 +393,7 @@ export function transactionsCsv(transactions: Transaction[]) {
         "Valor (R$)",
         "Status",
         "Parcela",
+        ...(authorFor ? ["Autor"] : []),
       ],
       ...transactions.map((t) => [
         t.date,
@@ -402,6 +403,7 @@ export function transactionsCsv(transactions: Transaction[]) {
         (t.amount / 100).toFixed(2).replace(".", ","),
         transactionStatusLabel(t),
         t.installment ? `${t.installment}/${t.installments}` : "",
+        ...(authorFor ? [authorFor(t)] : []),
       ]),
     ]
       .map((row) => row.map(escape).join(";"))

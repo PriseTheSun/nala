@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2026-12-11",
+    "changes": [
+      "Compartilhamento por switches de Movimentações, Metas e Relatórios, com consentimento específico no convite.",
+      "Lançamentos compartilhados integrados à lista mensal, com avatar e nome do autor e edição restrita ao criador.",
+      "Metas e relatórios compartilhados nas telas habituais, preservando a privacidade dos demais módulos."
+    ]
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-10",
     "changes": [
@@ -13,6 +22,8 @@
   {
     "version": "0.1.0",
     "date": "2026-12-10",
-    "changes": ["Versão inicial do histórico: finanças pessoais, Nala.AI e layouts responsivos."]
+    "changes": [
+      "Versão inicial do histórico: finanças pessoais, Nala.AI e layouts responsivos."
+    ]
   }
 ]

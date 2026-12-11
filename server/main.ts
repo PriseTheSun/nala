@@ -461,6 +461,7 @@ class ApiController {
     return result;
   }
   @Get("sharing") async sharedLedgers(@Req() req: Request) { return sharing.list(await userFrom(req)); }
+  @Get("sharing/content/:module") async sharedModuleContent(@Req() req: Request, @Param("module") module: string) { return sharing.moduleContent(await userFrom(req), module, req.query); }
   @Post("sharing") async inviteSharing(@Req() req: Request, @Body() body: unknown) { return sharing.invite(await userFrom(req), body); }
   @Delete("sharing/:id") async revokeSharing(@Req() req: Request, @Param("id") id: string) { return sharing.revoke(await userFrom(req), id); }
   @Get("sharing/:id/transactions") async sharedEntries(@Req() req: Request, @Param("id") id: string) { return sharing.entries(await userFrom(req), id, req.query); }

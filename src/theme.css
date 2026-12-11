@@ -1833,3 +1833,29 @@ textarea {
   .ai-manager-page .tabs > button { flex: 1 1 140px; min-width: 0; justify-content: center; white-space: normal; }
   .ai-manager-page .page-heading { flex-wrap: wrap; }
 }
+
+.sharing-invite-form { grid-template-columns: minmax(0, 1fr); }
+.sharing-module-options { margin: 0; padding: 0; border: 0; min-width: 0; }
+.sharing-module-options legend { margin-bottom: 10px; font-weight: 600; font-size: 13px; }
+.sharing-module-switch { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.sharing-module-switch > span { min-width: 0; }
+.sharing-module-switch strong { display: block; font-size: 14px; }
+.sharing-module-switch small { display: block; margin-top: 5px; color: var(--muted); line-height: 1.6; }
+.sharing-module-switch input[role="switch"] { appearance: none; flex: 0 0 44px; width: 44px; height: 26px; min-height: 26px; border: 1px solid var(--border); border-radius: 20px; background: var(--light); cursor: pointer; padding: 3px; transition: background .15s ease; }
+.sharing-module-switch input[role="switch"]::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transform: translateX(0); transition: transform .15s ease; }
+.sharing-module-switch input[role="switch"]:checked { background: var(--green); border-color: var(--green); }
+.sharing-module-switch input[role="switch"]:checked::before { background: var(--canvas); transform: translateX(17px); }
+.sharing-module-switch input[role="switch"]:disabled { opacity: .55; cursor: wait; }
+.transactions-table .movement-avatar { width: 34px; height: 34px; flex: 0 0 34px; }
+.transactions-table .movement-author { color: var(--muted); font-size: 11px; line-height: 1.5; margin-top: 5px; }
+.shared-goal-author { display: flex; align-items: center; gap: 8px; margin: 10px 0; color: var(--muted); font-size: 12px; }
+.shared-goal-author .profile-avatar { width: 28px; height: 28px; flex: 0 0 28px; }
+@media (min-width: 361px) and (max-width: 600px) {
+  .transactions-page .tabs { display: flex; gap: 8px; }
+  .transactions-page .tabs > button { flex: 1 1 0; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .sharing-module-switch input[role="switch"], .sharing-module-switch input[role="switch"]::before { transition: none; } }
+.transactions-table, .transactions-table .badge { white-space: normal; }
+.transactions-table .badge { max-width: 100%; overflow-wrap: anywhere; }
+.goals-page .cards-grid > .panel { min-width: 0; }
+.shared-goal-author > span { min-width: 0; overflow-wrap: anywhere; }
