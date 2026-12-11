@@ -122,7 +122,7 @@ export function MonthlyAnalysis() {
           </Dialog.Close>
         </header>
         <div className="analysis-drawer-body">
-          <p className="muted">Ao gerar uma análise, a OpenAI recebe totais e categorias do período, dados de metas e suas instruções pessoais. Consultar o histórico usa apenas os dados salvos.</p>
+          <p className="muted">Ao gerar uma análise, o provedor de IA selecionado recebe totais e categorias do período, dados de metas e suas instruções pessoais. Consultar o histórico usa apenas os dados salvos.</p>
           {entries.length > 0 && <div className="monthly-analysis-history">
             <Field label="Análises salvas">
               <select value={analysis?.id ?? ""} onChange={(event) => setSelectedId(event.target.value)} disabled={loading || reading}>

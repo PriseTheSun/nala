@@ -1,4 +1,5 @@
-import { clearLocalAIKey, localAIKeyForRequest } from "./local-ai-key";
+import { clearLocalAIKey, localAIConfigForRequest } from "./local-ai-key";
+import { localAIHeaders, localAICredentialsSchema, type LocalAICredentials } from './ai-providers';
 let documentUser: string | null = null;
 const documentSession = new AbortController();
 let expiration: ReturnType<typeof setTimeout> | undefined;
@@ -23,16 +24,26 @@ export class ApiError extends Error {
 
 export async function api<T>(
   path: string,
-  options: RequestInit = {},
+  options: RequestInit & { localAICredentials?: LocalAICredentials } = {},
 ): Promise<T> {
+  const { localAICredentials, ...requestOptions } = options;
+  documentSession.signal.throwIfAborted();
+  if (localAICredentials && (path !== '/ai/local-models' || (options.method || 'GET') !== 'GET' ||
+      !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) throw new Error('Consulta disponível apenas no ambiente local.');
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
   if (documentUser) headers.set("X-Nala-User", documentUser);
-  headers.delete("X-Nala-Local-AI-Key");
-  const localKey = localAIKeyForRequest(path, options.method || "GET");
-  if (localKey) headers.set("X-Nala-Local-AI-Key", localKey);
+  for (const header of localAIHeaders) headers.delete(header);
+  const local = localAICredentials ? localAICredentialsSchema.parse(localAICredentials) : localAIConfigForRequest(path, options.method || 'GET');
+  if (local) {
+    headers.set('X-Nala-Local-AI-Provider', local.provider);
+    if ('model' in local && typeof local.model === 'string') headers.set('X-Nala-Local-AI-Model', local.model);
+    headers.set('X-Nala-Local-AI-Format', local.format);
+    if (local.apiKey) headers.set('X-Nala-Local-AI-Key', local.apiKey);
+    if (local.baseUrl) headers.set('X-Nala-Local-AI-URL', local.baseUrl);
+  }
   const response = await fetch(`/api${path}`, {
-    ...options,
+    ...requestOptions,
     credentials: "same-origin",
     headers,
     signal: options.signal ? AbortSignal.any([options.signal, documentSession.signal]) : documentSession.signal,

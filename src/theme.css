@@ -1760,8 +1760,12 @@ textarea {
 .local-ai-settings { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); min-width: 0; }
 .local-ai-settings .panel-heading { margin-bottom: 12px; flex-wrap: wrap; }
 .local-ai-settings p, .local-ai-settings small { color: var(--muted); line-height: 1.7; }
-.local-ai-settings form { display: grid; gap: 12px; margin-top: 16px; }
+.local-ai-settings form, .local-ai-selection { display: grid; gap: 12px; margin-top: 16px; }
 .local-ai-settings .instruction-actions { flex-wrap: wrap; }
+.local-ai-settings :is(small, .badge), .local-ai-model strong { overflow-wrap: anywhere; }
+.local-ai-settings .badge { max-width: 100%; white-space: normal; }
+.local-ai-settings details > summary { cursor: pointer; margin-bottom: 12px; }
+.local-ai-model { min-width: 0; }
 @media (max-width: 900px) {
   .transactions-page:has(.monthly-analysis-trigger) { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   .transactions-page .transactions-tab-bar .monthly-analysis-trigger {

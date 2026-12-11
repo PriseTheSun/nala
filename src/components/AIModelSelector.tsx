@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
 import { aiModels, type AIModel } from "../lib/ai-settings";
@@ -8,25 +8,31 @@ import { Button } from "./ui";
 export function AIModelSelector({ compact = false, disabled = false }: { compact?: boolean; disabled?: boolean }) {
   const { state, update, saving } = useStore();
   const id = useId();
-  const [models, setModels] = useState(aiModels);
+  const [models, setModels] = useState<{ id: string; name: string }[]>(aiModels);
+  const [local, setLocal] = useState<{ provider: string; model: string }>();
+  const sequence = useRef(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [verified, setVerified] = useState(false);
   async function load() {
+    const current = ++sequence.current;
     setLoading(true); setError("");
     try {
-      const result = await api<{ models: typeof aiModels; verified: boolean }>("/ai/models");
+      const result = await api<{ models: { id: string; name: string }[]; verified: boolean; localOverride?: boolean; provider: string; model: string }>("/ai/models");
+      if (current !== sequence.current) return;
       setModels(result.models); setVerified(result.verified);
-    } catch (e) { setError((e as Error).message); }
-    finally { setLoading(false); }
+      setLocal(result.localOverride ? { provider: result.provider, model: result.model } : undefined);
+    } catch (e) { if (current === sequence.current) setError((e as Error).message); }
+    finally { if (current === sequence.current) setLoading(false); }
   }
   useEffect(() => {
     const refresh = () => { void load(); };
     refresh();
     window.addEventListener("nala-ai-key-change", refresh);
-    return () => window.removeEventListener("nala-ai-key-change", refresh);
+    return () => { sequence.current++; window.removeEventListener("nala-ai-key-change", refresh); };
   }, []);
   const unavailable = verified && !models.some((model) => model.id === state.ai.model);
+  if (local) return <div className="model-selector local-ai-model"><label>Modelo nesta aba</label><strong>{local.provider} · {local.model}</strong><p className="field-help">Configuração temporária. Altere o provedor e o modelo em IA para desenvolvimento local.</p>{error && <p className="field-error" role="status">{error}</p>}</div>;
   return (
     <div className={`model-selector ${compact ? "compact" : ""}`}>
       <label htmlFor={id}>Modelo da Nala.AI</label>

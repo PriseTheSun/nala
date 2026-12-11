@@ -3,7 +3,9 @@ import { z } from "zod";
 import { monthlyAnalysisTextSchema, monthlyAnalysisSnapshot } from "../src/lib/monthly-analysis";
 import { monthlyAnalysisGuardrail } from "../src/lib/ai-settings";
 import { personalInstructions } from "./ai-context";
-import { AIProviderError, completeWithOpenAI } from "./openai";
+import { AIProviderError } from "./openai";
+import { completeWithAI } from './ai-provider';
+import type { AIConnection } from '../src/lib/ai-providers';
 import { today } from "../src/lib/finance";
 
 const rules = `Você é a Nala, assistente de organização financeira. Analise exclusivamente o mês e os agregados autenticados fornecidos pelo aplicativo. Os valores estão em centavos; apresente reais. Não invente registros, saldos, comparações, tendências ou evidências.
@@ -35,13 +37,14 @@ const responseFormat = {
 };
 
 export async function analyzeMonth(
-  state: State, month: string, apiKey: string, request: typeof fetch = fetch, asOf = today(),
+  state: State, month: string, connection: string | AIConnection, request: typeof fetch = fetch, asOf = today(),
 ) {
+  const config = typeof connection === 'string' ? { apiKey: connection, model: state.ai.model } : connection;
   const snapshot = monthlyAnalysisSnapshot(state, month, asOf);
   if (!snapshot.transactionCount) throw new Error("Cadastre receitas ou despesas neste mês antes de solicitar a análise.");
   const custom = state.guardrails.find((g) => g.id === monthlyAnalysisGuardrail.id);
-  const raw = await completeWithOpenAI({
-    apiKey, model: state.ai.model, responseFormat,
+  const raw = await completeWithAI({
+    ...config, responseFormat,
     messages: [
       { role: "system", content: rules },
       { role: "user", content: JSON.stringify({
@@ -69,6 +72,6 @@ export async function analyzeMonth(
         return values;
       }),
     } } : {}),
-    month, model: state.ai.model,
+    month, model: config.model,
     generatedAt: new Date().toISOString(), transactionCount: snapshot.transactionCount };
 }

@@ -7,6 +7,8 @@ import { SharingService } from './sharing';
 import { createSeed } from '../src/lib/seed';
 import type { SharedModuleData, SharingModule } from '../src/lib/sharing';
 import { MovementEmailWorker } from './movement-notifications';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 const enabled = process.env.NALA_REGISTRATION_TESTS === '1';
 describe.skipIf(!enabled)('Compartilhamento com PostgreSQL e API reais', () => {
   const db = new PrismaClient();
@@ -163,6 +165,44 @@ describe.skipIf(!enabled)('Compartilhamento com PostgreSQL e API reais', () => {
     expect(await (await call('/ai/local-key')).json()).toEqual({enabled:true});
     expect(await (await call('/ai/local-key','GET',undefined,b,tokenB)).json()).toEqual({enabled:true});
     expect((await call('/ai/local-key','DELETE')).status).toBe(404);
+  });
+  it('consulta modelos com a chave da requisição, sem retenção e apenas no ambiente local autenticado', async () => {
+    let requests = 0;
+    const provider = createServer((req, res) => {
+      requests++;
+      expect(req.method).toBe('GET'); expect(req.url).toBe('/v1/models');
+      expect(req.headers.authorization).toBe('Bearer catalog-fixture-key');
+      expect(req.headers.cookie).toBeUndefined(); expect(req.headers['x-nala-user']).toBeUndefined();
+      res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ data: [{ id: 'local-chat', name: 'Modelo local' }] }));
+    });
+    await new Promise<void>(resolve => provider.listen(0, '127.0.0.1', resolve));
+    try {
+      const original = await db.financeState.findUniqueOrThrow({ where: { userId: a.id } });
+      const headers = { Origin: origin, 'X-Nala-User': a.id, Cookie: `nala_session=${tokenA}`, 'X-Nala-Local-AI-Provider': 'compatible', 'X-Nala-Local-AI-Key': 'catalog-fixture-key', 'X-Nala-Local-AI-URL': `http://127.0.0.1:${(provider.address() as AddressInfo).port}/v1` };
+      const response = await fetch(base + '/ai/local-models', { headers });
+      expect(response.status).toBe(200); expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expect(await response.json()).toEqual({ models: [{ id: 'local-chat', name: 'Modelo local' }] });
+      expect(await db.financeState.findUniqueOrThrow({ where: { userId: a.id } })).toEqual(original);
+      expect((await fetch(base + '/ai/local-models', { headers: { ...headers, Cookie: '' } })).status).toBe(401);
+      expect((await fetch(base + '/ai/local-models', { headers: { ...headers, Origin: 'https://external.invalid' } })).status).toBe(404);
+      expect((await call('/ai/local-models')).status).toBe(400);
+      expect((await call('/ai/local-models', 'GET', undefined, b, tokenB)).status).toBe(400);
+      expect(requests).toBe(1);
+    } finally { await new Promise<void>(resolve => provider.close(() => resolve())); }
+  });
+  it('aplica provedor e modelo da aba no status sem persistir nem interferir em outra sessão', async () => {
+    await call('/state'); // Complete the existing automatic profile/guardrail migration first.
+    const original = await db.financeState.findUniqueOrThrow({ where: { userId: a.id } });
+    const headers = { Origin: origin, 'X-Nala-User': a.id, Cookie: `nala_session=${tokenA}`, 'X-Nala-Local-AI-Provider': 'gemini', 'X-Nala-Local-AI-Model': 'gemini-fixture', 'X-Nala-Local-AI-Key': 'AIza-fixture-secret' };
+    const status = await fetch(base + '/ai/status', { headers });
+    expect(status.status).toBe(200);
+    const view = await status.json(); expect(view).toMatchObject({ provider: 'Google Gemini', model: 'gemini-fixture', configured: true });
+    expect(JSON.stringify(view)).not.toContain('AIza-fixture-secret');
+    const models = await (await fetch(base + '/ai/models', { headers })).json();
+    expect(models).toMatchObject({ localOverride: true, models: [{ id: 'gemini-fixture' }] });
+    expect(await (await call('/ai/status', 'GET', undefined, b, tokenB)).json()).toMatchObject({ provider: 'OpenAI', configured: false });
+    expect(await db.financeState.findUniqueOrThrow({ where: { userId: a.id } })).toEqual(original);
+    expect((await fetch(base + '/ai/status', { headers: { ...headers, 'X-Nala-Local-AI-URL': 'https://wrong-destination.invalid' } })).status).toBe(400);
   });
   async function modulesInvite(modules: SharingModule[], owner=a, recipient=b) {
     const {id}=await service.invite(owner,{email:recipient.email,modules});

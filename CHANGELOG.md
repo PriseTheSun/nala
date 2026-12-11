@@ -1,5 +1,14 @@
 # Changelog da Nala
 
+## 0.5.1 — 2026-12-11
+
+- Configuração de IA simplificada: tag do provedor e seletor de modelos após informar a chave, com consulta ao catálogo e credencial temporária apenas na aba.
+
+## 0.5.0 — 2026-12-11
+
+- IA local com seleção de OpenAI, Gemini, Claude, Groq, DeepSeek, OpenRouter e APIs compatíveis, incluindo servidores locais.
+- Provedor, modelo, URL e chave temporários na aba, usados no chat e na análise mensal sem alterar a preferência salva da conta.
+
 ## 0.4.0 — 2026-12-11
 
 - Avisos de novas receitas e despesas no sininho e por e-mail, com fila persistente, retentativas e respeito à revogação.

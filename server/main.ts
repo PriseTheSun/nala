@@ -39,9 +39,12 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { parseBackup, type State } from "../src/lib/model";
 import { createSeed } from "../src/lib/seed";
-import { AIProviderError, completeWithOpenAI, redactSecrets } from "./openai";
+import { AIProviderError, redactSecrets } from "./openai";
+import { completeWithAI, providerSignatureInput } from './ai-provider';
+import { providerName } from '../src/lib/ai-providers';
 import { aiConfiguration } from "./config";
-import { localAIEnabled, requestLocalAIKey } from "./local-ai-key";
+import { localAIEnabled, requestLocalAIConfiguration, requestLocalAIModelCredentials } from "./local-ai-key";
+import { availableLocalModels } from './local-ai-models';
 import { sessionDeadline, sessionLifetime } from "./session";
 import { MovementEmailWorker, notifyStateAdditions } from "./movement-notifications";
 import { chatFinancialContext, personalInstructions } from "./ai-context";
@@ -80,9 +83,11 @@ const db = new PrismaClient();
 const registration = new RegistrationService(db);
 const sharing = new SharingService(db);
 const movementEmails = new MovementEmailWorker(db);
-function requestAIConfiguration(req: Request) {
+function requestAIConfiguration(req: Request, model?: string) {
+  const local = requestLocalAIConfiguration(req);
+  if (local) return { ...local, localOverride: true };
   const configured = aiConfiguration();
-  return { ...configured, apiKey: requestLocalAIKey(req) ?? configured.apiKey };
+  return { ...configured, model: model || configured.model, provider: 'openai' as const, localOverride: false };
 }
 let providerHealth: {
   signature: string;
@@ -482,15 +487,23 @@ class ApiController {
     await userFrom(req);
     return { enabled: localAIEnabled(req) };
   }
+  @Get("ai/local-models") async localModels(@Req() req: Request) {
+    await userFrom(req);
+    const credentials = requestLocalAIModelCredentials(req);
+    try { return await availableLocalModels(credentials); }
+    catch (error) {
+      throw new HttpException(error instanceof AIProviderError ? error.message : 'Não foi possível carregar os modelos.', error instanceof AIProviderError ? error.status : 503);
+    }
+  }
   @Get("ai/status") async aiStatus(@Req() req: Request) {
     const { data } = await this.state(req);
-    const config = { ...requestAIConfiguration(req), model: data.ai.model };
+    const config = requestAIConfiguration(req, data.ai.model);
     const sameConfig =
-      providerHealth.signature === digest(config.apiKey + config.model);
+      providerHealth.signature === digest(providerSignatureInput(config));
     return {
-      configured: Boolean(config.apiKey),
-      connected: Boolean(config.apiKey && sameConfig && providerHealth.ok),
-      provider: "OpenAI",
+      configured: Boolean(config.localOverride || config.apiKey),
+      connected: Boolean((config.localOverride || config.apiKey) && sameConfig && providerHealth.ok),
+      provider: providerName(config.provider),
       model: config.model,
       lastCheckedAt: sameConfig ? providerHealth.at : null,
       error: sameConfig ? providerHealth.error : null,
@@ -499,7 +512,9 @@ class ApiController {
   @Get("ai/models") async models(@Req() req: Request) {
     await userFrom(req);
     try {
-      return await availableModels(requestAIConfiguration(req).apiKey);
+      const config = requestAIConfiguration(req);
+      if (config.localOverride) return { models: [{ id: config.model, name: config.model }], verified: false, localOverride: true, provider: providerName(config.provider), model: config.model };
+      return await availableModels(config.apiKey);
     } catch (error) {
       throw new HttpException(
         error instanceof AIProviderError
@@ -601,10 +616,10 @@ class ApiController {
     }
     if (!monthlyAnalysisSnapshot(data, input.month).transactionCount)
       throw new BadRequestException("Cadastre receitas ou despesas neste mês antes de solicitar a análise.");
-    const config = requestAIConfiguration(req);
-    if (!config.apiKey) throw new HttpException("A IA não está configurada no servidor.", 503);
+    const config = requestAIConfiguration(req, data.ai.model);
+    if (!config.localOverride && !config.apiKey) throw new HttpException("Configure um provedor de IA para continuar.", 503);
     try {
-      const result = await generateAndSaveAnalysis(db, user.id, data, input.month, requestId, config.apiKey);
+      const result = await generateAndSaveAnalysis(db, user.id, data, input.month, requestId, config);
       const current = await this.state(req);
       return presentAnalysis(result, analysisSourceHash(current.data, input.month));
     } catch (error) {
@@ -647,10 +662,10 @@ class ApiController {
       throw new BadRequestException(
         "Este prompt não está mais na sua biblioteca.",
       );
-    const config = { ...requestAIConfiguration(req), model: data.ai.model };
-    if (!config.apiKey)
+    const config = requestAIConfiguration(req, data.ai.model);
+    if (!config.localOverride && !config.apiKey)
       throw new HttpException(
-        "A IA não está configurada no servidor. Configure a chave da OpenAI para conversar com a Nala.",
+        "Configure um provedor de IA nas configurações locais ou no servidor para conversar com a Nala.",
         503,
       );
     const turn =
@@ -695,7 +710,7 @@ class ApiController {
         !(latest?.interaction as { applied?: unknown } | null)?.applied
           ? edit.draft
           : undefined;
-      const output = await completeWithOpenAI({
+      const output = await completeWithAI({
         ...config,
         responseFormat: chatResponseFormat,
         messages: [
@@ -748,7 +763,7 @@ class ApiController {
       });
       const { answer, ...interaction } = parseChatResponse(output);
       providerHealth = {
-        signature: digest(config.apiKey + config.model),
+        signature: digest(providerSignatureInput(config)),
         ok: true,
         at: new Date().toISOString(),
         error: null,
@@ -785,7 +800,7 @@ class ApiController {
           : "Não foi possível concluir a consulta de IA. Tente novamente.";
       if (error instanceof AIProviderError)
         providerHealth = {
-          signature: digest(config.apiKey + config.model),
+          signature: digest(providerSignatureInput(config)),
           ok: false,
           at: new Date().toISOString(),
           error: message,

@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.5.1",
+    "date": "2026-12-11",
+    "changes": [
+      "Configuração de IA simplificada: tag do provedor e seletor de modelos após informar a chave, com consulta ao catálogo e credencial temporária apenas na aba."
+    ]
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-12-11",
+    "changes": [
+      "IA local com seleção de OpenAI, Gemini, Claude, Groq, DeepSeek, OpenRouter e APIs compatíveis, incluindo servidores locais.",
+      "Provedor, modelo, URL e chave temporários na aba, usados no chat e na análise mensal sem alterar a preferência salva da conta."
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-11",
     "changes": [

@@ -148,6 +148,9 @@ export function AIChat() {
     Promise.all([refreshStatus(), refreshList()]).catch((e) =>
       setError(errorText(e)),
     );
+    const refresh = () => { void refreshStatus().catch(e => setError(errorText(e))); };
+    window.addEventListener('nala-ai-key-change', refresh);
+    return () => window.removeEventListener('nala-ai-key-change', refresh);
   }, [state.ai.model]);
   useEffect(() => {
     const controller = new AbortController();
@@ -762,7 +765,7 @@ export function AIChat() {
             )}
           {status && !status.configured && (
             <p className="conversation-error" role="alert">
-              Configure a chave da OpenAI no servidor para começar. A Nala não
+              Configure um provedor de IA nas configurações locais ou no servidor para começar. A Nala não
               usará respostas demonstrativas.
             </p>
           )}
@@ -811,7 +814,7 @@ export function AIChat() {
             </div>
           </form>
           <div className="chat-footnote">
-            <p>A OpenAI recebe sua mensagem, histórico recente, instruções pessoais e totais financeiros.</p>
+            <p>{status?.provider || 'O provedor selecionado'} recebe sua mensagem, histórico recente, instruções pessoais e totais financeiros.</p>
             <details className="chat-info">
               <summary>
                 <ShieldCheck size={13} />

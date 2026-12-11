@@ -25,3 +25,27 @@ describe('Credencial temporária da aba', () => {
     setLocalAIKey(key); clearLocalAIKey(); expect(localAIKeyForRequest('/ai/chat', 'POST')).toBeUndefined();
   });
 });
+
+it('guarda provedor/modelo só na aba e permite tokens sem prefixo OpenAI', () => {
+  vi.stubGlobal('location', { hostname: 'localhost' });
+  const apiKey = 'AIza-provider-fixture';
+  setLocalAIKey({ provider: 'gemini', apiKey, model: 'gemini-fixture', baseUrl: '', format: 'json' });
+  expect(localAIKeyStatus()).toMatchObject({ provider: 'gemini', model: 'gemini-fixture', configured: true });
+  expect(JSON.stringify(localAIKeyStatus())).not.toContain(apiKey);
+  expect(localAIKeyForRequest('/ai/chat', 'POST')).toBe(apiKey);
+});
+
+it('troca o modelo sem persistir nem renovar o prazo da chave e remove o catálogo ao expirar', async () => {
+  vi.useFakeTimers(); vi.stubGlobal('location', { hostname: 'localhost' });
+  const { localAIModels, selectLocalAIModel } = await import('./local-ai-key');
+  setLocalAIKey({ provider: 'gemini', apiKey: key, model: 'gemini-a', baseUrl: '', format: 'json' }, [{ id: 'gemini-a', name: 'A' }, { id: 'gemini-b', name: 'B' }]);
+  const deadline = localAIKeyStatus().expiresAt;
+  vi.advanceTimersByTime(44 * 60000);
+  selectLocalAIModel('gemini-b');
+  expect(localAIKeyStatus()).toMatchObject({ model: 'gemini-b', expiresAt: deadline });
+  expect(localAIKeyForRequest('/ai/chat', 'POST')).toBe(key);
+  expect(() => selectLocalAIModel('unavailable')).toThrow();
+  localAIModels()[0].id = 'mutated'; expect(localAIModels()[0].id).toBe('gemini-a');
+  vi.advanceTimersByTime(60000);
+  expect(localAIModels()).toEqual([]); expect(localAIKeyStatus().configured).toBe(false);
+});
