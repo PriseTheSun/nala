@@ -1,5 +1,11 @@
 # Changelog da Nala
 
+## 0.5.6 — 2026-12-11
+
+- Chat sem checkbox, com sugestões contextuais da IA em tags menores e envio direto ao clicar, protegido contra envios duplicados.
+- Integração do chat aos registros atuais de movimentações, metas e recorrências, com distinção entre consultas e propostas de cadastro.
+- Contexto financeiro limitado a campos selecionados do usuário autenticado, indicação de listas parciais, aviso de privacidade atualizado e testes de validação.
+
 ## 0.5.5 — 2026-12-11
 
 - Identificação de chaves DeepSeek ao colar o token, com tag imediata do provedor e carregamento dos modelos ao usar a chave.

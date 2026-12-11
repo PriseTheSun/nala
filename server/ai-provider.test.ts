@@ -3,10 +3,36 @@ import { completeWithAI } from './ai-provider';
 import { providerBaseUrl, type AIProvider } from '../src/lib/ai-providers';
 import { analyzeMonth } from './monthly-analysis';
 import { createSeed } from '../src/lib/seed';
+import { chatContextMessage } from './ai-context';
+import { activeChatRules, chatResponseFormat, parseChatResponse } from './chat-actions';
 const responseFormat = { type: 'json_schema', json_schema: { name: 'nala_test', strict: true, schema: { type: 'object', properties: { answer: { type: 'string' } }, required: ['answer'], additionalProperties: false } } };
 const apiKey = 'AIza-provider-fixture-secret';
 const messages = [{ role: 'system' as const, content: 'Regras' }, { role: 'user' as const, content: `Pergunta ${apiKey}` }];
 describe('Provedores de IA para chat e análise', () => {
+  it('entrega os registros atuais ao provedor no chat, protegendo a chave também nas descrições', async () => {
+    const state = createSeed();
+    state.recurrences = [{ id: 'private-rule', description: `Aluguel ${apiKey}`, kind: 'expense', amount: 120000, category: 'Moradia', firstDate: '2026-01-05' }];
+    const send = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ choices: [{ message: { content: JSON.stringify({
+      answer: 'Há uma recorrência de aluguel registrada.', draft: null,
+      suggestions: [{ label: 'Ver minhas metas', message: 'Quais metas tenho registradas?' }],
+    }) } }] }));
+    const raw = await completeWithAI({ apiKey, provider: 'gemini', model: 'gemini-fixture', responseFormat: chatResponseFormat, messages: [
+      { role: 'system', content: activeChatRules },
+      { role: 'assistant', content: 'Não tenho acesso à lista detalhada.' },
+      chatContextMessage(state, '2026-12'),
+      { role: 'user', content: 'Quais recorrências já tenho registradas?' },
+    ] }, send);
+    const body = JSON.parse(String(send.mock.calls[0][1]?.body));
+    const current = body.messages.at(-2);
+    expect(current.role).toBe('user');
+    const payload = JSON.parse(current.content.slice(current.content.indexOf('\n') + 1));
+    expect(payload.financialData.recurrences).toEqual([{ description: 'Aluguel [segredo removido]', kind: 'expense', amount: 120000, category: 'Moradia', firstDate: '2026-01-05' }]);
+    expect(payload.financialData.coverage.recurrences).toEqual({ total: 1, included: 1, truncated: false });
+    expect(JSON.stringify(body)).not.toContain('private-rule');
+    expect(JSON.stringify(body)).not.toContain(apiKey);
+    expect(parseChatResponse(raw).draft).toBeNull();
+    expect(send).toHaveBeenCalledOnce();
+  });
   it.each(['gemini', 'groq', 'deepseek', 'openrouter'] as AIProvider[])('envia credencial e modelo somente a %s, com o formato compatível', async provider => {
     const send = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ choices: [{ message: { content: '{"answer":"ok"}' } }] }));
     await completeWithAI({ apiKey, provider, model: 'chosen-model', messages, responseFormat }, send);

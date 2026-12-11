@@ -17,10 +17,7 @@ import { api } from "../lib/api";
 import { useStore } from "../lib/store";
 import { useAuth } from "../lib/auth";
 import { useConversationNavigation } from "../lib/conversation-navigation";
-import {
-  financialSuggestions,
-  type FinancialSuggestion,
-} from "../lib/chat-suggestions";
+import { conversationSuggestions } from "../lib/chat-suggestions";
 import { Button, Field, Input, Modal } from "./ui";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -31,7 +28,7 @@ import { monthLabel } from "../lib/finance";
 import { toast } from "sonner";
 import { Avatar } from "./Avatar";
 import { ChatDraftForm } from "./ChatDraftForm";
-import type { ChatDraft, ChatInteraction } from "../lib/chat-actions";
+import type { ChatDraft, ChatInteraction, ChatSuggestion } from "../lib/chat-actions";
 
 type Conversation = {
   id: string;
@@ -67,25 +64,25 @@ function SuggestionTags({
   disabled,
   onSelect,
 }: {
-  items: FinancialSuggestion[];
+  items: ChatSuggestion[];
   disabled: boolean;
   onSelect: (message: string) => void;
 }) {
   return (
     <ul
       className="conversation-suggestion-tags"
-      aria-label="Sugestões para continuar a conversa"
+      aria-label="Sugestões da Nala para continuar a conversa"
     >
       {items.map((item) => (
-        <li key={item.id}>
-          <Tooltip content={item.detail || item.message}>
+        <li key={item.message}>
+          <Tooltip content={`Enviar: ${item.message}`}>
             <button
               type="button"
-              data-tone={item.tone}
+              aria-label={`${item.label}. Enviar mensagem: ${item.message}`}
               disabled={disabled}
               onClick={() => onSelect(item.message)}
             >
-              {item.title}
+              {item.label}
             </button>
           </Tooltip>
         </li>
@@ -102,7 +99,6 @@ export function AIChat() {
   const [conversation, setConversation] = useState<Detail | null>(null);
   const [status, setStatus] = useState<AIStatus | null>(null);
   const [draft, setDraft] = useState("");
-  const [includeDetails, setIncludeDetails] = useState(false);
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -181,29 +177,7 @@ export function AIChat() {
   const pending = turns.some((t) => t.status === "pending");
   const busy = sending || pending || saving || mutating;
   const latest = turns.at(-1);
-  const nextSuggestions = latest?.interaction?.applied
-    ? [
-        {
-          label: "Continuar organizando",
-          message:
-            "Salvei o registro. Qual é o próximo passo para organizar minhas finanças?",
-        },
-        {
-          label: "Conferir o que mudou",
-          message:
-            "Acabei de salvar o registro pelo formulário. Confira os dados atuais e me explique o que mudou.",
-        },
-      ]
-    : latest?.interaction?.suggestions;
-  const suggestions: FinancialSuggestion[] = nextSuggestions
-    ? nextSuggestions.map((s, i) => ({
-        id: `${latest?.id}-${i}`,
-        title: s.label,
-        message: s.message,
-        detail: "",
-        tone: "neutral",
-      }))
-    : financialSuggestions(state, month);
+  const suggestions = conversationSuggestions(latest);
   const botState: BotState =
     sending || pending
       ? "thinking"
@@ -320,8 +294,6 @@ export function AIChat() {
     }
   }
 
-  useEffect(() => { setIncludeDetails(false); }, [selected]);
-
   async function send(text = draft, retry?: Turn) {
     if (
       !text.trim() ||
@@ -332,8 +304,6 @@ export function AIChat() {
     )
       return;
     inFlight.current = true;
-    const includeFinancialDetails = includeDetails;
-    setIncludeDetails(false);
     setSending(true);
     setError("");
     let id = selected;
@@ -373,7 +343,6 @@ export function AIChat() {
         signal: AbortSignal.timeout(65000),
         body: JSON.stringify({
           message: turn.question,
-          includeFinancialDetails,
           month: turn.month,
           conversationId: id,
           requestId,
@@ -628,13 +597,6 @@ export function AIChat() {
                 Vamos organizar suas finanças juntos. Me conte o que você quer
                 registrar ou entender.
               </p>
-              <div className="welcome-suggestions">
-                <SuggestionTags
-                  items={suggestions}
-                  disabled={busy || !status?.configured}
-                  onSelect={(text) => { setDraft(text); composer.current?.focus(); }}
-                />
-              </div>
             </div>
           )}
           {turns.map((turn, index) => (
@@ -737,12 +699,12 @@ export function AIChat() {
           ))}
         </div>
         <div className="conversation-bottom">
-          {turns.length > 0 && !loading && !pending && (
+          {suggestions.length > 0 && !loading && !pending && (
             <div className="conversation-next-steps">
               <SuggestionTags
                 items={suggestions}
                 disabled={busy || loading || !status?.configured}
-                onSelect={(text) => { setDraft(text); composer.current?.focus(); }}
+                onSelect={(text) => void send(text)}
               />
             </div>
           )}
@@ -778,11 +740,6 @@ export function AIChat() {
               void send();
             }}
           >
-            <label className="chat-sharing-choice">
-              <input type="checkbox" checked={includeDetails} disabled={busy || sending}
-                onChange={(event) => setIncludeDetails(event.target.checked)} />
-              Incluir metas, recorrências e até 60 lançamentos nesta mensagem
-            </label>
             <textarea
               ref={composer}
               aria-label="Mensagem para a Nala"
@@ -816,7 +773,7 @@ export function AIChat() {
             </div>
           </form>
           <div className="chat-footnote">
-            <p>{status?.provider || 'O provedor selecionado'} recebe sua mensagem, histórico recente, instruções pessoais e totais financeiros.</p>
+            <p>{status?.provider || 'O provedor selecionado'} recebe sua mensagem e contexto de movimentações, metas e recorrências para ajudar na conversa.</p>
             <details className="chat-info">
               <summary>
                 <ShieldCheck size={13} />
@@ -824,9 +781,12 @@ export function AIChat() {
               </summary>
               <div className="chat-info-content">
                 <p>
-                  O contexto inclui até 20 trocas anteriores e os rascunhos da conversa.
-                  Ao marcar a opção acima, a próxima mensagem também inclui descrições, datas,
-                  valores e categorias de lançamentos, metas e recorrências.
+                  A cada mensagem, a Nala consulta seus registros pessoais atuais:
+                  totais e categorias do mês, até 60 receitas e despesas do período,
+                  50 metas e 100 recorrências, com nomes, descrições, valores e datas.
+                  O provedor também recebe instruções pessoais, até 20 trocas anteriores
+                  e os rascunhos da conversa. As sugestões enviam uma mensagem ao clicar;
+                  registros só são salvos pelo botão do formulário.
                 </p>
                 <p>
                   Período de referência: <strong>{monthLabel(month)}</strong>.{" "}

@@ -191,19 +191,21 @@ export const chatDraftSchema = z
     }
   });
 export type ChatDraft = z.infer<typeof chatDraftSchema>;
+export const chatSuggestionsSchema = z
+  .array(
+    z
+      .object({
+        label: z.string().trim().min(1).max(64),
+        message: z.string().trim().min(1).max(500),
+      })
+      .strict(),
+  )
+  .max(3);
+export type ChatSuggestion = z.infer<typeof chatSuggestionsSchema>[number];
 export const chatResponseSchema = z
   .object({
     answer: z.string().trim().min(1).max(12000),
-    suggestions: z
-      .array(
-        z
-          .object({
-            label: z.string().trim().min(1).max(64),
-            message: z.string().trim().min(1).max(500),
-          })
-          .strict(),
-      )
-      .max(3),
+    suggestions: chatSuggestionsSchema,
     draft: chatDraftSchema.nullable(),
   })
   .strict();

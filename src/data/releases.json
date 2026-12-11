@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.5.6",
+    "date": "2026-12-11",
+    "changes": [
+      "Chat sem checkbox, com sugestões contextuais da IA em tags menores e envio direto ao clicar, protegido contra envios duplicados.",
+      "Integração do chat aos registros atuais de movimentações, metas e recorrências, com distinção entre consultas e propostas de cadastro.",
+      "Contexto financeiro limitado a campos selecionados do usuário autenticado, indicação de listas parciais, aviso de privacidade atualizado e testes de validação."
+    ]
+  },
+  {
     "version": "0.5.5",
     "date": "2026-12-11",
     "changes": [

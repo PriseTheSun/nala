@@ -209,24 +209,6 @@ main.chat-page {
   font-size: 13px;
   color: var(--muted);
 }
-.welcome-suggestions {
-  width: 100%;
-  max-width: 490px;
-  margin-top: 20px;
-  text-align: left;
-}
-.conversation-welcome:has(.welcome-suggestions) {
-  padding: 12px 0;
-}
-.conversation-welcome:has(.welcome-suggestions) .welcome-orbit {
-  width: 48px;
-  height: 48px;
-  border-radius: 17px;
-  margin-bottom: 16px;
-}
-.welcome-suggestions .financial-bullets button {
-  padding: 9px 12px;
-}
 .suggestions-label {
   display: block;
   padding: 0 12px;
@@ -3174,6 +3156,3 @@ main { width: 100%; }
   .chat-header-actions .chat-connection { display: none; }
   .model-selector.compact select { max-width: 150px; }
 }
-
-.chat-sharing-choice { display: flex; align-items: center; gap: .45rem; padding: .25rem; font-size: .8rem; }
-.chat-sharing-choice input { width: auto; flex: none; }
