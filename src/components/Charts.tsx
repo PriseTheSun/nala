@@ -1,226 +1,77 @@
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  AreaChart,
-  Area,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
-import { money, compactMoney } from "../lib/finance";
+import { money, compactMoney, monthLabel } from "../lib/finance";
 import { categoryColors } from "../lib/model";
-const tooltip = {
-  borderRadius: 10,
-  border: "1px solid var(--border)",
-  background: "var(--surface)",
-  color: "var(--text)",
-  fontSize: 12,
-  boxShadow: "0 6px 24px #173d3010",
-};
-export function CashChart({
-  data,
-  projected = false,
-  showLegend = true,
-}: {
-  data: { name: string; income?: number; expense?: number; balance?: number }[];
-  projected?: boolean;
-  showLegend?: boolean;
+import { distributionChartType } from "../lib/chart-policy";
+import type { ChartPalette } from "../lib/echarts";
+import { EChart } from "./EChart";
+import { BarComparison, DistributionPie } from "./FinancialCharts";
+
+const categoryColor = (name: string) => Object.hasOwn(categoryColors, name) ? categoryColors[name] : "var(--expense-category-9)";
+
+type TimelinePoint = { name: string; month?: string; income?: number | null; expense?: number | null; balance?: number | null };
+
+export function TimelineChart({ data, mode = "bar", label }: {
+  data: TimelinePoint[]; mode?: "bar" | "line" | "area"; label: string;
 }) {
-  return (
-    <>
-      {!projected && showLegend && (
-        <div
-          className="chart-legend chart-series-legend"
-          aria-label="Legenda do gráfico"
-        >
-          <span>
-            <i className="income-dot" />
-            Receitas
-          </span>
-          <span>
-            <i className="expense-dot" />
-            Despesas
-          </span>
-        </div>
-      )}
-      <div
-        className="chart"
-        role="img"
-        aria-label={
-          projected ? "Projeção do saldo mensal" : "Receitas e despesas mensais"
-        }
-      >
-        <ResponsiveContainer width="100%" height="100%">
-          {projected ? (
-            <AreaChart
-              data={data}
-              margin={{ top: 15, right: 8, left: 0, bottom: 0 }}
-            >
-              <defs>
-                <linearGradient id="green-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor="var(--income)"
-                    stopOpacity={0.22}
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor="var(--income)"
-                    stopOpacity={0}
-                  />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                vertical={false}
-                stroke="var(--border)"
-                strokeDasharray="4 4"
-              />
-              <XAxis
-                dataKey="name"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 12, fill: "var(--muted)" }}
-                dy={10}
-              />
-              <YAxis
-                tickFormatter={compactMoney}
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 11, fill: "var(--muted)" }}
-                width={48}
-              />
-              <Tooltip
-                formatter={(v) => money(Number(v))}
-                contentStyle={tooltip}
-              />
-              <Area
-                isAnimationActive={false}
-                name="Saldo projetado"
-                type="monotone"
-                dataKey="balance"
-                stroke="var(--income)"
-                strokeWidth={2.5}
-                fill="url(#green-fill)"
-              />
-            </AreaChart>
-          ) : (
-            <BarChart
-              data={data}
-              barGap={5}
-              margin={{ top: 15, right: 8, left: 0, bottom: 0 }}
-            >
-              <CartesianGrid
-                vertical={false}
-                stroke="var(--border)"
-                strokeDasharray="4 4"
-              />
-              <XAxis
-                dataKey="name"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 12, fill: "var(--muted)" }}
-                dy={10}
-              />
-              <YAxis
-                tickFormatter={compactMoney}
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 11, fill: "var(--muted)" }}
-                width={48}
-              />
-              <Tooltip
-                cursor={{ fill: "var(--light)" }}
-                formatter={(v) => money(Number(v))}
-                contentStyle={tooltip}
-              />
-              <Bar
-                isAnimationActive={false}
-                dataKey="income"
-                name="Receitas"
-                fill="var(--income)"
-                radius={[4, 4, 0, 0]}
-                maxBarSize={22}
-              />
-              <Bar
-                isAnimationActive={false}
-                dataKey="expense"
-                name="Despesas"
-                fill="var(--expense)"
-                radius={[4, 4, 0, 0]}
-                maxBarSize={22}
-              />
-            </BarChart>
-          )}
-        </ResponsiveContainer>
-      </div>
-    </>
-  );
+  const series = mode === "area" ? [{ key: "balance" as const, name: "Saldo projetado", tone: "income" as const }]
+    : [{ key: "income" as const, name: "Receitas", tone: "income" as const }, { key: "expense" as const, name: "Despesas", tone: "expense" as const }];
+  const description = `${label}. ${data.map(row => `${row.month ? monthLabel(row.month) : row.name}: ${series.map(item => `${item.name} ${row[item.key] == null ? "sem registros" : money(row[item.key]!)}`).join(", ")}`).join(". ")}`;
+  return <EChart label={description} option={(palette, width) => ({
+    grid: { top: 16, right: 12, bottom: 32, left: width < 400 ? 48 : 58 },
+    tooltip: { trigger: "axis", valueFormatter: value => value == null ? "Sem registros" : money(Number(value)) },
+    xAxis: { type: "category", data: data.map(row => row.month ? monthLabel(row.month) : row.name),
+      boundaryGap: mode === "bar", axisLine: { show: false }, axisTick: { show: false },
+      axisLabel: { color: palette.muted, fontSize: 11, hideOverlap: true, showMinLabel: true, showMaxLabel: true, formatter: (_, index) => data[index].name },
+    },
+    yAxis: { type: "value", min: mode === "area" ? undefined : 0, splitNumber: 4,
+      axisLabel: { color: palette.muted, fontSize: 11, formatter: compactMoney },
+      splitLine: { lineStyle: { color: palette.border, type: "dashed" } },
+    },
+    series: series.map(item => mode === "bar" ? {
+      type: "bar", name: item.name, data: data.map(row => row[item.key] ?? null), barMaxWidth: 22,
+      itemStyle: { color: palette[item.tone], borderRadius: [4, 4, 0, 0] },
+    } : {
+      type: "line", name: item.name, data: data.map(row => row[item.key] ?? null),
+      connectNulls: false, smooth: false, symbol: "circle", symbolSize: mode === "line" ? 7 : 4,
+      itemStyle: { color: palette[item.tone] },
+      lineStyle: { color: palette[item.tone], width: 2.5, type: item.key === "expense" ? "dashed" : "solid" },
+      ...(mode === "area" ? { areaStyle: { color: palette.income, opacity: 0.12 } } : {}),
+    }),
+  })} />;
 }
-export function CategoryChart({
-  data,
-}: {
-  data: { name: string; value: number }[];
+
+export function CashChart({ data, projected = false, showLegend = true }: {
+  data: TimelinePoint[]; projected?: boolean; showLegend?: boolean;
 }) {
-  const total = data.reduce((s, d) => s + d.value, 0);
-  return (
-    <>
-      <div className="donut-wrap">
-        <div className="donut-center">
-          <small>Despesas do mês</small>
-          <b className="sensitive text-red">{money(total)}</b>
-        </div>
-        <ResponsiveContainer width="100%" height={180}>
-          <PieChart>
-            <Pie
-              isAnimationActive={false}
-              data={data.length ? data : [{ name: "Sem despesas", value: 1 }]}
-              innerRadius={66}
-              outerRadius={82}
-              paddingAngle={2}
-              dataKey="value"
-              stroke="none"
-            >
-              {(data.length ? data : [{ name: "Outros", value: 1 }]).map(
-                (d) => (
-                  <Cell
-                    key={d.name}
-                    fill={
-                      data.length
-                        ? categoryColors[d.name] || "var(--expense-category-9)"
-                        : "var(--border)"
-                    }
-                  />
-                ),
-              )}
-            </Pie>
-            <Tooltip
-              formatter={(v) => money(Number(v))}
-              contentStyle={tooltip}
-            />
-          </PieChart>
-        </ResponsiveContainer>
-      </div>
-      <div className="category-legend">
-        {data.slice(0, 4).map((c) => (
-          <div key={c.name}>
-            <span>
-              <i
-                style={{
-                  background:
-                    categoryColors[c.name] || "var(--expense-category-9)",
-                }}
-              />
-              {c.name}
-            </span>
-            <b>{total ? Math.round((c.value / total) * 100) : 0}%</b>
-          </div>
-        ))}
-      </div>
-    </>
-  );
+  return <>
+    {!projected && showLegend && <div className="chart-legend chart-series-legend" aria-label="Legenda do gráfico">
+      <span><i className="income-dot" />Receitas</span><span><i className="expense-dot" />Despesas</span>
+    </div>}
+    <div className="chart"><TimelineChart data={data} mode={projected ? "area" : "bar"}
+      label={projected ? "Projeção do saldo mensal" : "Receitas e despesas mensais"} /></div>
+  </>;
+}
+
+export function CategoryChart({ data }: { data: { name: string; value: number }[] }) {
+  const items = data.filter(item => item.value > 0).map(item => ({ label: item.name, value: item.value }));
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  const type = distributionChartType(items);
+  const color = (palette: ChartPalette, index: number) => {
+    const token = categoryColor(items[index].label);
+    if (token === "var(--expense)") return palette.expense;
+    const match = token?.match(/category-(\d+)/);
+    return palette.categories[match ? Number(match[1]) - 1 : 8];
+  };
+  if (!items.length) return <div className="empty"><p>Sem despesas registradas neste mês.</p></div>;
+  return <>
+    {type === "pie" ? <div className="donut-wrap">
+      <DistributionPie items={items} label="Despesas por categoria" colors={color} />
+      <div className="donut-center"><small>Despesas do mês</small><b className="sensitive text-red">{money(total)}</b></div>
+    </div> : <BarComparison items={items} label="Despesas por categoria" colors={color} />}
+    <div className="category-legend">
+      {items.map(item => <div key={item.label}>
+        <span><i style={{ background: categoryColor(item.label) }} />{item.label}</span>
+        <b>{Math.round(item.value / total * 100)}%</b>
+      </div>)}
+    </div>
+  </>;
 }

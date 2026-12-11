@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { compactMoney, currentMonth, money, monthLabel } from "../lib/finance";
+import { TimelineChart } from "./Charts";
+import { currentMonth, money, monthLabel } from "../lib/finance";
 import type { AnnualBasis, AnnualMovementsData } from "../lib/annual-movements";
 import { Button, Empty, Panel } from "./ui";
 
@@ -47,22 +47,7 @@ export function AnnualMovements({ data, year, basis, onBasis, onMonth, onNew }: 
         </div>
         <div className="annual-chart-scroll" role="region" aria-label="Gráfico anual; valores também disponíveis na tabela abaixo">
           <div className="annual-chart sensitive">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart accessibilityLayer data={data.chart} margin={{ top: 16, right: 20, left: 4, bottom: 12 }}>
-                <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
-                <XAxis dataKey="name" interval="preserveStartEnd" minTickGap={12} axisLine={false} tickLine={false} dy={10}
-                  tick={{ fontSize: 12, fill: "var(--muted)" }} />
-                <YAxis domain={[0, "auto"]} tickFormatter={compactMoney} width={58} axisLine={false} tickLine={false}
-                  tick={{ fontSize: 12, fill: "var(--muted)" }} />
-                <Tooltip formatter={(value) => money(Number(value))}
-                  labelFormatter={(_, payload) => payload[0]?.payload?.month ? monthLabel(payload[0].payload.month) : ""}
-                  contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontSize: 13 }} />
-                <Line type="monotone" dataKey="income" name="Receitas" stroke="var(--income)" strokeWidth={3}
-                  dot={{ r: 4, strokeWidth: 2, fill: "var(--surface)" }} activeDot={{ r: 6 }} connectNulls={false} isAnimationActive={false} />
-                <Line type="monotone" dataKey="expense" name="Despesas" stroke="var(--expense)" strokeWidth={3} strokeDasharray="6 4"
-                  dot={{ r: 4, strokeWidth: 2, fill: "var(--surface)" }} activeDot={{ r: 6 }} connectNulls={false} isAnimationActive={false} />
-              </LineChart>
-            </ResponsiveContainer>
+            <TimelineChart data={data.chart} mode="line" label={`Receitas e despesas em ${year}`} />
           </div>
         </div>
         <dl className="annual-highlights">

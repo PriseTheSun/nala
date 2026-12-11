@@ -111,9 +111,6 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
           description="Despesas por categoria neste mês."
         >
           <CategoryChart data={categories} />
-          {!categories.length && (
-            <p className="muted text-center">Nenhuma despesa neste período.</p>
-          )}
         </Panel>
       </div>
       <div className="nala-insight">

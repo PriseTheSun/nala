@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chatChartRequestsSchema, type ChatChart } from "./chat-charts";
 import { parseBackup, type State } from "./model";
 import { invoice, today } from "./finance";
 
@@ -207,12 +208,14 @@ export const chatResponseSchema = z
     answer: z.string().trim().min(1).max(12000),
     suggestions: chatSuggestionsSchema,
     draft: chatDraftSchema.nullable(),
+    charts: chatChartRequestsSchema.default([]),
   })
   .strict();
 export type ChatInteraction = Omit<
   z.infer<typeof chatResponseSchema>,
-  "answer"
+  "answer" | "charts"
 > & {
+  charts?: ChatChart[];
   applied?: { recordId: string; at: string; route: string };
 };
 

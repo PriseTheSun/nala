@@ -16,7 +16,7 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes("node_modules")) return;
           if (
-            /recharts|d3-|victory|decimal|tiny-invariant|@reduxjs|react-redux|reselect|immer/.test(
+            /\/(echarts|zrender)\//.test(
               id,
             )
           )

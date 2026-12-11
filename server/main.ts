@@ -48,6 +48,7 @@ import { availableLocalModels } from './local-ai-models';
 import { sessionDeadline, sessionLifetime } from "./session";
 import { MovementEmailWorker, notifyStateAdditions } from "./movement-notifications";
 import { chatContextMessage } from "./ai-context";
+import { buildChatCharts } from "./chat-charts";
 import { analysisSourceHash, generateAndSaveAnalysis, presentAnalysis, readAnalysisHistory } from "./monthly-analysis-history";
 import { monthlyAnalysisSnapshot } from "../src/lib/monthly-analysis";
 import { availableModels } from "./models";
@@ -752,7 +753,11 @@ class ApiController {
           },
         ],
       });
-      const { answer, ...interaction } = parseChatResponse(output);
+      const { answer, charts, ...details } = parseChatResponse(output);
+      const interaction = {
+        ...details,
+        charts: buildChatCharts(data, input.month, charts, input.includeFinancialDetails, config.apiKey),
+      };
       providerHealth = {
         signature: digest(providerSignatureInput(config)),
         ok: true,

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-11",
+    "changes": [
+      "Gráficos nas respostas da Nala.AI: progresso de metas, distribuição de despesas, comparação de receitas e despesas e gastos recorrentes.",
+      "Apache ECharts como biblioteca global dos gráficos, substituindo Recharts no dashboard, relatórios e visão anual e padronizando barras de metas e simulações.",
+      "Escolha automática de um único formato adequado aos dados, sem seletor de barras ou pizza, com gráficos centralizados no celular e adaptação aos temas claro e escuro.",
+      "Gráficos calculados no servidor a partir dos registros pessoais, sem aceitar números ou código da IA, e preservados junto da mensagem como retrato daquele momento. Tooltips sem HTML e valores acessíveis em texto."
+    ]
+  },
+  {
     "version": "0.5.6",
     "date": "2026-12-11",
     "changes": [

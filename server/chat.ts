@@ -61,18 +61,25 @@ export function conversationMessages(
   history: (Pick<ChatTurn, "question" | "answer" | "month"> &
     Partial<Pick<ChatTurn, "interaction">>)[],
 ): Message[] {
-  return history.flatMap((turn) => [
-    {
-      role: "user" as const,
-      content: `[Período financeiro: ${turn.month}]\n${turn.question}`,
-    },
-    {
-      role: "assistant" as const,
-      content: turn.interaction
-        ? JSON.stringify({ answer: turn.answer, interaction: turn.interaction })
-        : turn.answer!,
-    },
-  ]);
+  return history.flatMap((turn) => {
+    // Chart snapshots belong to the UI archive. The model receives fresh data
+    // each turn, not old chart numbers or a second, incompatible chart schema.
+    const interaction = turn.interaction && typeof turn.interaction === "object" && !Array.isArray(turn.interaction)
+      ? Object.fromEntries(Object.entries(turn.interaction).filter(([key]) => key !== "charts"))
+      : turn.interaction;
+    return [
+      {
+        role: "user" as const,
+        content: `[Período financeiro: ${turn.month}]\n${turn.question}`,
+      },
+      {
+        role: "assistant" as const,
+        content: interaction
+          ? JSON.stringify({ answer: turn.answer, interaction })
+          : turn.answer!,
+      },
+    ];
+  });
 }
 
 export async function readConversation(

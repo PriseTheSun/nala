@@ -28,6 +28,7 @@ import { monthLabel } from "../lib/finance";
 import { toast } from "sonner";
 import { Avatar } from "./Avatar";
 import { ChatDraftForm } from "./ChatDraftForm";
+import { ChatCharts } from "./ChatCharts";
 import type { ChatDraft, ChatInteraction, ChatSuggestion } from "../lib/chat-actions";
 
 type Conversation = {
@@ -641,6 +642,9 @@ export function AIChat() {
                         {turn.answer}
                       </ReactMarkdown>
                     </div>
+                  )}
+                  {turn.status === "complete" && turn.interaction?.charts && (
+                    <ChatCharts charts={turn.interaction.charts} />
                   )}
                   {turn.status === "pending" && (
                     <p className="typing-status" role="status">

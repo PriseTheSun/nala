@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { BarComparison } from "./FinancialCharts";
 import { money } from "../lib/finance";
 import { monthlyGoalScenario, type MonthlyGoalPlan } from "../lib/monthly-analysis";
 
@@ -39,15 +40,12 @@ export function MonthlyGoalCharts({ plan }: { plan: MonthlyGoalPlan }) {
         </div> : <p className="monthly-saving-condition">{goal.remaining === 0 ? "O valor registrado já alcança esta meta. Nenhum novo aporte foi simulado." : planning && share === 0 ? "Você selecionou 0%: nenhum valor foi separado nesta simulação." : planning ? "As receitas previstas não superam as despesas e os aportes registrados. Revise os lançamentos antes de definir quanto poupar." : "Não havia margem com as receitas recebidas nesta versão. Atualize a análise para consultar o cenário previsto."}</p>}
         {scale > 0 ? <>
           <p className="monthly-goal-chart-scale">Comparação em reais · escala de {money(0)} a {money(scale)}</p>
+          <BarComparison label={`Simulação para ${goal.name}`} items={[
+            { label: "Já reservado", value: goal.saved }, { label: "Após o aporte simulado", value: scenario.after },
+          ]} colors={(palette, index) => index === 0 ? palette.muted : palette.income} />
           <dl className="monthly-goal-chart-series">
-            <div className="monthly-goal-chart-row">
-              <dt>Já reservado</dt><dd>{money(goal.saved)}</dd>
-              <div className="monthly-goal-chart-track" aria-hidden="true"><span style={{ width: `${goal.saved / scale * 100}%` }} /></div>
-            </div>
-            <div className="monthly-goal-chart-row monthly-goal-chart-scenario">
-              <dt>Após o aporte simulado</dt><dd>{money(scenario.after)}</dd>
-              <div className="monthly-goal-chart-track" aria-hidden="true"><span style={{ width: `${scenario.after / scale * 100}%` }} /></div>
-            </div>
+            <div className="monthly-goal-chart-row"><dt>Já reservado</dt><dd>{money(goal.saved)}</dd></div>
+            <div className="monthly-goal-chart-row"><dt>Após o aporte simulado</dt><dd>{money(scenario.after)}</dd></div>
           </dl>
         </> : <p className="monthly-goal-chart-empty">Ainda não há valor reservado ou aporte neste cenário para comparar.</p>}
         <dl className="monthly-goal-chart-progress">

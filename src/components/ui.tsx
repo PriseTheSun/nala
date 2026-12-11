@@ -14,6 +14,7 @@ import {
   CreditCard,
   Wallet,
 } from "lucide-react";
+import { ProgressChart } from "./FinancialCharts";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import type { Transaction } from "../lib/model";
@@ -176,7 +177,7 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <span style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      <ProgressChart value={value} label="Progresso" tone={tone === "amber" ? "warning" : "income"} height="100%" />
     </div>
   );
 }
