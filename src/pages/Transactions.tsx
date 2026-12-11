@@ -126,7 +126,7 @@ export function Transactions({ onNew }: { onNew: () => void }) {
       setDeleting(undefined);
   }
   return (
-    <>
+    <div className="transactions-page financial-page">
       <PageHeading
         title="Movimentações"
         description="Tudo o que entra e sai, em um só lugar."
@@ -242,7 +242,7 @@ export function Transactions({ onNew }: { onNew: () => void }) {
             </Button>
           </div>
           <div className="table-scroll">
-            <table className="transactions-table">
+            <table className="transactions-table mobile-stacked-table" role="table" aria-label="Lançamentos do mês">
               <thead>
                 <tr>
                   <th>Descrição</th>
@@ -266,46 +266,68 @@ export function Transactions({ onNew }: { onNew: () => void }) {
                         </div>
                       </div>
                     </td>
-                    <td><Badge tone={t.status === "canceled" || t.kind === "transfer" ? "neutral" : t.kind === "income" ? "green" : "red"}>{t.category}</Badge></td>
+                    <td>
+                      <span className="mobile-cell-label" aria-hidden="true">Categoria</span>
+                      <div className="mobile-cell-content">
+                        <Badge tone={t.status === "canceled" || t.kind === "transfer" ? "neutral" : t.kind === "income" ? "green" : "red"}>{t.category}</Badge>
+                      </div>
+                    </td>
                     <td className="transaction-installment">
-                      {t.installment && t.installments
-                        ? <span aria-label={`Parcela ${t.installment} de ${t.installments}`}>{t.installment} de {t.installments}</span>
-                        : <span aria-label="Não parcelado">—</span>}
+                      <span className="mobile-cell-label" aria-hidden="true">Parcelas</span>
+                      <div className="mobile-cell-content">
+                        {t.installment && t.installments
+                          ? <span aria-label={`Parcela ${t.installment} de ${t.installments}`}>{t.installment} de {t.installments}</span>
+                          : <span aria-label="Não parcelado">—</span>}
+                      </div>
                     </td>
                     <td>
-                      {formatDate(t.date)}
-                      {carriedIds.has(t.id) && <small className="transaction-carry-origin">De {monthLabel(t.date.slice(0, 7))}</small>}
-                      {t.status === "paid" && t.paidDate && (
-                        <small className="transaction-payment-date">
-                          {transactionStatusLabel(t)} em {formatDate(t.paidDate)}
-                        </small>
-                      )}
+                      <span className="mobile-cell-label" aria-hidden="true">Vencimento</span>
+                      <div className="mobile-cell-content">
+                        {formatDate(t.date)}
+                        {carriedIds.has(t.id) && <small className="transaction-carry-origin">De {monthLabel(t.date.slice(0, 7))}</small>}
+                        {t.status === "paid" && t.paidDate && (
+                          <small className="transaction-payment-date">
+                            {transactionStatusLabel(t)} em {formatDate(t.paidDate)}
+                          </small>
+                        )}
+                      </div>
                     </td>
                     <td className="transaction-status">
-                      <Badge
-                        tone={
-                          t.status === "canceled" ? "neutral" : t.status === "paid"
-                            ? "green"
-                            : transactionStatus(t, referenceDate) === "overdue"
-                              ? "red"
-                              : "amber"
-                        }
-                      >
-                        {transactionStatusLabel(t, referenceDate)}
-                      </Badge>
+                      <span className="mobile-cell-label" aria-hidden="true">Status</span>
+                      <div className="mobile-cell-content">
+                        <Badge
+                          tone={
+                            t.status === "canceled" ? "neutral" : t.status === "paid"
+                              ? "green"
+                              : transactionStatus(t, referenceDate) === "overdue"
+                                ? "red"
+                                : "amber"
+                          }
+                        >
+                          {transactionStatusLabel(t, referenceDate)}
+                        </Badge>
+                      </div>
                     </td>
                     <td className="align-right transaction-value-cell">
-                      <Amount transaction={t} />
+                      <span className="mobile-cell-label" aria-hidden="true">Valor</span>
+                      <div className="mobile-cell-content">
+                        <Amount transaction={t} />
+                      </div>
                     </td>
                     <td className="transaction-actions-cell">
-                      <TransactionActions transaction={t} disabled={saving}
-                        onStatus={() => void update(
-                          t.status === "paid" ? "Lançamento marcado como pendente" : t.kind === "income" ? "Recebimento confirmado" : "Pagamento confirmado",
-                          `${t.description} · ${money(t.amount)}`,
-                          (s) => setTransactionStatus(s, t.id, t.status === "paid" ? "planned" : "paid", today()),
-                        )}
-                        onEdit={() => setEditing(t)}
-                        onDelete={() => { setDeleting(t); setScope("one"); }} />
+                      {t.kind !== "invoice_payment" && <>
+                        <span className="mobile-cell-label" aria-hidden="true">Ações</span>
+                        <div className="mobile-cell-content">
+                          <TransactionActions transaction={t} disabled={saving}
+                            onStatus={() => void update(
+                              t.status === "paid" ? "Lançamento marcado como pendente" : t.kind === "income" ? "Recebimento confirmado" : "Pagamento confirmado",
+                              `${t.description} · ${money(t.amount)}`,
+                              (s) => setTransactionStatus(s, t.id, t.status === "paid" ? "planned" : "paid", today()),
+                            )}
+                            onEdit={() => setEditing(t)}
+                            onDelete={() => { setDeleting(t); setScope("one"); }} />
+                        </div>
+                      </>}
                     </td>
                   </tr>
                 ))}
@@ -380,8 +402,10 @@ export function Transactions({ onNew }: { onNew: () => void }) {
               </span>
               <div>
                 <strong>{r.description}</strong>
-                <p>
-                  {r.category} · Todo mês · <span className={r.kind === "income" ? "text-green" : "text-red"}>{r.kind === "income" ? "+ " : "− "}{money(r.amount)}</span>
+                <p className="recurrence-details">
+                  <span>{r.category}</span>
+                  <span>Todo mês</span>
+                  <span className={r.kind === "income" ? "text-green" : "text-red"}>{r.kind === "income" ? "+ " : "− "}{money(r.amount)}</span>
                 </p>
               </div>
               <Button
@@ -458,6 +482,6 @@ export function Transactions({ onNew }: { onNew: () => void }) {
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }

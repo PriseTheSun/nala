@@ -114,7 +114,7 @@ export { AIManager } from "./AIManager";
 export function Audit() {
   const { state } = useStore();
   return (
-    <>
+    <div className="audit-page financial-page">
       <PageHeading
         title="Auditoria e segurança"
         description="Transparência sobre os movimentos da sua conta."
@@ -130,26 +130,45 @@ export function Audit() {
         description="Os últimos 1.000 eventos. O histórico não é substituído pela importação de dados."
       >
         <div className="table-scroll">
-          <table>
+          <table className="mobile-stacked-table" role="table" aria-label="Histórico de atividades">
             <thead>
               <tr>
-                <th>Quando</th>
-                <th>Atividade</th>
-                <th>Detalhes</th>
+                <th scope="col">Quando</th>
+                <th scope="col">Atividade</th>
+                <th scope="col">Detalhes</th>
               </tr>
             </thead>
             <tbody>
               {state.audit.map((a) => (
                 <tr key={a.id}>
-                  <td>{new Date(a.date).toLocaleString("pt-BR")}</td>
                   <td>
-                    <strong>{a.action}</strong>
+                    <span className="mobile-cell-label" aria-hidden="true">Quando</span>
+                    <div className="mobile-cell-content">
+                      <time className="audit-time" dateTime={a.date}>
+                        {new Date(a.date).toLocaleString("pt-BR")}
+                      </time>
+                    </div>
                   </td>
-                  <td>{a.detail}</td>
+                  <td>
+                    <span className="mobile-cell-label" aria-hidden="true">Atividade</span>
+                    <div className="mobile-cell-content">
+                      <strong className="audit-activity-tag">{a.action}</strong>
+                    </div>
+                  </td>
+                  <td className="audit-detail-cell">
+                    <span className="mobile-cell-label" aria-hidden="true">Detalhes</span>
+                    <div className="mobile-cell-content">{a.detail || "—"}</div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {!state.audit.length && (
+            <Empty
+              title="Nenhuma atividade registrada"
+              description="As ações realizadas na sua conta aparecerão aqui."
+            />
+          )}
         </div>
       </Panel>
       <Panel title="Proteção da conta">
@@ -167,7 +186,7 @@ export function Audit() {
           </Link>
         </div>
       </Panel>
-    </>
+    </div>
   );
 }
 export function Settings() {

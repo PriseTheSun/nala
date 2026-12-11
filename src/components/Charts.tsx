@@ -131,7 +131,7 @@ export function CashChart({
                 axisLine={false}
                 tickLine={false}
                 tick={{ fontSize: 11, fill: "var(--muted)" }}
-                width={40}
+                width={48}
               />
               <Tooltip
                 cursor={{ fill: "var(--light)" }}

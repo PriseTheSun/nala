@@ -45,13 +45,12 @@ export function AnnualMovements({ data, year, basis, onBasis, onMonth, onNew }: 
           <span><i />Receitas</span><span><i className="annual-expense-line" />Despesas</span>
           <span className="annual-axis-unit">Valores em R$</span>
         </div>
-        <p className="annual-scroll-hint">Deslize o gráfico para consultar todos os meses.</p>
-        <div className="annual-chart-scroll" tabIndex={0} role="region" aria-label="Gráfico anual; valores também disponíveis na tabela abaixo">
+        <div className="annual-chart-scroll" role="region" aria-label="Gráfico anual; valores também disponíveis na tabela abaixo">
           <div className="annual-chart sensitive">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart accessibilityLayer data={data.chart} margin={{ top: 16, right: 20, left: 4, bottom: 12 }}>
                 <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
-                <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} dy={10}
+                <XAxis dataKey="name" interval="preserveStartEnd" minTickGap={12} axisLine={false} tickLine={false} dy={10}
                   tick={{ fontSize: 12, fill: "var(--muted)" }} />
                 <YAxis domain={[0, "auto"]} tickFormatter={compactMoney} width={58} axisLine={false} tickLine={false}
                   tick={{ fontSize: 12, fill: "var(--muted)" }} />
@@ -77,15 +76,24 @@ export function AnnualMovements({ data, year, basis, onBasis, onMonth, onNew }: 
     </Panel>
     <Panel title="Mês a mês" description="Abra um mês para conferir os lançamentos que compõem os valores.">
       <div className="table-scroll annual-months" tabIndex={0} role="region" aria-label="Tabela de receitas e despesas do ano">
-        <table>
+        <table className="mobile-stacked-table" role="table" aria-label="Receitas e despesas mês a mês">
           <thead><tr><th>Mês</th><th className="align-right">{basis === "forecast" ? "Receitas previstas" : "Receitas recebidas"}</th>
             <th className="align-right">{basis === "forecast" ? "Despesas previstas" : "Despesas pagas"}</th>
             <th className="align-right">Resultado {basis === "forecast" ? "previsto" : "confirmado"}</th><th><span className="sr-only">Lançamentos</span></th></tr></thead>
           <tbody>{data.months.map((row) => <tr key={row.month}>
             <th scope="row" className="capitalize">{monthLabel(row.month)}</th>
-            <td className="align-right text-green sensitive">{row.transactionCount ? money(row.income) : "—"}</td>
-            <td className="align-right text-red sensitive">{row.transactionCount ? money(row.expense) : "—"}</td>
-            <td className={`align-right sensitive ${row.result > 0 ? "text-green" : row.result < 0 ? "text-red" : ""}`}>{row.transactionCount ? money(row.result) : "—"}</td>
+            <td className="align-right text-green">
+              <span className="mobile-cell-label" aria-hidden="true">{basis === "forecast" ? "Receitas previstas" : "Receitas recebidas"}</span>
+              <span className="mobile-cell-content sensitive">{row.transactionCount ? money(row.income) : "—"}</span>
+            </td>
+            <td className="align-right text-red">
+              <span className="mobile-cell-label" aria-hidden="true">{basis === "forecast" ? "Despesas previstas" : "Despesas pagas"}</span>
+              <span className="mobile-cell-content sensitive">{row.transactionCount ? money(row.expense) : "—"}</span>
+            </td>
+            <td className={`align-right ${row.result > 0 ? "text-green" : row.result < 0 ? "text-red" : ""}`}>
+              <span className="mobile-cell-label" aria-hidden="true">Resultado {basis === "forecast" ? "previsto" : "confirmado"}</span>
+              <span className="mobile-cell-content sensitive">{row.transactionCount ? money(row.result) : "—"}</span>
+            </td>
             <td><Button variant="ghost" className="annual-month-link" onClick={() => onMonth(row.month)}
               aria-label={`Ver lançamentos de ${monthLabel(row.month)}`}>{row.transactionCount ? `${row.transactionCount} lançamento${row.transactionCount === 1 ? "" : "s"}` : "Ver mês"}</Button></td>
           </tr>)}</tbody>

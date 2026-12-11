@@ -50,7 +50,7 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 3);
   return (
-    <>
+    <div className="dashboard-page financial-page">
       <PageHeading
         title={`Seu dinheiro, com mais clareza.`}
         description={`Olá, ${state.profile.name.split(" ")[0]}. Vamos cuidar dos seus próximos passos?`}
@@ -201,6 +201,6 @@ export function Dashboard({ onNew }: { onNew: () => void }) {
       <div className="page-footer">
         Um passo de cada vez. A Nala está com você.
       </div>
-    </>
+    </div>
   );
 }

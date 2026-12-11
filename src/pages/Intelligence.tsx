@@ -17,29 +17,33 @@ import {
 } from "../lib/finance";
 import { Button, Empty, Metric, PageHeading, Panel } from "../components/ui";
 import { CashChart, CategoryChart } from "../components/Charts";
+import { MonthPicker } from "../components/MonthPicker";
 export function Reports() {
   const { state, month } = useStore(),
     summary = monthSummary(state, month),
     categories = categoryTotals(state, month);
   return (
-    <>
+    <div className="reports-page financial-page">
       <PageHeading
         title="Relatórios financeiros"
         description="Transforme seus movimentos em uma visão mais clara."
         action={
-          <Button
-            variant="outline"
-            onClick={() =>
-              exportFile(
-                `nala-relatorio-${month}.csv`,
-                transactionsCsv(monthTransactions(state, month)),
-                "text/csv;charset=utf-8",
-              )
-            }
-          >
-            <Download size={17} />
-            Exportar período
-          </Button>
+          <div className="dashboard-actions">
+            <MonthPicker />
+            <Button
+              variant="outline"
+              onClick={() =>
+                exportFile(
+                  `nala-relatorio-${month}.csv`,
+                  transactionsCsv(monthTransactions(state, month)),
+                  "text/csv;charset=utf-8",
+                )
+              }
+            >
+              <Download size={17} />
+              Exportar período
+            </Button>
+          </div>
         }
       />
       <div className="metrics-grid three">
@@ -90,24 +94,31 @@ export function Reports() {
       </div>
       <Panel title="Detalhamento por categoria">
         <div className="table-scroll">
-          <table>
+          <table className="mobile-stacked-table" role="table" aria-label="Detalhamento por categoria">
             <thead>
               <tr>
-                <th>Categoria</th>
-                <th>Valor comprometido</th>
-                <th>Participação nas despesas</th>
+                <th scope="col">Categoria</th>
+                <th scope="col">Valor comprometido</th>
+                <th scope="col">Participação nas despesas</th>
               </tr>
             </thead>
             <tbody>
               {categories.map((c) => (
                 <tr key={c.name}>
-                  <td>{c.name}</td>
-                  <td className="text-red">{money(c.value)}</td>
+                  <th scope="row">{c.name}</th>
+                  <td className="text-red">
+                    <span className="mobile-cell-label" aria-hidden="true">Valor comprometido</span>
+                    <div className="mobile-cell-content">
+                      <span className="report-value-tag sensitive">{money(c.value)}</span>
+                    </div>
+                  </td>
                   <td>
-                    {((c.value / Math.max(1, summary.expense)) * 100).toFixed(
-                      1,
-                    )}
-                    %
+                    <span className="mobile-cell-label" aria-hidden="true">Participação nas despesas</span>
+                    <div className="mobile-cell-content">
+                      <span className="report-value-tag sensitive">
+                        {((c.value / Math.max(1, summary.expense)) * 100).toFixed(1)}%
+                      </span>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -116,7 +127,7 @@ export function Reports() {
           {!categories.length && <Empty title="Sem despesas neste período" />}
         </div>
       </Panel>
-    </>
+    </div>
   );
 }
 export function Guidance() {
