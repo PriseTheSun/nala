@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import { Badge, Button, Field, Input } from './ui';
@@ -6,6 +7,7 @@ import { clearLocalAIKey, localAIKeyStatus, localAIModels, selectLocalAIModel, s
 import { aiProviders, detectAIProvider, localAICredentialsSchema, localEndpoint, providerName, type AIProvider, type LocalAIConfig, type LocalAIModel } from '../lib/ai-providers';
 
 type Status = ReturnType<typeof localAIKeyStatus> & { enabled: boolean };
+const modelNoticeId = 'local-ai-model-selection';
 export function LocalAIKeySettings() {
   const { state } = useStore();
   const initial = localAIKeyStatus();
@@ -30,10 +32,10 @@ export function LocalAIKeySettings() {
       const current = localAIKeyStatus();
       setStatus(previous => previous ? { ...previous, ...current } : previous);
       setModels(localAIModels());
-      if (!current.configured) { pending.current?.abort(); setKey(''); setLoading(false); setEditing(false); setManual(false); setProvider(''); setBaseUrl(''); setFormat('json'); }
+      if (!current.configured) { toast.dismiss(modelNoticeId); pending.current?.abort(); setKey(''); setLoading(false); setEditing(false); setManual(false); setProvider(''); setBaseUrl(''); setFormat('json'); }
     };
     window.addEventListener('nala-ai-key-change', refresh);
-    return () => { mounted = false; pending.current?.abort(); window.removeEventListener('nala-ai-key-change', refresh); };
+    return () => { mounted = false; pending.current?.abort(); toast.dismiss(modelNoticeId); window.removeEventListener('nala-ai-key-change', refresh); };
   }, []);
   function chooseProvider(value: AIProvider | '') {
     setProvider(value); setError('');
@@ -61,6 +63,11 @@ export function LocalAIKeySettings() {
       const model = result.models.find(item => item.id === preferred)?.id || result.models[0].id;
       setLocalAIKey({ ...parsed.data, model }, result.models);
       setKey(''); setEditing(false);
+      toast.success('API configurada', {
+        id: modelNoticeId,
+        description: 'Selecione o modelo que deseja usar no campo Modelo da IA.',
+        duration: 8000,
+      });
       requestAnimationFrame(() => selector.current?.focus());
     } catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Não foi possível carregar os modelos.'); }
     finally { if (pending.current === controller) { pending.current = null; setLoading(false); } }
@@ -76,7 +83,7 @@ export function LocalAIKeySettings() {
       <div className="local-ai-fields">
       <Field label="Provedor de IA"><output className="local-ai-provider" aria-label="Provedor ativo"><Badge tone="green">{activeName}</Badge></output></Field>
       <Field label="Modelo da IA"><select ref={selector} aria-label="Modelo da IA" value={status.model} onChange={event => {
-        try { selectLocalAIModel(event.target.value); setError(''); } catch (e) { setError((e as Error).message); }
+        try { selectLocalAIModel(event.target.value); toast.dismiss(modelNoticeId); setError(''); } catch (e) { setError((e as Error).message); }
       }}>{(models.length ? models : [{ id: status.model!, name: status.model! }]).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
       </div>
       <div className="instruction-actions"><Button type="button" variant="outline" onClick={() => {

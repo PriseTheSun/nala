@@ -1,5 +1,9 @@
 # Changelog da Nala
 
+## 0.6.2 — 2026-12-11
+
+- Notificação após configurar a API orienta a selecionar o modelo, com fechamento ao escolher o modelo ou remover a chave.
+
 ## 0.6.1 — 2026-12-11
 
 - Alinhamento de categorias, valores completos e percentuais nos gráficos, com barras junto de cada registro, totais na mesma coluna e remoção de legendas duplicadas.

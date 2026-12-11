@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.6.2",
+    "date": "2026-12-11",
+    "changes": [
+      "Notificação após configurar a API orienta a selecionar o modelo, com fechamento ao escolher o modelo ou remover a chave."
+    ]
+  },
+  {
     "version": "0.6.1",
     "date": "2026-12-11",
     "changes": [
