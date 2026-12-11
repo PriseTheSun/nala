@@ -85,6 +85,8 @@ Esse fluxo cria receitas/despesas, metas e recorrências mensais. Editar ou excl
 
 As ações de cada conversa permitem favoritar, renomear e excluir. Favoritos aparecem primeiro; um título escolhido pelo usuário não é substituído pela primeira pergunta. A exclusão pede confirmação e remove as mensagens em cascata; uma resposta ainda em processamento bloqueia a exclusão. Todas as alterações verificam o proprietário no servidor.
 
+A URL do chat permanece em `/orientacao-financeira`. Somente o UUID da conversa e a identificação da conta ficam no estado de navegação da aba (`history.state`), sem mensagens, dados financeiros ou credenciais. Recarregar e usar Voltar/Avançar restaura a seleção daquela entrada; outra conta ignora a seleção anterior. Links antigos com `?conversa=...` são validados e substituídos pela URL limpa, sem acrescentar uma entrada no histórico. Copiar a URL para uma nova aba abre o chat sem selecionar uma conversa; o histórico lateral permite reabri-la. A API continua verificando sessão e propriedade em cada operação: ocultar o UUID não concede acesso nem substitui autorização.
+
 O Bot da Lucide tem estados de entrada, pensando, erro, resposta recebida e aguardando interação. Cada estado tem três variações em **Configurações → Aparência → Animações da Nala.AI**, com prévias, pausa, repetição e escolha por teclado. A seleção é aplicada ao chat e guardada neste navegador em `nala-bot-motion`. As animações respeitam a preferência de movimento reduzido e pausam fora da tela ou com a aba oculta. A resposta chega completa; a animação de resposta recebida não simula transmissão de texto em tempo real.
 
 Para configurar ou substituir a chave com entrada oculta, execute:

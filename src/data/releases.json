@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.5.2",
+    "date": "2026-12-11",
+    "changes": [
+      "Chat com URL limpa, seleção da conversa no estado de navegação da aba e compatibilidade com links antigos, preservando o isolamento por usuário."
+    ]
+  },
+  {
     "version": "0.5.1",
     "date": "2026-12-11",
     "changes": [

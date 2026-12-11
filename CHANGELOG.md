@@ -1,5 +1,9 @@
 # Changelog da Nala
 
+## 0.5.2 — 2026-12-11
+
+- Chat com URL limpa, seleção da conversa no estado de navegação da aba e compatibilidade com links antigos, preservando o isolamento por usuário.
+
 ## 0.5.1 — 2026-12-11
 
 - Configuração de IA simplificada: tag do provedor e seletor de modelos após informar a chave, com consulta ao catálogo e credencial temporária apenas na aba.

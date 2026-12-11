@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import {
   ArrowUp,
@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useStore } from "../lib/store";
+import { useAuth } from "../lib/auth";
+import { useConversationNavigation } from "../lib/conversation-navigation";
 import {
   financialSuggestions,
   type FinancialSuggestion,
@@ -94,8 +96,8 @@ function SuggestionTags({
 
 export function AIChat() {
   const { state, month, saving } = useStore();
-  const [params, setParams] = useSearchParams();
-  const selected = params.get("conversa") || "";
+  const { user } = useAuth();
+  const { selected, select } = useConversationNavigation(user?.id || '');
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversation, setConversation] = useState<Detail | null>(null);
   const [status, setStatus] = useState<AIStatus | null>(null);
@@ -241,7 +243,7 @@ export function AIChat() {
 
   function selectConversation(id: string) {
     if (busy) return;
-    setParams(id ? { conversa: id } : {});
+    select(id);
     setOutbox(null);
     setError("");
     setDraft("");
@@ -301,7 +303,7 @@ export function AIChat() {
         list.filter((item) => item.id !== deleting.id),
       );
       if (selected === deleting.id) {
-        setParams({});
+        select('', true);
         setConversation(null);
         setOutbox(null);
         setDraft("");
@@ -352,7 +354,7 @@ export function AIChat() {
         });
         id = created.id;
         setConversations((list) => [created, ...list]);
-        setParams({ conversa: id });
+        select(id, true);
       }
       setDraft("");
       setOutbox(turn);
